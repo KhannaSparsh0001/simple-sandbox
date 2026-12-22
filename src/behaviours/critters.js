@@ -40,11 +40,12 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
   const fishId = reg.idOf('fish');
   const fireflyId = reg.idOf('firefly');
   const wormId = reg.idOf('worm');
+  const g = world.gravity ?? 1;
 
   if (m === antId) {
-    // Fall if unsupported.
-    if (y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID) {
-      world.swap(i, i + world.width);
+    // Fall along gravity if unsupported.
+    if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID) {
+      world.swap(i, world.idx(x, y + g));
       return;
     }
 
@@ -74,9 +75,10 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
         world.swap(i, ahead);
         return;
       }
-      // Climb 1-cell ledge if space above both self and ledge is clear.
-      if (y > 0 && world.grid[i - world.width] === EMPTY_ID && world.grid[world.idx(nx, y - 1)] === EMPTY_ID) {
-        world.swap(i, world.idx(nx, y - 1));
+      // Climb 1-cell ledge opposite to gravity if space is clear.
+      const climbY = g !== 0 ? y - g : y - 1;
+      if (world.inside(x, climbY) && world.grid[world.idx(x, climbY)] === EMPTY_ID && world.grid[world.idx(nx, climbY)] === EMPTY_ID) {
+        world.swap(i, world.idx(nx, climbY));
         return;
       }
     }
@@ -114,8 +116,8 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
         return;
       }
       world.life[i] -= 5;
-      if (y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID) {
-        world.swap(i, i + world.width);
+      if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID) {
+        world.swap(i, world.idx(x, y + g));
       } else if (rng() < 0.35) {
         const hop = rng() < 0.5 ? -1 : 1;
         if (world.inside(x + hop, y) && world.grid[world.idx(x + hop, y)] === EMPTY_ID) {
@@ -183,8 +185,8 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
       }
     }
 
-    if (!touchingSoil && y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID) {
-      world.swap(i, i + world.width);
+    if (!touchingSoil && g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID) {
+      world.swap(i, world.idx(x, y + g));
       return;
     }
 

@@ -601,3 +601,17 @@ test('sound engine: safely toggles and no-ops when AudioContext is absent', () =
   sound.playPop();
   sound.playSizzle();
 });
+
+test('critters: ant and worm obey inverted gravity', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const ant = registry.idOf('ant');
+  const worm = registry.idOf('worm');
+
+  world.gravity = -1;
+  world.setCell(3, 5, ant, 180, 0);
+  world.setCell(7, 5, worm, 180, 0);
+
+  sim.step();
+  assert.equal(world.grid[world.idx(3, 4)], ant);
+  assert.equal(world.grid[world.idx(7, 4)], worm);
+});

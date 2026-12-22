@@ -497,6 +497,7 @@ export function mountPlayground(root = document) {
   presetSelect.addEventListener('change', () => {
     if (!presetSelect.value) return;
     loadPreset(world, presetSelect.value);
+    root.getElementById('gravity').value = String(world.gravity);
     renderFrame();
     presetSelect.value = '';
   });

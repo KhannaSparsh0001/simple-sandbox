@@ -10,6 +10,12 @@ export const PRESETS = [
   { id: 'terrarium', label: 'Living Terrarium' },
   { id: 'portals', label: 'Portal & Magnet Chaos' },
   { id: 'circuits', label: 'Electrical Circuits' },
+  { id: 'logic', label: 'Logic Clock & Lamps' },
+  { id: 'antcolony', label: 'Ant Colony & Caves' },
+  { id: 'space', label: 'Zero-G Space Station' },
+  { id: 'fireworks', label: 'Fireworks & Chain Reaction' },
+  { id: 'watercycle', label: 'Closed-Loop Water Cycle' },
+  { id: 'sorter', label: 'Magnetic Ore Sorter' },
   { id: 'terrain', label: 'Procedural Terrain' },
 ];
 
@@ -114,6 +120,7 @@ export function loadPreset(world, presetId) {
   const reg = world.registry;
   const id = (k) => reg.idOf(k);
   world.clear(true);
+  world.gravity = 1;
 
   if (presetId === 'volcano') {
     const stone = id('stone');
@@ -346,6 +353,158 @@ export function loadPreset(world, presetId) {
 
   if (presetId === 'terrain') {
     return generateProceduralTerrain(world);
+  }
+
+  if (presetId === 'logic') {
+    const sw = id('switch');
+    const copper = id('copper');
+    const notGate = id('not_gate');
+    const timer = id('timer');
+    const lamp = id('lamp');
+    const wall = id('wall');
+
+    fillBox(world, 20, 175, 309, 179, wall);
+    // Switch + NOT gate chain driving lamps
+    world.setCell(40, 60, sw, 0, 128);
+    fillBox(world, 41, 60, 60, 60, copper);
+    world.setCell(61, 60, notGate);
+    fillBox(world, 62, 60, 110, 60, copper);
+    for (let x = 75; x <= 105; x += 10) fillBox(world, x, 56, x + 2, 58, lamp);
+
+    // Timer pulsing a bank of lamps
+    world.setCell(40, 110, timer);
+    fillBox(world, 41, 110, 260, 110, copper);
+    for (let x = 60; x <= 250; x += 15) fillBox(world, x, 105, x + 3, 108, lamp);
+    return true;
+  }
+
+  if (presetId === 'antcolony') {
+    const stone = id('stone');
+    const dirt = id('dirt');
+    const clay = id('clay');
+    const water = id('water');
+    const seed = id('seed');
+    const leaf = id('leaf');
+    const mushroom = id('mushroom');
+    const ant = id('ant');
+    const worm = id('worm');
+
+    fillBox(world, 0, 192, 329, 199, stone);
+    fillBox(world, 0, 95, 329, 191, dirt);
+    fillBox(world, 40, 150, 280, 188, clay);
+    // Carve underground ant tunnels
+    fillBox(world, 50, 110, 260, 118, 0);
+    fillBox(world, 120, 118, 130, 150, 0);
+    fillBox(world, 90, 148, 220, 156, 0);
+    // Surface pond & food
+    fillBox(world, 250, 82, 310, 94, water);
+    fillBox(world, 20, 91, 90, 94, seed);
+    fillBox(world, 100, 90, 150, 94, leaf);
+    fillBox(world, 160, 144, 185, 147, mushroom);
+    for (let x = 60; x <= 240; x += 12) world.setCell(x, 114, ant, 180);
+    for (let x = 40; x <= 240; x += 25) world.setCell(x, 170, worm, 180);
+    return true;
+  }
+
+  if (presetId === 'space') {
+    world.gravity = 0;
+    const wall = id('wall');
+    const water = id('water');
+    const plasma = id('plasma');
+    const hydrogen = id('hydrogen');
+    const firefly = id('firefly');
+    const portal = id('portal');
+    const blackhole = id('blackhole');
+
+    fillBox(world, 0, 0, 329, 2, wall);
+    fillBox(world, 0, 197, 329, 199, wall);
+    fillBox(world, 60, 60, 85, 85, water);
+    fillBox(world, 230, 110, 255, 135, water);
+    fillBox(world, 120, 40, 140, 55, hydrogen);
+    fillBox(world, 190, 140, 210, 155, plasma, 40);
+    fillBox(world, 160, 95, 165, 100, blackhole);
+    fillBox(world, 35, 95, 40, 102, portal);
+    fillBox(world, 285, 95, 290, 102, portal);
+    for (let x = 50; x <= 270; x += 22) world.setCell(x, 30, firefly, 180);
+    return true;
+  }
+
+  if (presetId === 'fireworks') {
+    const wall = id('wall');
+    const glass = id('glass');
+    const laser = id('laser');
+    const copper = id('copper');
+    const timer = id('timer');
+    const gunpowder = id('gunpowder');
+    const explosive = id('explosive');
+    const oil = id('oil');
+    const hydrogen = id('hydrogen');
+
+    fillBox(world, 0, 194, 329, 199, wall);
+    // Glass blast shields & staged payload chambers
+    fillBox(world, 90, 120, 140, 193, glass);
+    fillBox(world, 95, 130, 135, 188, 0);
+    fillBox(world, 98, 160, 132, 188, gunpowder);
+    fillBox(world, 102, 135, 128, 155, hydrogen);
+
+    fillBox(world, 180, 100, 250, 193, glass);
+    fillBox(world, 185, 110, 245, 188, 0);
+    fillBox(world, 188, 155, 242, 188, explosive);
+    fillBox(world, 195, 120, 235, 150, oil);
+
+    // Laser + timer fuse
+    world.setCell(30, 165, laser);
+    world.setCell(155, 160, timer);
+    fillBox(world, 156, 160, 195, 160, copper);
+    return true;
+  }
+
+  if (presetId === 'watercycle') {
+    const wall = id('wall');
+    const glass = id('glass');
+    const heater = id('heater');
+    const cooler = id('cooler');
+    const water = id('water');
+    const pump = id('pump');
+    const sponge = id('sponge');
+
+    fillBox(world, 60, 20, 270, 23, wall);
+    fillBox(world, 60, 180, 270, 184, wall);
+    fillBox(world, 60, 20, 63, 184, glass);
+    fillBox(world, 267, 20, 270, 184, glass);
+    fillBox(world, 110, 24, 220, 28, cooler);
+    fillBox(world, 110, 174, 220, 179, heater);
+    fillBox(world, 90, 145, 240, 173, water);
+    fillBox(world, 75, 155, 78, 165, pump);
+    fillBox(world, 250, 155, 256, 162, sponge);
+    return true;
+  }
+
+  if (presetId === 'sorter') {
+    const wall = id('wall');
+    const conveyor = id('conveyor');
+    const magnet = id('magnet');
+    const sand = id('sand');
+    const iron = id('iron');
+    const steel = id('steel');
+    const salt = id('salt');
+    const water = id('water');
+
+    fillBox(world, 0, 194, 329, 199, wall);
+    // Mixed ore hopper
+    fillBox(world, 30, 30, 32, 85, wall);
+    fillBox(world, 70, 30, 72, 85, wall);
+    fillBox(world, 34, 32, 68, 46, sand);
+    fillBox(world, 34, 47, 68, 58, iron);
+    fillBox(world, 34, 59, 68, 70, steel);
+    fillBox(world, 34, 71, 68, 82, salt);
+    // Main conveyor + overhead magnet + salt-dissolving water basin + sand bin
+    fillBox(world, 30, 102, 180, 104, conveyor);
+    fillBox(world, 115, 84, 130, 88, magnet);
+    fillBox(world, 195, 160, 245, 193, water);
+    fillBox(world, 190, 155, 193, 193, wall);
+    fillBox(world, 247, 155, 250, 193, wall);
+    return true;
   }
 
   return false;
