@@ -2,6 +2,7 @@ import { ERASER_ID } from '../materials/registry.js';
 import { createDefaultRegistry } from '../materials/definitions.js';
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, World } from '../core/World.js';
 import { Simulation } from '../core/Simulation.js';
+import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
 
@@ -374,36 +375,19 @@ export function mountPlayground(root = document) {
     renderFrame();
   };
 
-  root.getElementById('demo').onclick = () => {
-    world.clear(true);
-    const stoneId = registry.idOf('stone');
-    const sandId = registry.idOf('sand');
-    const waterId = registry.idOf('water');
-    const woodId = registry.idOf('wood');
-    const plantId = registry.idOf('plant');
-    const fireId = registry.idOf('fire');
-    const lavaId = registry.idOf('lava');
-
-    for (let x = 0; x < world.width; x++) {
-      world.setCell(x, world.height - 2, stoneId);
-      world.setCell(x, world.height - 1, stoneId);
-    }
-    for (let x = 18; x < 100; x++) {
-      for (let y = 145; y < 190; y++) {
-        if (Math.random() < 0.7) world.setCell(x, y, sandId);
-      }
-    }
-    for (let x = 145; x < 260; x++) {
-      for (let y = 165; y < 195; y++) {
-        if (Math.random() < 0.7) world.setCell(x, y, waterId);
-      }
-    }
-    for (let x = 200; x < 230; x++) world.setCell(x, 164, woodId);
-    for (let x = 40; x < 60; x++) world.setCell(x, 140, plantId);
-    for (let x = 205; x < 225; x++) world.setCell(x, 163, fireId, 30);
-    for (let x = 115; x < 145; x++) world.setCell(x, 190, lavaId);
+  const presetSelect = root.getElementById('presetSelect');
+  PRESETS.forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.label;
+    presetSelect.appendChild(opt);
+  });
+  presetSelect.addEventListener('change', () => {
+    if (!presetSelect.value) return;
+    loadPreset(world, presetSelect.value);
     renderFrame();
-  };
+    presetSelect.value = '';
+  });
 
   root.getElementById('save').onclick = () => {
     const a = document.createElement('a');

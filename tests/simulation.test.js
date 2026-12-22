@@ -6,6 +6,7 @@ import { AMBIENT_TEMP, EMPTY_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
 import { loadWorldData, serializeWorld } from '../src/persistence/worldStorage.js';
+import { PRESETS, loadPreset } from '../src/core/presets.js';
 
 function makeSim(width = 20, height = 20, rng = () => 0.25) {
   const registry = createDefaultRegistry();
@@ -412,4 +413,13 @@ test('custom materials: supports liquid density, flammability, conductivity, and
   assert.equal(loaded.flammability, 0.3);
   assert.equal(loaded.conductivity, 1);
   assert.deepEqual(loaded.phaseChange, { boilTemp: 150, boilInto: 'fire' });
+});
+
+test('presets: all curated scenes load and simulate cleanly', () => {
+  const { world, sim } = makeSim(330, 200);
+  for (const preset of PRESETS) {
+    assert.equal(loadPreset(world, preset.id), true);
+    assert.ok(world.countActiveCells() > 0);
+    for (let i = 0; i < 10; i++) sim.step();
+  }
 });

@@ -150,6 +150,18 @@ button.active {
   padding-top: 10px;
   border-top: 1px solid #2a3440;
 }
+.preset-select {
+  border: 1px solid var(--line);
+  background: #222d39;
+  color: #e8edf3;
+  border-radius: 7px;
+  padding: 7px 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  min-width: 0;
+}
+.preset-select:focus { outline: none; border-color: var(--accent); }
 .stage {
   padding: 8px 10px;
   display: flex;
