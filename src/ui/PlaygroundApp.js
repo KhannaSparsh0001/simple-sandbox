@@ -115,7 +115,7 @@ export function mountPlayground(root = document) {
   }
 
   function renderFrame() {
-    renderer.render();
+    renderer.render(sim.tick);
     updateStatus();
   }
 
