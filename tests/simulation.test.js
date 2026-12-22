@@ -334,3 +334,18 @@ test('mechanical: timer emits periodic pulse to copper wire', () => {
   for (let i = 0; i < 20; i++) sim.step();
   assert.ok(world.state[world.idx(5, 5)] > 0);
 });
+
+test('drawing tools: paintRect and floodFill fill bounded regions', () => {
+  const { registry, world } = makeSim(10, 10);
+  const wall = registry.idOf('wall');
+  const water = registry.idOf('water');
+
+  // Draw a 5x5 hollow box from (2,2) to (6,6)
+  world.paintRect(2, 2, 6, 6, wall);
+  world.paintRect(3, 3, 5, 5, -1); // erase interior
+
+  const filled = world.floodFill(4, 4, water);
+  assert.equal(filled, 9);
+  assert.equal(world.grid[world.idx(4, 4)], water);
+  assert.equal(world.grid[world.idx(1, 1)], EMPTY_ID);
+});

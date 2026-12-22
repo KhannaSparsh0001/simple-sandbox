@@ -52,6 +52,24 @@ aside { padding: 12px; max-height: calc(100vh - 105px); overflow: auto; }
   letter-spacing: 0.14em;
   margin: 5px 0 9px;
 }
+.search {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #10161e;
+  color: #e8edf3;
+  font: inherit;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.search:focus { outline: none; border-color: var(--accent); }
+.mat-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  min-height: 16px;
+}
 .category { border-top: 1px solid #2a3440; padding-top: 9px; margin-top: 10px; }
 .category h2 {
   font-size: 10px;
@@ -112,6 +130,7 @@ canvas {
   display: block;
   image-rendering: pixelated;
   cursor: crosshair;
+  transform-origin: 0 0;
 }
 .hint {
   display: flex;

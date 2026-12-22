@@ -20,14 +20,34 @@ export function mountPlayground(root = document) {
   let painting = false;
   let last = -1;
   let inspect = false;
-  let shapeMode = 'circle';
+  let shapeMode = 'circle'; // 'circle' | 'square' | 'line' | 'rect' | 'fill'
   let strokeStart = null;
   let rafId = 0;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let panning = false;
+  let panStart = null;
+  let spaceDown = false;
 
   const statusEl = root.getElementById('status');
   const selectedLabelEl = root.getElementById('selectedLabel');
   const modeEl = root.getElementById('mode');
   const inspectInfoEl = root.getElementById('inspectInfo');
+  const materialHintEl = root.getElementById('materialHint');
+  const canvasWrap = root.querySelector('.canvas-wrap');
+
+  function applyTransform() {
+    canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  }
+
+  function describeMaterial(def) {
+    if (!def) return 'Empty space';
+    const tags = [def.class, `density ${def.density}`];
+    if (def.flammability > 0) tags.push('flammable');
+    if (def.conductivity > 0) tags.push('conductive');
+    return tags.join(' · ');
+  }
 
   function updateStatus() {
     const count = world.countActiveCells();
@@ -67,13 +87,18 @@ export function mountPlayground(root = document) {
   function addToolButton(def, host, selectIt = false) {
     const b = document.createElement('button');
     b.dataset.m = def.key;
+    b.dataset.name = def.name.toLowerCase();
     b.innerHTML = `<i class="swatch" style="background:${def.color}"></i>${def.name.replace(/[<>&"]/g, '')}`;
     if (def.key === 'sand') b.classList.add('active');
+    b.addEventListener('mouseenter', () => {
+      materialHintEl.textContent = describeMaterial(def);
+    });
     b.addEventListener('click', () => {
       root.querySelectorAll('.tools button').forEach((x) => x.classList.remove('active'));
       b.classList.add('active');
       selected = def.id;
       selectedLabelEl.textContent = `Selected: ${def.name} · click or drag to place`;
+      materialHintEl.textContent = describeMaterial(def);
     });
     host.appendChild(b);
     if (selectIt) b.click();
@@ -95,21 +120,42 @@ export function mountPlayground(root = document) {
   root.getElementById('special').appendChild(eraser);
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 1 || (e.button === 0 && spaceDown)) {
+      e.preventDefault();
+      panning = true;
+      panStart = { x: e.clientX - panX, y: e.clientY - panY };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     painting = true;
     canvas.setPointerCapture(e.pointerId);
     last = -1;
     world.pushUndo();
     strokeStart = point(e);
-    if (shapeMode !== 'line') paint(e);
+    if (shapeMode === 'fill') {
+      world.floodFill(strokeStart.x, strokeStart.y, selected);
+      renderFrame();
+      painting = false;
+      strokeStart = null;
+      return;
+    }
+    if (shapeMode !== 'line' && shapeMode !== 'rect') paint(e);
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (panning && panStart) {
+      panX = e.clientX - panStart.x;
+      panY = e.clientY - panStart.y;
+      applyTransform();
+      return;
+    }
     if (painting) {
-      if (shapeMode !== 'line') {
+      if (shapeMode !== 'line' && shapeMode !== 'rect') {
         paint(e);
       } else if (strokeStart) {
         const q = point(e);
-        inspectInfoEl.textContent = `Line: (${strokeStart.x}, ${strokeStart.y}) → (${q.x}, ${q.y})`;
+        const label = shapeMode === 'rect' ? 'Rect' : 'Line';
+        inspectInfoEl.textContent = `${label}: (${strokeStart.x}, ${strokeStart.y}) → (${q.x}, ${q.y})`;
       }
     } else if (inspect) {
       const q = point(e);
@@ -120,6 +166,11 @@ export function mountPlayground(root = document) {
   });
 
   canvas.addEventListener('pointerup', (e) => {
+    if (panning) {
+      panning = false;
+      panStart = null;
+      return;
+    }
     if (painting && shapeMode === 'line' && strokeStart) {
       const end = point(e);
       const dx = end.x - strokeStart.x;
@@ -134,6 +185,9 @@ export function mountPlayground(root = document) {
           'circle'
         );
       }
+    } else if (painting && shapeMode === 'rect' && strokeStart) {
+      const end = point(e);
+      world.paintRect(strokeStart.x, strokeStart.y, end.x, end.y, selected);
     }
     painting = false;
     last = -1;
@@ -143,8 +197,41 @@ export function mountPlayground(root = document) {
 
   canvas.addEventListener('pointercancel', () => {
     painting = false;
+    panning = false;
+    panStart = null;
     last = -1;
     strokeStart = null;
+  });
+
+  canvasWrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    const mx = e.clientX - wrapRect.left;
+    const my = e.clientY - wrapRect.top;
+    const prevZoom = zoom;
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoom = Math.max(1, Math.min(8, zoom * factor));
+    if (zoom === 1) {
+      panX = 0;
+      panY = 0;
+    } else {
+      panX = mx - ((mx - panX) / prevZoom) * zoom;
+      panY = my - ((my - panY) / prevZoom) * zoom;
+    }
+    applyTransform();
+  }, { passive: false });
+
+  root.getElementById('search').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    root.querySelectorAll('.category').forEach((cat) => {
+      let visibleCount = 0;
+      cat.querySelectorAll('.tools button').forEach((btn) => {
+        const match = !q || (btn.dataset.name || '').includes(q) || (btn.dataset.m || '').includes(q) || btn.textContent.toLowerCase().includes(q);
+        btn.style.display = match ? '' : 'none';
+        if (match) visibleCount++;
+      });
+      cat.style.display = visibleCount > 0 ? '' : 'none';
+    });
   });
 
   root.getElementById('brush').addEventListener('input', (e) => {
@@ -249,9 +336,11 @@ export function mountPlayground(root = document) {
     if (world.redo()) renderFrame();
   };
 
+  const overlayModes = ['material', 'temperature', 'density', 'electric'];
   root.getElementById('overlay').onclick = (e) => {
-    renderer.overlay = !renderer.overlay;
-    e.target.textContent = renderer.overlay ? 'Material view' : 'Temperature view';
+    const nextIdx = (overlayModes.indexOf(renderer.overlayMode) + 1) % overlayModes.length;
+    renderer.overlayMode = overlayModes[nextIdx];
+    e.target.textContent = 'View: ' + renderer.overlayMode;
     renderFrame();
   };
 
@@ -263,9 +352,18 @@ export function mountPlayground(root = document) {
       : 'Tip: pause to inspect a stable scene.';
   };
 
+  const toolModes = ['circle', 'square', 'line', 'rect', 'fill'];
   root.getElementById('shape').onclick = (e) => {
-    shapeMode = shapeMode === 'circle' ? 'square' : shapeMode === 'square' ? 'line' : 'circle';
-    e.target.textContent = 'Brush: ' + shapeMode;
+    const nextIdx = (toolModes.indexOf(shapeMode) + 1) % toolModes.length;
+    shapeMode = toolModes[nextIdx];
+    e.target.textContent = 'Tool: ' + shapeMode;
+  };
+
+  root.getElementById('resetView').onclick = () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
   };
 
   root.getElementById('saveWorld').onclick = () => {
@@ -310,6 +408,10 @@ export function mountPlayground(root = document) {
   };
 
   const onKeyDown = (e) => {
+    if (e.code === 'Space' && root.activeElement?.tagName !== 'INPUT') {
+      spaceDown = true;
+      canvas.style.cursor = 'grab';
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       if (e.shiftKey ? world.redo() : world.undo()) renderFrame();
@@ -319,12 +421,20 @@ export function mountPlayground(root = document) {
     }
   };
 
+  const onKeyUp = (e) => {
+    if (e.code === 'Space') {
+      spaceDown = false;
+      canvas.style.cursor = 'crosshair';
+    }
+  };
+
   const onVisibilityChange = () => {
     hiddenPaused = document.hidden;
     modeEl.textContent = paused || hiddenPaused ? 'PAUSED' : 'RUNNING';
   };
 
   document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', onKeyUp);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   renderFrame();
@@ -337,6 +447,7 @@ export function mountPlayground(root = document) {
     destroy() {
       cancelAnimationFrame(rafId);
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     },
   };

@@ -113,6 +113,94 @@ export class World {
     }
   }
 
+  _applyCellBrush(i, materialId, rng = Math.random) {
+    const def = materialId > 0 ? this.registry.get(materialId) : null;
+    if (materialId === ERASER_ID) {
+      this.grid[i] = EMPTY_ID;
+      this.life[i] = 0;
+      this.state[i] = 0;
+      this.heat[i] = AMBIENT_TEMP;
+      return;
+    }
+    if (this.grid[i] === EMPTY_ID || def?.class === 'energy' || def?.class === 'tool') {
+      this.grid[i] = materialId;
+      this.state[i] = 0;
+      if (materialId === this.registry.idOf('fire')) {
+        this.life[i] = 18 + rng() * 17;
+        this.heat[i] = 200;
+      } else if (materialId === this.registry.idOf('plasma')) {
+        this.life[i] = 18 + rng() * 17;
+        this.heat[i] = 400;
+      } else if (materialId === this.registry.idOf('electricity')) {
+        this.life[i] = 3;
+      } else if (materialId === this.registry.idOf('steam')) {
+        this.life[i] = 120;
+        this.heat[i] = 110;
+      } else if (materialId === this.registry.idOf('lava')) {
+        this.life[i] = 0;
+        this.heat[i] = 650;
+      } else if (materialId === this.registry.idOf('acid')) {
+        this.life[i] = 6;
+      } else {
+        this.life[i] = 0;
+      }
+    }
+  }
+
+  paintRect(x0, y0, x1, y1, materialId, rng = Math.random) {
+    const minX = Math.max(0, Math.min(x0, x1));
+    const maxX = Math.min(this.width - 1, Math.max(x0, x1));
+    const minY = Math.max(0, Math.min(y0, y1));
+    const maxY = Math.min(this.height - 1, Math.max(y0, y1));
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        this._applyCellBrush(this.idx(x, y), materialId, rng);
+      }
+    }
+  }
+
+  floodFill(startX, startY, materialId, rng = Math.random) {
+    if (!this.inside(startX, startY)) return 0;
+    const targetId = this.grid[this.idx(startX, startY)];
+    const replacementId = materialId === ERASER_ID ? EMPTY_ID : materialId;
+    if (targetId === replacementId) return 0;
+
+    const visited = new Uint8Array(this.size);
+    const stack = [startX, startY];
+    let filled = 0;
+
+    while (stack.length > 0) {
+      const y = stack.pop();
+      const x = stack.pop();
+      if (!this.inside(x, y)) continue;
+      const i = this.idx(x, y);
+      if (visited[i] || this.grid[i] !== targetId) continue;
+      visited[i] = 1;
+
+      if (materialId === ERASER_ID) {
+        this.grid[i] = EMPTY_ID;
+        this.life[i] = 0;
+        this.state[i] = 0;
+        this.heat[i] = AMBIENT_TEMP;
+      } else {
+        this.grid[i] = replacementId;
+        this.state[i] = 0;
+        this.life[i] = replacementId === this.registry.idOf('acid') ? 6 : 0;
+        if (replacementId === this.registry.idOf('lava')) this.heat[i] = 650;
+        else if (replacementId === this.registry.idOf('steam')) {
+          this.heat[i] = 110;
+          this.life[i] = 120;
+        } else if (replacementId === this.registry.idOf('fire')) {
+          this.heat[i] = 200;
+          this.life[i] = 18 + rng() * 17;
+        }
+      }
+      filled++;
+      stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+    }
+    return filled;
+  }
+
   snapshot() {
     return {
       grid: this.grid.slice(),

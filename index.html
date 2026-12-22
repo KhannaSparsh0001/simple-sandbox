@@ -18,6 +18,8 @@
     <div class="layout">
       <aside>
         <div class="label">Select a material or tool</div>
+        <input id="search" class="search" type="search" placeholder="Filter materials..." aria-label="Filter materials">
+        <div id="materialHint" class="mat-hint">Powder · density 160</div>
         <section class="category"><h2>Solids &amp; terrain</h2><div class="tools" id="solids"></div></section>
         <section class="category"><h2>Liquids</h2><div class="tools" id="liquids"></div></section>
         <section class="category"><h2>Gases</h2><div class="tools" id="gases"></div></section>
@@ -41,8 +43,9 @@
           <button id="fullscreen">Fullscreen</button><button id="reset">Reset world</button>
           <button id="undo">Undo</button><button id="redo">Redo</button>
           <button id="saveWorld">Save world</button><button id="loadWorld">Load world</button>
-          <button id="overlay">Temperature view</button><button id="inspect">Inspect: off</button>
-          <button id="shape">Brush: circle</button><button id="custom">Custom material</button>
+          <button id="overlay">View: material</button><button id="inspect">Inspect: off</button>
+          <button id="shape">Tool: circle</button><button id="resetView">Reset view</button>
+          <button id="custom">Custom material</button>
           <input id="worldFile" type="file" accept="application/json" hidden>
         </div>
         <div class="legend">Prototype physics: simplified game rules, not scientific chemistry. Some special tools are experimental. Use the eraser to clear cells.</div>
