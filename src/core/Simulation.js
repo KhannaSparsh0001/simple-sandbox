@@ -1,5 +1,6 @@
 import { AMBIENT_TEMP, EMPTY_ID } from '../materials/registry.js';
 import { resolvePhaseTransition, updateMaterialCell } from '../behaviours/reactions.js';
+import { updateCritterCell } from '../behaviours/critters.js';
 import { updateToolCell } from '../behaviours/tools.js';
 
 /**
@@ -130,7 +131,10 @@ export class Simulation {
         const m = w.grid[i];
         if (m !== EMPTY_ID && !w.updated[i]) {
           const cls = reg.get(m)?.class;
-          if (cls && (cls !== 'gas' || m === co2Id) && cls !== 'tool') {
+          if (cls === 'critter') {
+            updateCritterCell(w, x, y, this.tick, this.rng);
+            if (w.grid[i] !== EMPTY_ID) w.nextActiveChunks[c] = 1;
+          } else if (cls && (cls !== 'gas' || m === co2Id) && cls !== 'tool') {
             updateMaterialCell(w, x, y, this.rng);
             if (w.grid[i] !== m || w.life[i] > 0 || w.state[i] > 0) {
               w.nextActiveChunks[c] = 1;

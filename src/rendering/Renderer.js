@@ -15,6 +15,8 @@ export class Renderer {
     const rgb = w.registry.colorRGB;
     const doorId = w.registry.idOf('door');
     const elecId = w.registry.idOf('electricity');
+    const fireflyId = w.registry.idOf('firefly');
+    const antId = w.registry.idOf('ant');
 
     for (let i = 0; i < w.size; i++) {
       const m = w.grid[i];
@@ -53,6 +55,14 @@ export class Renderer {
         d[p] = 32;
         d[p + 1] = 38;
         d[p + 2] = 48;
+      } else if (m === fireflyId && (w.state[i] & 4)) {
+        d[p] = 245;
+        d[p + 1] = 255;
+        d[p + 2] = 140;
+      } else if (m === antId && (w.state[i] & 2)) {
+        d[p] = 145;
+        d[p + 1] = 190;
+        d[p + 2] = 90;
       } else {
         const c = m * 3;
         d[p] = rgb[c];

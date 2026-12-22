@@ -423,3 +423,56 @@ test('presets: all curated scenes load and simulate cleanly', () => {
     for (let i = 0; i < 10; i++) sim.step();
   }
 });
+
+test('critters: ant walks on terrain and climbs 1-cell step', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const stone = registry.idOf('stone');
+  const ant = registry.idOf('ant');
+
+  for (let x = 0; x < 10; x++) world.setCell(x, 9, stone);
+  world.setCell(4, 8, stone); // 1-cell step at x=4
+  world.setCell(2, 8, ant, 180, 0); // facing right
+
+  sim.step();
+  assert.equal(world.grid[world.idx(3, 8)], ant);
+  sim.step();
+  assert.equal(world.grid[world.idx(4, 7)], ant);
+});
+
+test('critters: fish swims in water and dies when stranded on land', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const water = registry.idOf('water');
+  const fish = registry.idOf('fish');
+  const wall = registry.idOf('wall');
+
+  for (let x = 0; x < 10; x++) world.setCell(x, 9, wall);
+  world.setCell(2, 8, water);
+  world.setCell(3, 8, water);
+  world.setCell(4, 8, fish, 180, 0);
+
+  sim.step();
+  // Fish moved into water
+  assert.ok(world.grid[world.idx(2, 8)] === fish || world.grid[world.idx(3, 8)] === fish);
+
+  // Stranded fish with low life dies
+  const sim2 = makeSim(10, 10);
+  sim2.world.setCell(5, 9, wall);
+  sim2.world.setCell(5, 8, fish, 4, 0);
+  sim2.sim.step();
+  assert.equal(sim2.world.grid[sim2.world.idx(5, 8)], EMPTY_ID);
+});
+
+test('critters: firefly flutters in air and dies on high heat', () => {
+  const { registry, world, sim } = makeSim(10, 10, () => 0.1);
+  const firefly = registry.idOf('firefly');
+
+  world.setCell(5, 5, firefly, 180, 0);
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 5)], EMPTY_ID);
+
+  // High heat kills firefly
+  world.setCell(2, 2, firefly, 180, 0);
+  world.heat[world.idx(2, 2)] = 90;
+  sim.step();
+  assert.equal(world.grid[world.idx(2, 2)], EMPTY_ID);
+});

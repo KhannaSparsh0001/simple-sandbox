@@ -1,0 +1,200 @@
+import { EMPTY_ID } from '../materials/registry.js';
+
+export function updateCritterCell(world, x, y, tick, rng = Math.random) {
+  const i = world.idx(x, y);
+  const m = world.grid[i];
+  const reg = world.registry;
+
+  if (world.life[i] === 0) {
+    world.life[i] = 180;
+  }
+
+  const fireId = reg.idOf('fire');
+  const lavaId = reg.idOf('lava');
+  const acidId = reg.idOf('acid');
+
+  // Hazard check: extreme temperature or adjacent fire/lava/acid kills critters.
+  if (world.heat[i] > 65 || world.heat[i] < -10) {
+    world.grid[i] = EMPTY_ID;
+    world.life[i] = 0;
+    world.state[i] = 0;
+    return;
+  }
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const xx = x + dx;
+      const yy = y + dy;
+      if (!world.inside(xx, yy)) continue;
+      const v = world.grid[world.idx(xx, yy)];
+      if (v === fireId || v === lavaId || v === acidId) {
+        world.grid[i] = EMPTY_ID;
+        world.life[i] = 0;
+        world.state[i] = 0;
+        return;
+      }
+    }
+  }
+
+  const antId = reg.idOf('ant');
+  const fishId = reg.idOf('fish');
+  const fireflyId = reg.idOf('firefly');
+  const wormId = reg.idOf('worm');
+
+  if (m === antId) {
+    // Fall if unsupported.
+    if (y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID) {
+      world.swap(i, i + world.width);
+      return;
+    }
+
+    const seedId = reg.idOf('seed');
+    const leafId = reg.idOf('leaf');
+    if (!(world.state[i] & 2)) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if ((world.grid[j] === seedId || world.grid[j] === leafId) && rng() < 0.25) {
+            world.grid[j] = EMPTY_ID;
+            world.state[i] |= 2;
+            break;
+          }
+        }
+      }
+    }
+
+    const dir = (world.state[i] & 1) ? -1 : 1;
+    const nx = x + dir;
+    if (world.inside(nx, y)) {
+      const ahead = world.idx(nx, y);
+      if (world.grid[ahead] === EMPTY_ID) {
+        world.swap(i, ahead);
+        return;
+      }
+      // Climb 1-cell ledge if space above both self and ledge is clear.
+      if (y > 0 && world.grid[i - world.width] === EMPTY_ID && world.grid[world.idx(nx, y - 1)] === EMPTY_ID) {
+        world.swap(i, world.idx(nx, y - 1));
+        return;
+      }
+    }
+    world.state[i] ^= 1;
+    return;
+  }
+
+  if (m === fishId) {
+    const waterId = reg.idOf('water');
+    const algaeId = reg.idOf('algae');
+    const waterNeighbors = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        if (world.grid[j] === algaeId && rng() < 0.2) {
+          world.grid[j] = waterId;
+          world.life[i] = Math.min(255, world.life[i] + 40);
+        }
+        if (world.grid[j] === waterId) {
+          waterNeighbors.push({ x: xx, y: yy, j });
+        }
+      }
+    }
+
+    if (waterNeighbors.length === 0) {
+      // Stranded out of water: lose life and flop.
+      if (world.life[i] <= 5) {
+        world.grid[i] = EMPTY_ID;
+        world.life[i] = 0;
+        world.state[i] = 0;
+        return;
+      }
+      world.life[i] -= 5;
+      if (y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID) {
+        world.swap(i, i + world.width);
+      } else if (rng() < 0.35) {
+        const hop = rng() < 0.5 ? -1 : 1;
+        if (world.inside(x + hop, y) && world.grid[world.idx(x + hop, y)] === EMPTY_ID) {
+          world.swap(i, world.idx(x + hop, y));
+        }
+      }
+      return;
+    }
+
+    const dir = (world.state[i] & 1) ? -1 : 1;
+    const preferred = waterNeighbors.find((n) => n.x === x + dir && n.y === y);
+    const chosen = preferred && rng() < 0.7 ? preferred : waterNeighbors[Math.floor(rng() * waterNeighbors.length)];
+    if (chosen) {
+      if (chosen.x < x) world.state[i] |= 1;
+      else if (chosen.x > x) world.state[i] &= ~1;
+      world.swap(i, chosen.j);
+    }
+    return;
+  }
+
+  if (m === fireflyId) {
+    if (tick % 8 === 0) {
+      world.state[i] ^= 4;
+    }
+    const airMoves = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === EMPTY_ID) {
+          airMoves.push(world.idx(xx, yy));
+        }
+      }
+    }
+    if (airMoves.length > 0 && rng() < 0.75) {
+      world.swap(i, airMoves[Math.floor(rng() * airMoves.length)]);
+    }
+    return;
+  }
+
+  if (m === wormId) {
+    const dirtId = reg.idOf('dirt');
+    const clayId = reg.idOf('clay');
+    const mushroomId = reg.idOf('mushroom');
+    const soilTargets = [];
+    let touchingSoil = false;
+
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === mushroomId && rng() < 0.15) {
+          world.grid[j] = EMPTY_ID;
+          world.life[i] = Math.min(255, world.life[i] + 30);
+        }
+        if (v === dirtId || v === clayId) {
+          touchingSoil = true;
+          soilTargets.push(j);
+        }
+      }
+    }
+
+    if (!touchingSoil && y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID) {
+      world.swap(i, i + world.width);
+      return;
+    }
+
+    if (soilTargets.length > 0 && rng() < 0.35) {
+      world.swap(i, soilTargets[Math.floor(rng() * soilTargets.length)]);
+    } else if (rng() < 0.25) {
+      const dir = rng() < 0.5 ? -1 : 1;
+      if (world.inside(x + dir, y) && world.grid[world.idx(x + dir, y)] === EMPTY_ID) {
+        world.swap(i, world.idx(x + dir, y));
+      }
+    }
+  }
+}

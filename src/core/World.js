@@ -135,6 +135,9 @@ export class World {
         this.heat[i] = 650;
       } else if (materialId === this.registry.idOf('acid')) {
         this.life[i] = 6;
+      } else if (def?.class === 'critter') {
+        this.life[i] = 180;
+        this.state[i] = rng() < 0.5 ? 0 : 1;
       } else {
         this.life[i] = 0;
       }

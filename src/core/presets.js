@@ -145,6 +145,10 @@ export function loadPreset(world, presetId) {
     const wood = id('wood');
     const mushroom = id('mushroom');
     const pump = id('pump');
+    const ant = id('ant');
+    const fish = id('fish');
+    const firefly = id('firefly');
+    const worm = id('worm');
 
     fillBox(world, 0, 192, 329, 199, stone);
     fillBox(world, 20, 165, 150, 191, dirt);
@@ -155,6 +159,12 @@ export function loadPreset(world, presetId) {
     fillBox(world, 295, 165, 320, 191, wood);
     fillBox(world, 300, 162, 314, 164, mushroom);
     world.setCell(160, 180, pump);
+
+    // Living critters
+    for (let x = 45; x <= 115; x += 14) world.setCell(x, 158, ant, 180);
+    for (let x = 60; x <= 120; x += 20) world.setCell(x, 176, worm, 180);
+    for (let x = 185; x <= 255; x += 14) world.setCell(x, 175, fish, 180);
+    for (let x = 40; x <= 240; x += 25) world.setCell(x, 110, firefly, 180);
     return true;
   }
 

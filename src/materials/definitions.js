@@ -78,6 +78,12 @@ export const BUILTIN_MATERIALS = [
   { key: 'conveyor', name: 'Conveyor', color: '#6b7888', category: 'special', class: 'tool', density: 999 },
   { key: 'timer', name: 'Timer', color: '#d48b5c', category: 'special', class: 'tool', density: 999 },
   { key: 'piston', name: 'Piston', color: '#9ab0c4', category: 'special', class: 'tool', density: 999, conductivity: 1 },
+
+  // Critters
+  { key: 'ant', name: 'Ant', color: '#c4523b', category: 'critters', class: 'critter', density: 120, thermalConductivity: 0.05 },
+  { key: 'fish', name: 'Fish', color: '#f28c38', category: 'critters', class: 'critter', density: 102, thermalConductivity: 0.08 },
+  { key: 'firefly', name: 'Firefly', color: '#d8f556', category: 'critters', class: 'critter', density: 20, thermalConductivity: 0.04 },
+  { key: 'worm', name: 'Worm', color: '#d98899', category: 'critters', class: 'critter', density: 115, thermalConductivity: 0.05 },
 ];
 
 /**
