@@ -15,6 +15,7 @@ export class World {
 
     this.grid = new Uint8Array(this.size);
     this.life = new Uint8Array(this.size);
+    this.state = new Uint8Array(this.size);
     this.heat = new Float32Array(this.size);
     this.updated = new Uint8Array(this.size);
 
@@ -41,6 +42,10 @@ export class World {
     this.life[a] = this.life[b];
     this.life[b] = t;
 
+    t = this.state[a];
+    this.state[a] = this.state[b];
+    this.state[b] = t;
+
     t = this.heat[a];
     this.heat[a] = this.heat[b];
     this.heat[b] = t;
@@ -49,11 +54,12 @@ export class World {
     this.updated[b] = 1;
   }
 
-  setCell(x, y, materialId, lifeValue = 0) {
+  setCell(x, y, materialId, lifeValue = 0, stateValue = 0) {
     if (!this.inside(x, y)) return;
     const i = this.idx(x, y);
     this.grid[i] = materialId;
     this.life[i] = lifeValue;
+    this.state[i] = stateValue;
   }
 
   paintBrush(x, y, materialId, radius = 5, shapeMode = 'circle', rng = Math.random) {
@@ -62,6 +68,10 @@ export class World {
     const def = materialId > 0 ? this.registry.get(materialId) : null;
     const fireId = this.registry.idOf('fire');
     const elecId = this.registry.idOf('electricity');
+    const steamId = this.registry.idOf('steam');
+    const lavaId = this.registry.idOf('lava');
+    const plasmaId = this.registry.idOf('plasma');
+    const acidId = this.registry.idOf('acid');
 
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
@@ -74,13 +84,27 @@ export class World {
         if (materialId === ERASER_ID) {
           this.grid[i] = EMPTY_ID;
           this.life[i] = 0;
+          this.state[i] = 0;
           this.heat[i] = AMBIENT_TEMP;
         } else if (this.grid[i] === EMPTY_ID || def?.class === 'energy' || def?.class === 'tool') {
           this.grid[i] = materialId;
+          this.state[i] = 0;
           if (materialId === fireId) {
             this.life[i] = 18 + rng() * 17;
+            this.heat[i] = 200;
+          } else if (materialId === plasmaId) {
+            this.life[i] = 18 + rng() * 17;
+            this.heat[i] = 400;
           } else if (materialId === elecId) {
             this.life[i] = 3;
+          } else if (materialId === steamId) {
+            this.life[i] = 120;
+            this.heat[i] = 110;
+          } else if (materialId === lavaId) {
+            this.life[i] = 0;
+            this.heat[i] = 650;
+          } else if (materialId === acidId) {
+            this.life[i] = 6;
           } else {
             this.life[i] = 0;
           }
@@ -93,6 +117,7 @@ export class World {
     return {
       grid: this.grid.slice(),
       life: this.life.slice(),
+      state: this.state.slice(),
       heat: this.heat.slice(),
     };
   }
@@ -108,6 +133,8 @@ export class World {
   restore(snap) {
     this.grid.set(snap.grid);
     this.life.set(snap.life);
+    if (snap.state) this.state.set(snap.state);
+    else this.state.fill(0);
     this.heat.set(snap.heat);
   }
 
@@ -129,6 +156,7 @@ export class World {
     if (recordUndo) this.pushUndo();
     this.grid.fill(EMPTY_ID);
     this.life.fill(0);
+    this.state.fill(0);
     this.heat.fill(AMBIENT_TEMP);
   }
 

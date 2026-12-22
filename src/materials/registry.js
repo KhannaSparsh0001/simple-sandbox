@@ -50,6 +50,7 @@ export class MaterialRegistry {
       density: def.density ?? 100,
       flammability: def.flammability ?? 0,
       conductivity: def.conductivity ?? 0,
+      thermalConductivity: def.thermalConductivity ?? 0.08,
       viscosity: def.viscosity ?? 0,
       phaseChange: def.phaseChange ?? null,
       isCustom: Boolean(def.isCustom),

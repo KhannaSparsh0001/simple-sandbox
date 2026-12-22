@@ -28,10 +28,14 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     lava: reg.idOf('lava'),
     acid: reg.idOf('acid'),
     stone: reg.idOf('stone'),
+    salt: reg.idOf('salt'),
+    sand: reg.idOf('sand'),
     smoke: reg.idOf('smoke'),
     steam: reg.idOf('steam'),
     fog: reg.idOf('fog'),
     toxic: reg.idOf('toxic'),
+    hydrogen: reg.idOf('hydrogen'),
+    co2: reg.idOf('co2'),
     fire: reg.idOf('fire'),
     plasma: reg.idOf('plasma'),
     electricity: reg.idOf('electricity'),
@@ -53,6 +57,22 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     brick: reg.idOf('brick'),
   };
 
+  if (m === ID.salt) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water && rng() < 0.15) {
+          world.grid[i] = EMPTY_ID;
+          world.life[i] = 0;
+          return;
+        }
+      }
+    }
+    movePowder(world, x, y, i, rng);
+    return;
+  }
+
   if (def.class === 'powder' && m !== ID.seed && m !== ID.gunpowder && m !== ID.snow) {
     movePowder(world, x, y, i, rng);
     return;
@@ -66,7 +86,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   if (def.class === 'liquid') {
     if (m === ID.lava) {
       let solidified = false;
-      world.heat[i] = Math.max(world.heat[i], 450);
+      world.heat[i] = Math.max(world.heat[i], 650);
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx;
@@ -74,7 +94,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           if (!world.inside(xx, yy)) continue;
           const j = world.idx(xx, yy);
           igniteCell(world, j, rng);
-          world.heat[j] = Math.max(world.heat[j], 180);
+          world.heat[j] = Math.max(world.heat[j], world.grid[j] === ID.sand ? 500 : 240);
           if (world.grid[j] === ID.water) {
             world.grid[j] = ID.stone;
             world.grid[i] = ID.stone;
@@ -84,6 +104,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
       if (solidified) return;
     } else if (m === ID.acid) {
+      if (world.life[i] === 0) world.life[i] = 6;
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx;
@@ -93,10 +114,15 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           const v = world.grid[j];
           if (
             (v === ID.metal || v === ID.copper || v === ID.iron || v === ID.steel || v === ID.wood || v === ID.stone || v === ID.brick) &&
-            rng() < 0.018
+            rng() < 0.05
           ) {
             world.grid[j] = ID.smoke;
             world.life[j] = 20;
+            if (--world.life[i] <= 0) {
+              world.grid[i] = EMPTY_ID;
+              world.life[i] = 0;
+              return;
+            }
           }
         }
       }
@@ -119,6 +145,35 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (def.class === 'gas') {
+    if (m === ID.hydrogen) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const v = world.grid[world.idx(xx, yy)];
+          if (v === ID.fire || v === ID.plasma || v === ID.electricity) {
+            world.grid[i] = ID.fire;
+            world.life[i] = 16;
+            world.heat[i] = 320;
+            return;
+          }
+        }
+      }
+    } else if (m === ID.co2) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] === ID.fire) {
+            world.grid[j] = ID.smoke;
+            world.life[j] = 20;
+          }
+        }
+      }
+    }
     if (m === ID.smoke || m === ID.steam || m === ID.fog || m === ID.toxic) {
       if (world.life[i] > 0 && --world.life[i] === 0) {
         world.grid[i] = EMPTY_ID;

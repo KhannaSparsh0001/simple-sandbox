@@ -119,3 +119,90 @@ test('save/load round-trips custom materials and sanitizes unknown IDs', () => {
     /dimensions do not match/i
   );
 });
+
+test('density displacement: sand sinks in water and oil floats above water', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const sand = registry.idOf('sand');
+  const water = registry.idOf('water');
+  const oil = registry.idOf('oil');
+  const wall = registry.idOf('wall');
+
+  world.setCell(4, 9, wall);
+  world.setCell(6, 9, wall);
+  world.setCell(5, 9, water);
+  world.setCell(5, 8, sand);
+
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 9)], sand);
+  assert.equal(world.grid[world.idx(5, 8)], water);
+
+  // Now put oil below water in a walled column and verify water displaces oil downward/upward.
+  const sim2 = makeSim(10, 10);
+  sim2.world.setCell(4, 9, wall);
+  sim2.world.setCell(6, 9, wall);
+  sim2.world.setCell(5, 9, oil);
+  sim2.world.setCell(5, 8, water);
+  sim2.sim.step();
+  assert.equal(sim2.world.grid[sim2.world.idx(5, 9)], water);
+  assert.equal(sim2.world.grid[sim2.world.idx(5, 8)], oil);
+});
+
+test('gases: co2 sinks while hydrogen rises', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const co2 = registry.idOf('co2');
+  const hydrogen = registry.idOf('hydrogen');
+
+  world.setCell(3, 2, co2);
+  world.setCell(7, 8, hydrogen);
+
+  sim.step();
+  assert.equal(world.grid[world.idx(3, 3)], co2);
+  assert.equal(world.grid[world.idx(7, 7)], hydrogen);
+});
+
+test('thermal conduction: copper conducts heat faster than wood', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const copper = registry.idOf('copper');
+  const wood = registry.idOf('wood');
+
+  world.setCell(2, 5, copper);
+  world.setCell(3, 5, copper);
+  world.heat[world.idx(2, 5)] = 120;
+
+  world.setCell(6, 5, wood);
+  world.setCell(7, 5, wood);
+  world.heat[world.idx(6, 5)] = 120;
+
+  sim.step();
+  sim.step();
+  assert.ok(world.heat[world.idx(3, 5)] > world.heat[world.idx(7, 5)]);
+});
+
+test('phase 3 reactions: salt dissolves, hydrogen ignites, steam condenses', () => {
+  const { registry, world, sim } = makeSim(10, 10, () => 0.05);
+  const salt = registry.idOf('salt');
+  const water = registry.idOf('water');
+  const wall = registry.idOf('wall');
+  const hydrogen = registry.idOf('hydrogen');
+  const fire = registry.idOf('fire');
+  const steam = registry.idOf('steam');
+
+  // Salt next to water dissolves
+  world.setCell(1, 9, wall);
+  world.setCell(3, 9, wall);
+  world.setCell(2, 9, water);
+  world.setCell(2, 8, salt);
+
+  // Hydrogen next to fire ignites
+  world.setCell(6, 5, fire, 20);
+  world.setCell(7, 5, hydrogen);
+
+  // Cool steam condenses to water
+  world.setCell(8, 2, steam, 50);
+  world.heat[world.idx(8, 2)] = 50;
+
+  sim.step();
+  assert.equal(world.grid[world.idx(2, 8)], EMPTY_ID);
+  assert.equal(world.grid[world.idx(7, 5)], fire);
+  assert.equal(world.grid[world.idx(8, 1)], water);
+});

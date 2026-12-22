@@ -1,7 +1,7 @@
 import { AMBIENT_TEMP, EMPTY_ID, MAX_MATERIAL_ID } from '../materials/registry.js';
 
 export const SAVE_FORMAT = 'simple-sandbox';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function serializeWorld(world) {
   return {
@@ -11,6 +11,7 @@ export function serializeWorld(world) {
     height: world.height,
     grid: Array.from(world.grid),
     life: Array.from(world.life),
+    state: Array.from(world.state),
     heat: Array.from(world.heat),
     customMaterials: world.registry.customMaterials.slice(),
   };
@@ -76,6 +77,11 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
     world.life.set(data.life);
   } else {
     world.life.fill(0);
+  }
+  if (Array.isArray(data.state) && data.state.length === world.size) {
+    world.state.set(data.state);
+  } else {
+    world.state.fill(0);
   }
   if (Array.isArray(data.heat) && data.heat.length === world.size) {
     world.heat.set(data.heat);

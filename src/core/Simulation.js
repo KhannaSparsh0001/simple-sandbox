@@ -35,7 +35,29 @@ export class Simulation {
       edit(w);
     }
 
-    // 2. Ambient temperature relaxation.
+    // 2. Thermal conduction (pairwise symmetric flux) and ambient relaxation.
+    if (this.tick % 2 === 0) {
+      for (let y = 0; y < w.height; y++) {
+        for (let x = 0; x < w.width; x++) {
+          const i = w.idx(x, y);
+          const kA = reg.get(w.grid[i])?.thermalConductivity ?? 0.04;
+          if (x + 1 < w.width) {
+            const r = i + 1;
+            const kB = reg.get(w.grid[r])?.thermalConductivity ?? 0.04;
+            const flux = (w.heat[r] - w.heat[i]) * Math.min(kA, kB) * 0.25;
+            w.heat[i] += flux;
+            w.heat[r] -= flux;
+          }
+          if (y + 1 < w.height) {
+            const d = i + w.width;
+            const kB = reg.get(w.grid[d])?.thermalConductivity ?? 0.04;
+            const flux = (w.heat[d] - w.heat[i]) * Math.min(kA, kB) * 0.25;
+            w.heat[i] += flux;
+            w.heat[d] -= flux;
+          }
+        }
+      }
+    }
     if (this.tick % 3 === 0) {
       for (let i = 0; i < w.size; i++) {
         w.heat[i] += (AMBIENT_TEMP - w.heat[i]) * 0.01;
@@ -43,6 +65,7 @@ export class Simulation {
     }
 
     const leftToRight = (this.tick % 2) === 0;
+    const co2Id = reg.idOf('co2');
 
     // 3. Update special tools and devices.
     for (let y = 0; y < w.height; y++) {
@@ -56,7 +79,7 @@ export class Simulation {
       }
     }
 
-    // 4a. Update falling/solid/liquid/organic/energy cells bottom-up.
+    // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up.
     for (let y = w.height - 1; y >= 0; y--) {
       for (let k = 0; k < w.width; k++) {
         const x = leftToRight ? k : w.width - 1 - k;
@@ -64,7 +87,7 @@ export class Simulation {
         const m = w.grid[i];
         if (m !== EMPTY_ID && !w.updated[i]) {
           const cls = reg.get(m)?.class;
-          if (cls && cls !== 'gas' && cls !== 'tool') {
+          if (cls && (cls !== 'gas' || m === co2Id) && cls !== 'tool') {
             updateMaterialCell(w, x, y, this.rng);
           }
         }
@@ -77,7 +100,7 @@ export class Simulation {
         const x = leftToRight ? k : w.width - 1 - k;
         const i = w.idx(x, y);
         const m = w.grid[i];
-        if (m !== EMPTY_ID && !w.updated[i] && reg.get(m)?.class === 'gas') {
+        if (m !== EMPTY_ID && !w.updated[i] && reg.get(m)?.class === 'gas' && m !== co2Id) {
           updateMaterialCell(w, x, y, this.rng);
         }
       }
