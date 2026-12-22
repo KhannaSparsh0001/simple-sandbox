@@ -34,6 +34,10 @@ export function mountPlayground(root = document) {
   let panning = false;
   let panStart = null;
   let spaceDown = false;
+  let placeDir = 0; // 0: Right/Up, 1: Down/Right, 2: Left/Down, 3: Up/Left
+  const dirLabels = ['Right', 'Down', 'Left', 'Up'];
+  const pistonDirLabels = ['Up', 'Right', 'Down', 'Left'];
+  const directionalKeys = new Set(['conveyor', 'fan', 'piston']);
 
   const statusEl = root.getElementById('status');
   const selectedLabelEl = root.getElementById('selectedLabel');
@@ -139,7 +143,19 @@ export function mountPlayground(root = document) {
     const p = point(e);
     const key = world.idx(p.x, p.y);
     if (key !== last) {
-      world.paintBrush(p.x, p.y, selected, brush, shapeMode);
+      let dir = placeDir;
+      if (last >= 0 && directionalKeys.has(registry.get(selected)?.key)) {
+        const lx = last % world.width;
+        const ly = (last / world.width) | 0;
+        const dx = p.x - lx;
+        const dy = p.y - ly;
+        if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+          dir = registry.get(selected)?.key === 'piston' ? (dx > 0 ? 1 : 3) : (dx > 0 ? 0 : 2);
+        } else if (dy !== 0) {
+          dir = registry.get(selected)?.key === 'piston' ? (dy > 0 ? 2 : 0) : (dy > 0 ? 1 : 3);
+        }
+      }
+      world.paintBrush(p.x, p.y, selected, brush, shapeMode, Math.random, dir);
       last = key;
     }
   }
@@ -157,7 +173,10 @@ export function mountPlayground(root = document) {
       root.querySelectorAll('.tools button').forEach((x) => x.classList.remove('active'));
       b.classList.add('active');
       selected = def.id;
-      selectedLabelEl.textContent = `Selected: ${def.name} · click or drag to place`;
+      const dirHint = directionalKeys.has(def.key)
+        ? ` · dir: ${(def.key === 'piston' ? pistonDirLabels : dirLabels)[placeDir]} (R to rotate)`
+        : '';
+      selectedLabelEl.textContent = `Selected: ${def.name}${dirHint} · click or drag to place`;
       materialHintEl.textContent = describeMaterial(def);
     });
     host.appendChild(b);
@@ -187,6 +206,15 @@ export function mountPlayground(root = document) {
       panStart = { x: e.clientX - panX, y: e.clientY - panY };
       canvas.setPointerCapture(e.pointerId);
       renderPreview();
+      return;
+    }
+    const clickedIdx = world.idx(hoverCell.x, hoverCell.y);
+    const switchId = registry.idOf('switch');
+    if (selected !== ERASER_ID && world.grid[clickedIdx] === switchId && selected !== switchId) {
+      world.pushUndo();
+      world.state[clickedIdx] ^= 128;
+      world.wake(hoverCell.x, hoverCell.y);
+      renderFrame();
       return;
     }
     painting = true;
@@ -620,6 +648,14 @@ export function mountPlayground(root = document) {
     if (e.code === 'Space' && root.activeElement?.tagName !== 'INPUT') {
       spaceDown = true;
       canvas.style.cursor = 'grab';
+    }
+    if (e.key.toLowerCase() === 'r' && root.activeElement?.tagName !== 'INPUT') {
+      placeDir = (placeDir + 1) % 4;
+      const selDef = registry.get(selected);
+      if (selDef && directionalKeys.has(selDef.key)) {
+        const label = (selDef.key === 'piston' ? pistonDirLabels : dirLabels)[placeDir];
+        selectedLabelEl.textContent = `Selected: ${selDef.name} · dir: ${label} (R to rotate)`;
+      }
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();

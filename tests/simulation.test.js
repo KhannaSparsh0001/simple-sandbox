@@ -316,7 +316,7 @@ test('mechanical: conveyor moves sand horizontally and piston pushes upward', ()
   world.setCell(4, 5, conveyor);
   world.setCell(2, 4, sand);
 
-  world.setCell(7, 5, piston, 0, 6);
+  world.setCell(7, 5, piston, 0, 4);
   world.setCell(7, 4, sand);
 
   sim.step(); // tick 1
@@ -475,4 +475,61 @@ test('critters: firefly flutters in air and dies on high heat', () => {
   world.heat[world.idx(2, 2)] = 90;
   sim.step();
   assert.equal(world.grid[world.idx(2, 2)], EMPTY_ID);
+});
+
+test('electricity: instant BFS wire powers lamp and NOT gate inverts', () => {
+  const { registry, world, sim } = makeSim(20, 10);
+  const sw = registry.idOf('switch');
+  const copper = registry.idOf('copper');
+  const lamp = registry.idOf('lamp');
+  const notGate = registry.idOf('not_gate');
+
+  // Switch (ON) -> 8-cell copper wire -> Lamp (lights up in 1 tick)
+  world.setCell(1, 3, sw, 0, 128);
+  for (let x = 2; x <= 9; x++) world.setCell(x, 3, copper);
+  world.setCell(10, 3, lamp);
+
+  // NOT gate with OFF switch on left (x=2, y=7) -> copper (4,7) -> lamp (5,7)
+  world.setCell(2, 7, sw, 0, 0);
+  world.setCell(3, 7, notGate);
+  world.setCell(4, 7, copper);
+  world.setCell(5, 7, lamp);
+
+  sim.step();
+  assert.ok(world.state[world.idx(10, 3)] >= 4);
+  assert.ok(world.state[world.idx(5, 7)] >= 4);
+
+  // Turn input switch ON -> NOT gate stops outputting
+  world.state[world.idx(2, 7)] = 128;
+  for (let i = 0; i < 6; i++) sim.step();
+  assert.ok(world.state[world.idx(5, 7)] < 4);
+});
+
+test('directional devices: left conveyor moves left and piston pushes 2-cell stack', () => {
+  const { registry, world, sim } = makeSim(12, 10);
+  const conveyor = registry.idOf('conveyor');
+  const piston = registry.idOf('piston');
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+
+  world.setCell(5, 5, wall);
+  world.setCell(4, 5, conveyor, 0, 2); // dir 2 = Left
+  world.setCell(3, 5, conveyor, 0, 2);
+  world.setCell(4, 4, sand);
+
+  // Piston pushing 2-cell stack upward
+  world.setCell(9, 6, piston, 0, 4); // dir 0 = Up, bit 4 = Powered
+  world.setCell(9, 5, sand);
+  world.setCell(9, 4, sand);
+  world.setCell(8, 5, wall);
+  world.setCell(10, 5, wall);
+  world.setCell(8, 4, wall);
+  world.setCell(10, 4, wall);
+  world.setCell(8, 3, wall);
+  world.setCell(10, 3, wall);
+
+  sim.step(); // tick 1: piston pushes (9,5),(9,4) -> (9,4),(9,3)
+  assert.equal(world.grid[world.idx(9, 3)], sand);
+  sim.step(); // tick 2: left conveyor moves (4,4) -> (3,4)
+  assert.equal(world.grid[world.idx(3, 4)], sand);
 });

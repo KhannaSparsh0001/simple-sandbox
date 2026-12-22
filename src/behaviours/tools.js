@@ -1,6 +1,81 @@
 import { EMPTY_ID } from '../materials/registry.js';
 import { igniteCell } from './reactions.js';
 
+const BFS_QUEUE = new Int32Array(256);
+const DIRS_4 = [
+  [1, 0],  // 0: Right
+  [0, 1],  // 1: Down
+  [-1, 0], // 2: Left
+  [0, -1], // 3: Up
+];
+const PISTON_DIRS = [
+  [0, -1], // 0: Up (default)
+  [1, 0],  // 1: Right
+  [0, 1],  // 2: Down
+  [-1, 0], // 3: Left
+];
+
+/**
+ * Bounded BFS electrical propagation across connected conductors in a single tick.
+ */
+export function propagatePower(world, startX, startY, maxHops = 128) {
+  const reg = world.registry;
+  const switchId = reg.idOf('switch');
+  const pistonId = reg.idOf('piston');
+  let head = 0;
+  let tail = 0;
+
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = startX + dx;
+      const ny = startY + dy;
+      if (!world.inside(nx, ny)) continue;
+      const j = world.idx(nx, ny);
+      const m = world.grid[j];
+      if (m === switchId) continue;
+      const def = reg.get(m);
+      if (!def || def.conductivity <= 0) continue;
+      if (m === pistonId) {
+        if (!(world.state[j] & 4)) {
+          world.state[j] = (world.state[j] & 3) | 4;
+          world.wake(nx, ny);
+        }
+      } else if (world.state[j] < 6) {
+        world.state[j] = 6;
+        world.wake(nx, ny);
+        if (tail < maxHops) BFS_QUEUE[tail++] = j;
+      }
+    }
+  }
+
+  while (head < tail) {
+    const idx = BFS_QUEUE[head++];
+    const cx = idx % world.width;
+    const cy = (idx / world.width) | 0;
+    for (let d = 0; d < 4; d++) {
+      const nx = cx + DIRS_4[d][0];
+      const ny = cy + DIRS_4[d][1];
+      if (!world.inside(nx, ny)) continue;
+      const j = world.idx(nx, ny);
+      const m = world.grid[j];
+      if (m === switchId) continue;
+      const def = reg.get(m);
+      if (!def || def.conductivity <= 0) continue;
+      if (m === pistonId) {
+        if (!(world.state[j] & 4)) {
+          world.state[j] = (world.state[j] & 3) | 4;
+          world.wake(nx, ny);
+        }
+      } else if (world.state[j] < 6) {
+        world.state[j] = 6;
+        world.wake(nx, ny);
+        if (tail < maxHops) BFS_QUEUE[tail++] = j;
+      }
+    }
+  }
+}
+
 export function updateToolCell(world, x, y, tick, rng = Math.random, portals = []) {
   const i = world.idx(x, y);
   const m = world.grid[i];
@@ -24,22 +99,8 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   const conveyorId = reg.idOf('conveyor');
   const timerId = reg.idOf('timer');
   const pistonId = reg.idOf('piston');
-
-  function emitPulse() {
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const xx = x + dx;
-        const yy = y + dy;
-        if (!world.inside(xx, yy)) continue;
-        const j = world.idx(xx, yy);
-        const targetDef = reg.get(world.grid[j]);
-        if (targetDef && targetDef.conductivity > 0 && world.state[j] === 0) {
-          world.state[j] = 6;
-        }
-      }
-    }
-  }
+  const lampId = reg.idOf('lamp');
+  const notGateId = reg.idOf('not_gate');
 
   if (m === heaterId || m === coolerId) {
     const delta = m === heaterId ? 1.2 : -1.2;
@@ -60,10 +121,14 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     const ashId = reg.idOf('ash');
     const snowId = reg.idOf('snow');
     const fireId = reg.idOf('fire');
-    for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = 1; dx <= 6; dx++) {
-        const xx = x + dx;
-        const yy = y + dy;
+    const dir = world.state[i] & 3;
+    const [fx, fy] = DIRS_4[dir];
+    const px = fy !== 0 ? 1 : 0;
+    const py = fx !== 0 ? 1 : 0;
+    for (let wOff = -3; wOff <= 3; wOff++) {
+      for (let dist = 1; dist <= 6; dist++) {
+        const xx = x + fx * dist + px * wOff;
+        const yy = y + fy * dist + py * wOff;
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
         const targetId = world.grid[j];
@@ -74,8 +139,10 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
           targetId === ashId ||
           targetId === snowId ||
           targetId === fireId;
-        if (isLight && xx + 1 < world.width && world.grid[j + 1] === EMPTY_ID) {
-          world.swap(j, j + 1);
+        const nx = xx + fx;
+        const ny = yy + fy;
+        if (isLight && world.inside(nx, ny) && world.grid[world.idx(nx, ny)] === EMPTY_ID) {
+          world.swap(j, world.idx(nx, ny));
         }
       }
     }
@@ -83,18 +150,8 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === generatorId || m === batteryId) {
-    if (tick % 12 !== 0) return;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const xx = x + dx;
-        const yy = y + dy;
-        if (!world.inside(xx, yy)) continue;
-        const j = world.idx(xx, yy);
-        const targetDef = reg.get(world.grid[j]);
-        if (targetDef && targetDef.conductivity > 0 && world.state[j] === 0) {
-          world.state[j] = 6;
-        }
-      }
+    if (tick % 6 === 0) {
+      propagatePower(world, x, y);
     }
     return;
   }
@@ -135,13 +192,12 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === pumpId) {
-    const waterId = reg.idOf('water');
     if (y > 0 && y + 1 < world.height) {
       const above = world.idx(x, y - 1);
       const below = world.idx(x, y + 1);
-      if (world.grid[above] === EMPTY_ID && world.grid[below] === waterId) {
-        world.grid[above] = waterId;
-        world.grid[below] = EMPTY_ID;
+      const belowDef = reg.get(world.grid[below]);
+      if (world.grid[above] === EMPTY_ID && belowDef?.class === 'liquid') {
+        world.swap(above, below);
       }
     }
     return;
@@ -185,7 +241,6 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === portalId && tick % 5 === 0) {
-    // Find nearest other portal cell if one exists; fall back to horizontal wrap.
     let destPortal = null;
     let bestDist = Infinity;
     for (let p = 0; p < portals.length; p++) {
@@ -220,25 +275,47 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === switchId) {
-    // Switch passes power when energized (state >= 4) and propagates to neighbors.
-    if (world.state[i] >= 4) {
-      emitPulse();
-      world.state[i]--;
-    } else if (world.state[i] > 0) {
-      world.state[i]--;
+    if (world.state[i] & 128) {
+      propagatePower(world, x, y);
+    }
+    return;
+  }
+
+  if (m === lampId) {
+    if (world.state[i] > 0) world.state[i]--;
+    return;
+  }
+
+  if (m === notGateId) {
+    let inputOn = false;
+    const checks = [[-1, 0], [0, -1], [0, 1]];
+    for (let k = 0; k < checks.length; k++) {
+      const nx = x + checks[k][0];
+      const ny = y + checks[k][1];
+      if (!world.inside(nx, ny)) continue;
+      const j = world.idx(nx, ny);
+      if (world.state[j] >= 4 || (world.grid[j] === switchId && (world.state[j] & 128))) {
+        inputOn = true;
+        break;
+      }
+    }
+    if (!inputOn && x + 1 < world.width) {
+      const outIdx = world.idx(x + 1, y);
+      const outDef = reg.get(world.grid[outIdx]);
+      if (outDef && outDef.conductivity > 0) {
+        propagatePower(world, x, y);
+      }
     }
     return;
   }
 
   if (m === doorId) {
-    // Powered door (state >= 4) lets matter above pass through to below.
     if (world.state[i] >= 4) {
-      emitPulse();
       if (y > 0 && y + 1 < world.height) {
         const above = world.idx(x, y - 1);
         const below = world.idx(x, y + 1);
         const aboveDef = reg.get(world.grid[above]);
-        if (aboveDef && aboveDef.class !== 'tool' && world.grid[below] === EMPTY_ID) {
+        if (!world.updated[above] && aboveDef && aboveDef.class !== 'tool' && world.grid[below] === EMPTY_ID) {
           world.swap(above, below);
         }
       }
@@ -251,8 +328,8 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     if (y > 0) {
       const above = world.idx(x, y - 1);
       const aboveDef = reg.get(world.grid[above]);
-      if (!world.updated[above] && aboveDef && aboveDef.class !== 'tool') {
-        emitPulse();
+      if (aboveDef && aboveDef.class !== 'tool') {
+        propagatePower(world, x, y);
       }
     }
     return;
@@ -276,16 +353,17 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
         }
       }
     }
-    if (triggered) emitPulse();
+    if (triggered) propagatePower(world, x, y);
     return;
   }
 
   if (m === conveyorId) {
-    if (tick % 2 === 0 && y > 0 && x + 1 < world.width) {
+    const dir = (world.state[i] & 3) === 2 ? -1 : 1;
+    if (tick % 2 === 0 && y > 0 && world.inside(x + dir, y - 1)) {
       const above = world.idx(x, y - 1);
       const aboveDef = reg.get(world.grid[above]);
       if (!world.updated[above] && aboveDef && aboveDef.class !== 'tool') {
-        const dest = world.idx(x + 1, y - 1);
+        const dest = world.idx(x + dir, y - 1);
         if (world.grid[dest] === EMPTY_ID) {
           world.swap(above, dest);
         }
@@ -295,19 +373,42 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === timerId) {
-    if (tick % 20 === 0) emitPulse();
+    if (tick % 20 === 0) propagatePower(world, x, y);
     return;
   }
 
   if (m === pistonId) {
-    if (world.state[i] >= 4 && y > 1) {
-      const above = world.idx(x, y - 1);
-      const target = world.idx(x, y - 2);
-      const aboveDef = reg.get(world.grid[above]);
-      if (aboveDef && aboveDef.class !== 'tool' && world.grid[target] === EMPTY_ID) {
-        world.swap(above, target);
+    if (world.state[i] & 4) {
+      const dir = world.state[i] & 3;
+      const [px, py] = PISTON_DIRS[dir];
+      // Push up to 3 movable cells along piston direction.
+      let len = 0;
+      while (len < 3) {
+        const cx = x + px * (len + 1);
+        const cy = y + py * (len + 1);
+        if (!world.inside(cx, cy)) {
+          len = -1;
+          break;
+        }
+        const cellId = world.grid[world.idx(cx, cy)];
+        if (cellId === EMPTY_ID) break;
+        const cDef = reg.get(cellId);
+        if (!cDef || cDef.class === 'tool') {
+          len = -1;
+          break;
+        }
+        len++;
       }
+      if (len > 0) {
+        for (let k = len; k >= 1; k--) {
+          const fromIdx = world.idx(x + px * k, y + py * k);
+          const toIdx = world.idx(x + px * (k + 1), y + py * (k + 1));
+          if (world.inside(x + px * (k + 1), y + py * (k + 1)) && world.grid[toIdx] === EMPTY_ID) {
+            world.swap(fromIdx, toIdx);
+          }
+        }
+      }
+      world.state[i] &= ~4;
     }
-    if (world.state[i] > 0) world.state[i]--;
   }
 }

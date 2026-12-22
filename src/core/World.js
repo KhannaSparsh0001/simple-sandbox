@@ -89,7 +89,7 @@ export class World {
     this.wake(x, y);
   }
 
-  paintBrush(x, y, materialId, radius = 5, shapeMode = 'circle', rng = Math.random) {
+  paintBrush(x, y, materialId, radius = 5, shapeMode = 'circle', rng = Math.random, dir = 0) {
     if (!this.inside(x, y)) return;
     const r = Math.max(1, radius);
     for (let dy = -r; dy <= r; dy++) {
@@ -99,13 +99,13 @@ export class World {
         const xx = x + dx;
         const yy = y + dy;
         if (this.inside(xx, yy)) {
-          this._applyCellBrush(xx, yy, materialId, rng);
+          this._applyCellBrush(xx, yy, materialId, rng, dir);
         }
       }
     }
   }
 
-  _applyCellBrush(x, y, materialId, rng = Math.random) {
+  _applyCellBrush(x, y, materialId, rng = Math.random, dir = 0) {
     const i = this.idx(x, y);
     const def = materialId > 0 ? this.registry.get(materialId) : null;
     if (materialId === ERASER_ID) {
@@ -118,7 +118,15 @@ export class World {
     }
     if (this.grid[i] === EMPTY_ID || def?.class === 'energy' || def?.class === 'tool') {
       this.grid[i] = materialId;
-      this.state[i] = 0;
+      if (
+        materialId === this.registry.idOf('conveyor') ||
+        materialId === this.registry.idOf('fan') ||
+        materialId === this.registry.idOf('piston')
+      ) {
+        this.state[i] = dir & 3;
+      } else {
+        this.state[i] = 0;
+      }
       if (materialId === this.registry.idOf('fire')) {
         this.life[i] = 18 + rng() * 17;
         this.heat[i] = 200;

@@ -213,10 +213,10 @@ export function loadPreset(world, presetId) {
     // Outer floor
     fillBox(world, 0, 194, 329, 199, wall);
 
-    // 1. Timer -> Copper bus -> Switch -> Piston + Conveyor + Pressure Plate -> Door (Water gate)
+    // 1. Timer -> Copper bus -> Switch (ON) -> Piston + Conveyor + Pressure Plate -> Door (Water gate)
     world.setCell(20, 65, timer);
     fillBox(world, 21, 65, 45, 65, copper);
-    world.setCell(46, 65, sw);
+    world.setCell(46, 65, sw, 0, 128);
     fillBox(world, 47, 65, 65, 65, copper);
     fillBox(world, 66, 64, 70, 66, piston);
     fillBox(world, 66, 56, 70, 62, sand);

@@ -48,6 +48,8 @@ export class Renderer {
     const plateId = reg.idOf('pressure_plate');
     const sensorId = reg.idOf('sensor');
     const timerId = reg.idOf('timer');
+    const lampId = reg.idOf('lamp');
+    const notGateId = reg.idOf('not_gate');
 
     const grainIds = new Set([
       reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
@@ -132,22 +134,34 @@ export class Renderer {
           d[p + 1] = clampByte(14 + (rgb[c + 1] - 14) * fade);
           d[p + 2] = clampByte(18 + (rgb[c + 2] - 18) * fade);
         } else if (m === conveyorId) {
-          const belt = ((x - (tick >> 1)) & 3) === 0;
+          const left = (w.state[i] & 3) === 2;
+          const phase = left ? (x + (tick >> 1)) : (x - (tick >> 1));
+          const belt = (phase & 3) === 0;
           d[p] = belt ? 165 : 88;
           d[p + 1] = belt ? 180 : 98;
           d[p + 2] = belt ? 200 : 112;
         } else if (m === fanId) {
-          const blade = ((y + (tick >> 1)) & 1) === 0;
+          const dir = w.state[i] & 3;
+          const blade = (((dir & 1 ? x : y) + (tick >> 1)) & 1) === 0;
           d[p] = blade ? 160 : 90;
           d[p + 1] = blade ? 210 : 130;
           d[p + 2] = blade ? 230 : 150;
         } else if (m === pistonId) {
-          const cap = (y & 1) === 0 || w.state[i] >= 4;
+          const cap = (y & 1) === 0 || (w.state[i] & 4) !== 0;
           d[p] = cap ? 190 : 110;
           d[p + 1] = cap ? 210 : 125;
           d[p + 2] = cap ? 230 : 145;
+        } else if (m === lampId) {
+          const lit = w.state[i] >= 4;
+          d[p] = lit ? 255 : 72;
+          d[p + 1] = lit ? 245 : 66;
+          d[p + 2] = lit ? 165 : 45;
+        } else if (m === notGateId) {
+          d[p] = 155;
+          d[p + 1] = 107;
+          d[p + 2] = 181;
         } else if (m === switchId || m === plateId || m === sensorId || m === timerId) {
-          const active = w.state[i] >= 4 || (m === timerId && tick % 20 < 4);
+          const active = (m === switchId ? (w.state[i] & 128) !== 0 : w.state[i] >= 4) || (m === timerId && tick % 20 < 4);
           if (((x + y) & 1) === 0) {
             d[p] = active ? 80 : 140;
             d[p + 1] = active ? 255 : 65;
