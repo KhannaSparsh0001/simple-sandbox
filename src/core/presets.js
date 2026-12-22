@@ -9,6 +9,7 @@ export const PRESETS = [
   { id: 'acidlab', label: 'Acid & Spark Lab' },
   { id: 'terrarium', label: 'Living Terrarium' },
   { id: 'portals', label: 'Portal & Magnet Chaos' },
+  { id: 'circuits', label: 'Electrical Circuits' },
 ];
 
 function fillBox(world, x0, y0, x1, y1, id, life = 0) {
@@ -185,6 +186,71 @@ export function loadPreset(world, presetId) {
     fillBox(world, 95, 110, 125, 130, iron);
     fillBox(world, 20, 65, 23, 85, fan);
     fillBox(world, 35, 55, 65, 95, leaf);
+    return true;
+  }
+
+  if (presetId === 'circuits') {
+    const wall = id('wall');
+    const glass = id('glass');
+    const copper = id('copper');
+    const iron = id('iron');
+    const steel = id('steel');
+    const timer = id('timer');
+    const generator = id('generator');
+    const sw = id('switch');
+    const plate = id('pressure_plate');
+    const sensor = id('sensor');
+    const door = id('door');
+    const piston = id('piston');
+    const conveyor = id('conveyor');
+    const sand = id('sand');
+    const water = id('water');
+    const heater = id('heater');
+    const hydrogen = id('hydrogen');
+    const oil = id('oil');
+    const elec = id('electricity');
+
+    // Outer floor
+    fillBox(world, 0, 194, 329, 199, wall);
+
+    // 1. Timer -> Copper bus -> Switch -> Piston + Conveyor + Pressure Plate -> Door (Water gate)
+    world.setCell(20, 65, timer);
+    fillBox(world, 21, 65, 45, 65, copper);
+    world.setCell(46, 65, sw);
+    fillBox(world, 47, 65, 65, 65, copper);
+    fillBox(world, 66, 64, 70, 66, piston);
+    fillBox(world, 66, 56, 70, 62, sand);
+    // Conveyor catches pushed sand and feeds pressure plate
+    fillBox(world, 72, 68, 125, 70, conveyor);
+    world.setCell(128, 69, plate);
+    fillBox(world, 129, 69, 160, 69, iron);
+    // Water tank gated by powered door
+    fillBox(world, 148, 25, 150, 68, wall);
+    fillBox(world, 174, 25, 176, 68, wall);
+    fillBox(world, 151, 68, 173, 70, door);
+    fillBox(world, 151, 35, 173, 66, water);
+
+    // 2. Generator -> Branching Copper/Steel Grid -> Thermal Sensor -> Lower Sand Gate
+    world.setCell(40, 140, generator);
+    fillBox(world, 41, 140, 95, 140, copper);
+    fillBox(world, 70, 115, 70, 165, steel);
+    fillBox(world, 96, 138, 100, 142, heater);
+    world.setCell(102, 140, sensor);
+    fillBox(world, 103, 140, 145, 140, copper);
+    fillBox(world, 140, 105, 142, 139, wall);
+    fillBox(world, 165, 105, 167, 139, wall);
+    fillBox(world, 143, 139, 164, 141, door);
+    fillBox(world, 143, 112, 164, 137, sand);
+
+    // 3. Timer -> Copper -> Spark Gap inside Hydrogen + Oil Glass Chamber
+    fillBox(world, 210, 80, 212, 175, glass);
+    fillBox(world, 295, 80, 297, 175, glass);
+    fillBox(world, 210, 175, 297, 178, wall);
+    fillBox(world, 213, 155, 294, 173, oil);
+    fillBox(world, 220, 110, 286, 145, hydrogen);
+    world.setCell(195, 130, timer);
+    fillBox(world, 196, 130, 225, 130, copper);
+    world.setCell(226, 130, elec, 3);
     return true;
   }
 
