@@ -19,6 +19,12 @@ export class World {
     this.heat = new Float32Array(this.size);
     this.updated = new Uint8Array(this.size);
 
+    this.chunkSize = 16;
+    this.chunksX = Math.ceil(this.width / this.chunkSize);
+    this.chunksY = Math.ceil(this.height / this.chunkSize);
+    this.activeChunks = new Uint8Array(this.chunksX * this.chunksY);
+    this.nextActiveChunks = new Uint8Array(this.chunksX * this.chunksY);
+
     this.heat.fill(AMBIENT_TEMP);
     this.undoStack = [];
     this.redoStack = [];
@@ -31,6 +37,24 @@ export class World {
 
   inside(x, y) {
     return x >= 0 && x < this.width && y >= 0 && y < this.height;
+  }
+
+  wake(x, y) {
+    if (!this.inside(x, y)) return;
+    const cx = x >> 4;
+    const cy = y >> 4;
+    const c = cy * this.chunksX + cx;
+    this.activeChunks[c] = 1;
+    this.nextActiveChunks[c] = 1;
+    if ((x & 15) === 0 && cx > 0) this.nextActiveChunks[c - 1] = 1;
+    if ((x & 15) === 15 && cx + 1 < this.chunksX) this.nextActiveChunks[c + 1] = 1;
+    if ((y & 15) === 0 && cy > 0) this.nextActiveChunks[c - this.chunksX] = 1;
+    if ((y & 15) === 15 && cy + 1 < this.chunksY) this.nextActiveChunks[c + this.chunksX] = 1;
+  }
+
+  wakeAll() {
+    this.activeChunks.fill(1);
+    this.nextActiveChunks.fill(1);
   }
 
   swap(a, b) {
@@ -52,6 +76,8 @@ export class World {
 
     this.updated[a] = 1;
     this.updated[b] = 1;
+    this.wake(a % this.width, (a / this.width) | 0);
+    this.wake(b % this.width, (b / this.width) | 0);
   }
 
   setCell(x, y, materialId, lifeValue = 0, stateValue = 0) {
@@ -60,66 +86,34 @@ export class World {
     this.grid[i] = materialId;
     this.life[i] = lifeValue;
     this.state[i] = stateValue;
+    this.wake(x, y);
   }
 
   paintBrush(x, y, materialId, radius = 5, shapeMode = 'circle', rng = Math.random) {
     if (!this.inside(x, y)) return;
     const r = Math.max(1, radius);
-    const def = materialId > 0 ? this.registry.get(materialId) : null;
-    const fireId = this.registry.idOf('fire');
-    const elecId = this.registry.idOf('electricity');
-    const steamId = this.registry.idOf('steam');
-    const lavaId = this.registry.idOf('lava');
-    const plasmaId = this.registry.idOf('plasma');
-    const acidId = this.registry.idOf('acid');
-
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
         if (shapeMode === 'square' && Math.max(Math.abs(dx), Math.abs(dy)) > r) continue;
         if (shapeMode !== 'square' && dx * dx + dy * dy > r * r) continue;
         const xx = x + dx;
         const yy = y + dy;
-        if (!this.inside(xx, yy)) continue;
-        const i = this.idx(xx, yy);
-        if (materialId === ERASER_ID) {
-          this.grid[i] = EMPTY_ID;
-          this.life[i] = 0;
-          this.state[i] = 0;
-          this.heat[i] = AMBIENT_TEMP;
-        } else if (this.grid[i] === EMPTY_ID || def?.class === 'energy' || def?.class === 'tool') {
-          this.grid[i] = materialId;
-          this.state[i] = 0;
-          if (materialId === fireId) {
-            this.life[i] = 18 + rng() * 17;
-            this.heat[i] = 200;
-          } else if (materialId === plasmaId) {
-            this.life[i] = 18 + rng() * 17;
-            this.heat[i] = 400;
-          } else if (materialId === elecId) {
-            this.life[i] = 3;
-          } else if (materialId === steamId) {
-            this.life[i] = 120;
-            this.heat[i] = 110;
-          } else if (materialId === lavaId) {
-            this.life[i] = 0;
-            this.heat[i] = 650;
-          } else if (materialId === acidId) {
-            this.life[i] = 6;
-          } else {
-            this.life[i] = 0;
-          }
+        if (this.inside(xx, yy)) {
+          this._applyCellBrush(xx, yy, materialId, rng);
         }
       }
     }
   }
 
-  _applyCellBrush(i, materialId, rng = Math.random) {
+  _applyCellBrush(x, y, materialId, rng = Math.random) {
+    const i = this.idx(x, y);
     const def = materialId > 0 ? this.registry.get(materialId) : null;
     if (materialId === ERASER_ID) {
       this.grid[i] = EMPTY_ID;
       this.life[i] = 0;
       this.state[i] = 0;
       this.heat[i] = AMBIENT_TEMP;
+      this.wake(x, y);
       return;
     }
     if (this.grid[i] === EMPTY_ID || def?.class === 'energy' || def?.class === 'tool') {
@@ -144,6 +138,7 @@ export class World {
       } else {
         this.life[i] = 0;
       }
+      this.wake(x, y);
     }
   }
 
@@ -154,7 +149,7 @@ export class World {
     const maxY = Math.min(this.height - 1, Math.max(y0, y1));
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
-        this._applyCellBrush(this.idx(x, y), materialId, rng);
+        this._applyCellBrush(x, y, materialId, rng);
       }
     }
   }
@@ -182,6 +177,7 @@ export class World {
         this.life[i] = 0;
         this.state[i] = 0;
         this.heat[i] = AMBIENT_TEMP;
+        this.wake(x, y);
       } else {
         this.grid[i] = replacementId;
         this.state[i] = 0;
@@ -194,6 +190,7 @@ export class World {
           this.heat[i] = 200;
           this.life[i] = 18 + rng() * 17;
         }
+        this.wake(x, y);
       }
       filled++;
       stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
@@ -224,6 +221,7 @@ export class World {
     if (snap.state) this.state.set(snap.state);
     else this.state.fill(0);
     this.heat.set(snap.heat);
+    this.wakeAll();
   }
 
   undo() {
@@ -246,6 +244,8 @@ export class World {
     this.life.fill(0);
     this.state.fill(0);
     this.heat.fill(AMBIENT_TEMP);
+    this.activeChunks.fill(0);
+    this.nextActiveChunks.fill(0);
   }
 
   countActiveCells() {

@@ -35,32 +35,59 @@ export class Simulation {
       edit(w);
     }
 
-    // 2. Thermal conduction (pairwise symmetric flux) and ambient relaxation.
-    if (this.tick % 2 === 0) {
-      for (let y = 0; y < w.height; y++) {
-        for (let x = 0; x < w.width; x++) {
-          const i = w.idx(x, y);
-          const kA = reg.get(w.grid[i])?.thermalConductivity ?? 0.04;
-          if (x + 1 < w.width) {
-            const r = i + 1;
-            const kB = reg.get(w.grid[r])?.thermalConductivity ?? 0.04;
-            const flux = (w.heat[r] - w.heat[i]) * Math.min(kA, kB) * 0.25;
-            w.heat[i] += flux;
-            w.heat[r] -= flux;
-          }
-          if (y + 1 < w.height) {
-            const d = i + w.width;
-            const kB = reg.get(w.grid[d])?.thermalConductivity ?? 0.04;
-            const flux = (w.heat[d] - w.heat[i]) * Math.min(kA, kB) * 0.25;
-            w.heat[i] += flux;
-            w.heat[d] -= flux;
+    w.nextActiveChunks.fill(0);
+
+    // 2. Thermal conduction (pairwise symmetric flux) and ambient relaxation on active chunks.
+    for (let cy = 0; cy < w.chunksY; cy++) {
+      for (let cx = 0; cx < w.chunksX; cx++) {
+        if (!w.activeChunks[cy * w.chunksX + cx]) continue;
+        const y0 = cy * w.chunkSize;
+        const y1 = Math.min(w.height, y0 + w.chunkSize);
+        const x0 = cx * w.chunkSize;
+        const x1 = Math.min(w.width, x0 + w.chunkSize);
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const i = w.idx(x, y);
+            const kA = reg.get(w.grid[i])?.thermalConductivity ?? 0.04;
+            if (x + 1 < w.width) {
+              const r = i + 1;
+              const kB = reg.get(w.grid[r])?.thermalConductivity ?? 0.04;
+              const flux = (w.heat[r] - w.heat[i]) * Math.min(kA, kB) * 0.15;
+              if (Math.abs(flux) > 0.01) {
+                w.heat[i] += flux;
+                w.heat[r] -= flux;
+                w.nextActiveChunks[cy * w.chunksX + cx] = 1;
+              }
+            }
+            if (y + 1 < w.height) {
+              const d = i + w.width;
+              const kB = reg.get(w.grid[d])?.thermalConductivity ?? 0.04;
+              const flux = (w.heat[d] - w.heat[i]) * Math.min(kA, kB) * 0.15;
+              if (Math.abs(flux) > 0.01) {
+                w.heat[i] += flux;
+                w.heat[d] -= flux;
+                w.nextActiveChunks[cy * w.chunksX + cx] = 1;
+              }
+            }
           }
         }
       }
     }
     if (this.tick % 3 === 0) {
-      for (let i = 0; i < w.size; i++) {
-        w.heat[i] += (AMBIENT_TEMP - w.heat[i]) * 0.01;
+      for (let cy = 0; cy < w.chunksY; cy++) {
+        for (let cx = 0; cx < w.chunksX; cx++) {
+          if (!w.activeChunks[cy * w.chunksX + cx]) continue;
+          const y0 = cy * w.chunkSize;
+          const y1 = Math.min(w.height, y0 + w.chunkSize);
+          const x0 = cx * w.chunkSize;
+          const x1 = Math.min(w.width, x0 + w.chunkSize);
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const i = w.idx(x, y);
+              w.heat[i] += (AMBIENT_TEMP - w.heat[i]) * 0.01;
+            }
+          }
+        }
       }
     }
 
@@ -78,26 +105,36 @@ export class Simulation {
 
     // 3. Update special tools and devices.
     for (let y = 0; y < w.height; y++) {
+      const cy = y >> 4;
       for (let k = 0; k < w.width; k++) {
         const x = leftToRight ? k : w.width - 1 - k;
+        const c = cy * w.chunksX + (x >> 4);
+        if (!w.activeChunks[c] && portals.length === 0) continue;
         const i = w.idx(x, y);
         const m = w.grid[i];
         if (m !== EMPTY_ID && reg.get(m)?.class === 'tool') {
           updateToolCell(w, x, y, this.tick, this.rng, portals);
+          w.nextActiveChunks[c] = 1;
         }
       }
     }
 
     // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up.
     for (let y = w.height - 1; y >= 0; y--) {
+      const cy = y >> 4;
       for (let k = 0; k < w.width; k++) {
         const x = leftToRight ? k : w.width - 1 - k;
+        const c = cy * w.chunksX + (x >> 4);
+        if (!w.activeChunks[c]) continue;
         const i = w.idx(x, y);
         const m = w.grid[i];
         if (m !== EMPTY_ID && !w.updated[i]) {
           const cls = reg.get(m)?.class;
           if (cls && (cls !== 'gas' || m === co2Id) && cls !== 'tool') {
             updateMaterialCell(w, x, y, this.rng);
+            if (w.grid[i] !== m || w.life[i] > 0 || w.state[i] > 0) {
+              w.nextActiveChunks[c] = 1;
+            }
           }
         }
       }
@@ -105,21 +142,44 @@ export class Simulation {
 
     // 4b. Update rising gases top-down.
     for (let y = 0; y < w.height; y++) {
+      const cy = y >> 4;
       for (let k = 0; k < w.width; k++) {
         const x = leftToRight ? k : w.width - 1 - k;
+        const c = cy * w.chunksX + (x >> 4);
+        if (!w.activeChunks[c]) continue;
         const i = w.idx(x, y);
         const m = w.grid[i];
         if (m !== EMPTY_ID && !w.updated[i] && reg.get(m)?.class === 'gas' && m !== co2Id) {
           updateMaterialCell(w, x, y, this.rng);
+          if (w.grid[i] !== m || w.life[i] > 0) {
+            w.nextActiveChunks[c] = 1;
+          }
         }
       }
     }
 
-    // 5. Resolve phase transitions.
-    for (let i = 0; i < w.size; i++) {
-      if (w.grid[i] !== EMPTY_ID) {
-        resolvePhaseTransition(w, i, this.rng);
+    // 5. Resolve phase transitions on active chunks.
+    for (let cy = 0; cy < w.chunksY; cy++) {
+      for (let cx = 0; cx < w.chunksX; cx++) {
+        const c = cy * w.chunksX + cx;
+        if (!w.activeChunks[c] && !w.nextActiveChunks[c]) continue;
+        const y0 = cy * w.chunkSize;
+        const y1 = Math.min(w.height, y0 + w.chunkSize);
+        const x0 = cx * w.chunkSize;
+        const x1 = Math.min(w.width, x0 + w.chunkSize);
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const i = w.idx(x, y);
+            const before = w.grid[i];
+            if (before !== EMPTY_ID) {
+              resolvePhaseTransition(w, i, this.rng);
+              if (w.grid[i] !== before) w.wake(x, y);
+            }
+          }
+        }
       }
     }
+
+    w.activeChunks.set(w.nextActiveChunks);
   }
 }

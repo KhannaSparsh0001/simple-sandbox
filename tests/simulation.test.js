@@ -349,3 +349,21 @@ test('drawing tools: paintRect and floodFill fill bounded regions', () => {
   assert.equal(world.grid[world.idx(4, 4)], water);
   assert.equal(world.grid[world.idx(1, 1)], EMPTY_ID);
 });
+
+test('performance: settled chunks go to sleep and wake on modification', () => {
+  const { registry, world, sim } = makeSim(32, 32);
+  const stone = registry.idOf('stone');
+  const sand = registry.idOf('sand');
+
+  world.setCell(2, 2, stone);
+  assert.equal(world.activeChunks[0], 1);
+
+  // Stone does not move or react, so after 2 ticks chunk 0 goes to sleep.
+  sim.step();
+  sim.step();
+  assert.equal(world.activeChunks[0], 0);
+
+  // Placing sand wakes chunk 0 again.
+  world.setCell(3, 3, sand);
+  assert.equal(world.activeChunks[0], 1);
+});

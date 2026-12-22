@@ -57,26 +57,29 @@ This runs [tests/simulation.test.js](tests/simulation.test.js) via `node --test`
 
 ## Controls
 
-- **Paint / Erase:** Click or drag on the canvas. Switch between **Circle**, **Square**, and **Line** brush modes, and adjust **Brush size** (`1–18`).
+- **Material search & hints:** Use **Filter materials...** to search by name or key, and hover/select any material to see its class, density, flammability, and conductivity.
+- **Paint / Erase:** Click or drag on the canvas. Cycle **Tool** between **circle**, **square**, **line**, **rect**, and **fill** (flood-fill), and adjust **Brush size** (`1–18`).
+- **Pan & Zoom:** Mouse wheel to zoom (`1×–8×`), `Space + drag` or middle-click drag to pan, and **Reset view** to recenter.
 - **Simulation:** **Pause / Resume**, **Step** (single tick while paused), and **Simulation speed** (`1×–5×`).
 - **World actions:** **Clear**, **Reset world**, **Demo scene**, and **Rain**.
 - **Undo / Redo:** Buttons or `Ctrl+Z` / `Cmd+Z` (undo) and `Ctrl+Y` or `Ctrl+Shift+Z` / `Cmd+Shift+Z` (redo).
-- **Inspection & Overlays:** Toggle **Temperature view** and **Inspect** mode (hover cells to see material name, coordinates, and temperature).
+- **Overlays & Inspection:** Cycle **View** between **material**, **temperature**, **density**, and **electric**; toggle **Inspect** mode to hover cells for material, coordinates, and temperature.
 - **Custom materials:** Create session/save-persisted custom solid materials with a custom name and hex colour.
 - **Export & Fullscreen:** **Save PNG**, **Save world** (JSON), **Load world** (JSON), and **Fullscreen**.
 
 ## World Save Format
 
-Saved worlds use a versioned JSON structure:
+Saved worlds use a versioned JSON structure (`version: 2`, backwards-compatible with `version: 1`):
 
 ```json
 {
   "format": "simple-sandbox",
-  "version": 1,
+  "version": 2,
   "width": 330,
   "height": 200,
   "grid": [],
   "life": [],
+  "state": [],
   "heat": [],
   "customMaterials": []
 }
@@ -84,7 +87,7 @@ Saved worlds use a versioned JSON structure:
 
 On load, `format`, dimensions, and array lengths are validated, `customMaterials` are re-registered, and unknown material IDs are safely mapped to empty (`0`).
 
-## Current Limitations
+## Notes
 
 - **Simplified sandbox physics:** Behaviours are game-oriented approximations, not scientific fluid dynamics or chemistry.
-- **Pending enhancements:** Density-based displacement, 4-neighbor thermal conduction, deeper organic/electrical interactions, and mechanical devices are planned next.
+- **Chunk sleeping:** The `330×200` grid uses `16×16` active chunk tracking so settled or empty regions skip unnecessary per-tick updates.
