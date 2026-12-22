@@ -26,6 +26,10 @@ export class Renderer {
         d[p] = 248;
         d[p + 1] = 232;
         d[p + 2] = 108;
+      } else if (m === w.registry.idOf('door') && w.state[i] > 0) {
+        d[p] = 32;
+        d[p + 1] = 38;
+        d[p + 2] = 48;
       } else {
         const c = m * 3;
         d[p] = rgb[c];

@@ -71,6 +71,13 @@ export const BUILTIN_MATERIALS = [
   { key: 'blackhole', name: 'Black hole', color: '#5d4a88', category: 'special', class: 'tool', density: 999 },
   { key: 'void', name: 'Void', color: '#17131f', category: 'special', class: 'tool', density: 999 },
   { key: 'portal', name: 'Portal', color: '#9c79e8', category: 'special', class: 'tool', density: 999 },
+  { key: 'switch', name: 'Switch', color: '#e6b84c', category: 'special', class: 'tool', density: 999, conductivity: 1 },
+  { key: 'door', name: 'Door', color: '#7a8a9e', category: 'special', class: 'tool', density: 999, conductivity: 1 },
+  { key: 'pressure_plate', name: 'Plate', color: '#b59d6b', category: 'special', class: 'tool', density: 999 },
+  { key: 'sensor', name: 'Sensor', color: '#5ec7b7', category: 'special', class: 'tool', density: 999 },
+  { key: 'conveyor', name: 'Conveyor', color: '#6b7888', category: 'special', class: 'tool', density: 999 },
+  { key: 'timer', name: 'Timer', color: '#d48b5c', category: 'special', class: 'tool', density: 999 },
+  { key: 'piston', name: 'Piston', color: '#9ab0c4', category: 'special', class: 'tool', density: 999, conductivity: 1 },
 ];
 
 /**

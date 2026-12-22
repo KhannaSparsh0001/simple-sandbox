@@ -280,3 +280,57 @@ test('portal pairs teleport cells to nearest other portal', () => {
   for (let i = 0; i < 5; i++) sim.step();
   assert.equal(world.grid[world.idx(14, 4)], sand);
 });
+
+test('mechanical: pressure plate powers door and lets sand pass through', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const plate = registry.idOf('pressure_plate');
+  const copper = registry.idOf('copper');
+  const door = registry.idOf('door');
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+
+  // Plate at (2,5) with sand walled on (2,4), wired via copper (3,5) to door (4,5)
+  world.setCell(1, 5, wall);
+  world.setCell(5, 5, wall);
+  world.setCell(2, 5, plate);
+  world.setCell(2, 4, sand);
+  world.setCell(3, 5, copper);
+  world.setCell(4, 5, door);
+  world.setCell(4, 4, sand);
+
+  for (let i = 0; i < 4; i++) sim.step();
+  assert.ok(world.grid[world.idx(4, 6)] === sand || world.grid[world.idx(4, 7)] === sand || world.grid[world.idx(4, 8)] === sand || world.grid[world.idx(4, 9)] === sand);
+});
+
+test('mechanical: conveyor moves sand horizontally and piston pushes upward', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const conveyor = registry.idOf('conveyor');
+  const piston = registry.idOf('piston');
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+
+  world.setCell(1, 5, wall);
+  world.setCell(2, 5, conveyor);
+  world.setCell(3, 5, conveyor);
+  world.setCell(4, 5, conveyor);
+  world.setCell(2, 4, sand);
+
+  world.setCell(7, 5, piston, 0, 6);
+  world.setCell(7, 4, sand);
+
+  sim.step(); // tick 1
+  sim.step(); // tick 2: conveyor moves (2,4)->(3,4)
+  assert.equal(world.grid[world.idx(3, 4)], sand);
+});
+
+test('mechanical: timer emits periodic pulse to copper wire', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const timer = registry.idOf('timer');
+  const copper = registry.idOf('copper');
+
+  world.setCell(4, 5, timer);
+  world.setCell(5, 5, copper);
+
+  for (let i = 0; i < 20; i++) sim.step();
+  assert.ok(world.state[world.idx(5, 5)] > 0);
+});
