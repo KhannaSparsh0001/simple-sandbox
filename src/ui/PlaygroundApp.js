@@ -4,7 +4,8 @@ import { DEFAULT_HEIGHT, DEFAULT_WIDTH, World } from '../core/World.js';
 import { Simulation } from '../core/Simulation.js';
 import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
-import { loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
+import { SoundEngine } from '../audio/soundEngine.js';
+import { decodeWorldShareHash, encodeWorldShareHash, loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
   const canvas = root.getElementById('world');
@@ -14,6 +15,7 @@ export function mountPlayground(root = document) {
   const world = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const sim = new Simulation(world);
   const renderer = new Renderer(canvas, world);
+  const sound = new SoundEngine();
 
   let paused = false;
   let hiddenPaused = false;
@@ -178,6 +180,10 @@ export function mountPlayground(root = document) {
     }
     if (!paused && !hiddenPaused) {
       for (let n = 0; n < speed; n++) sim.step();
+      if (sound.enabled) {
+        if (matCounts[registry.idOf('electricity')] > 0) sound.playSpark();
+        if (matCounts[registry.idOf('steam')] > 8 && matCounts[registry.idOf('lava')] > 0) sound.playSizzle();
+      }
     }
     renderFrame();
     rafId = requestAnimationFrame(loop);
@@ -266,6 +272,7 @@ export function mountPlayground(root = document) {
       world.pushUndo();
       world.state[clickedIdx] ^= 128;
       world.wake(hoverCell.x, hoverCell.y);
+      sound.playSwitch();
       renderFrame();
       return;
     }
@@ -528,6 +535,23 @@ export function mountPlayground(root = document) {
       : 'Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · Wheel zoom · Space+drag pan.';
   };
 
+  root.getElementById('sound').onclick = (e) => {
+    const on = sound.toggle();
+    e.target.textContent = 'Sound: ' + (on ? 'on' : 'off');
+    if (on) sound.playSwitch();
+  };
+
+  root.getElementById('share').onclick = async () => {
+    try {
+      const token = encodeWorldShareHash(world);
+      window.location.hash = 'w=' + token;
+      await navigator.clipboard?.writeText(window.location.href);
+      inspectInfoEl.textContent = 'Share link copied to clipboard!';
+    } catch (err) {
+      inspectInfoEl.textContent = 'Share URL updated in address bar.';
+    }
+  };
+
   root.getElementById('shape').addEventListener('change', (e) => {
     shapeMode = e.target.value;
     renderPreview();
@@ -785,6 +809,19 @@ export function mountPlayground(root = document) {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
   document.addEventListener('visibilitychange', onVisibilityChange);
+
+  if (typeof window !== 'undefined' && window.location.hash.startsWith('#w=')) {
+    try {
+      decodeWorldShareHash(world, window.location.hash.slice(3), (cm) =>
+        addToolButton(cm, root.getElementById('special'), false)
+      );
+      root.getElementById('gravity').value = String(world.gravity);
+      root.getElementById('ambientTemp').value = String(world.ambientTemp);
+      root.getElementById('ambientVal').textContent = `${world.ambientTemp}°`;
+    } catch {
+      // Ignore malformed share hash on startup.
+    }
+  }
 
   renderFrame();
   rafId = requestAnimationFrame(loop);

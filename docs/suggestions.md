@@ -11,6 +11,6 @@ A living list of 10 enhancements for **Simple Sandbox**.
 | 5 | **Environment Controls (Gravity & Ambient Temp)** | Done | Toggle `Normal / Zero-G / Inverted` gravity and `-30°C..150°C` ambient temperature. |
 | 6 | **Procedural Terrain Generator** | Done | Generate rolling `dirt` hills, `stone` caves, `water` lakes, ore veins, trees, and critters. |
 | 7 | **Live Material Breakdown & FPS HUD** | Done | Show rolling FPS and top-4 active material counts in the HUD. |
-| 8 | **Optional WebAudio Sound Effects** | Planned | Procedural synth crackles, sizzles, pops, and switch clicks with mute toggle. |
-| 9 | **Shareable World Links** | Planned | Compress world JSON into a URL hash (`#w=...`) for one-click sharing. |
+| 8 | **Optional WebAudio Sound Effects** | Done | Procedural synth (`SoundEngine`) for switch clicks, sparks, pops, and sizzles with mute toggle. |
+| 9 | **Shareable World Links** | Done | RLE + Base64 `#w=` URL share links with auto-load and clipboard copy. |
 | 10 | **Legacy Cleanup & Browser E2E Check** | Skipped | Deferred per user preference. |

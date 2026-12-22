@@ -5,7 +5,8 @@ import { createDefaultRegistry } from '../src/materials/definitions.js';
 import { AMBIENT_TEMP, EMPTY_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
-import { loadWorldData, serializeWorld } from '../src/persistence/worldStorage.js';
+import { decodeWorldShareHash, encodeWorldShareHash, loadWorldData, serializeWorld } from '../src/persistence/worldStorage.js';
+import { SoundEngine } from '../src/audio/soundEngine.js';
 import { PRESETS, loadPreset } from '../src/core/presets.js';
 
 function makeSim(width = 20, height = 20, rng = () => 0.25) {
@@ -567,4 +568,36 @@ test('environment: inverted gravity makes sand fall upward and ambientTemp warms
   world.setCell(2, 2, water);
   for (let i = 0; i < 6; i++) sim.step();
   assert.ok(world.heat[world.idx(2, 1)] > 20 || world.heat[world.idx(2, 2)] > 20);
+});
+
+test('share links: RLE encode/decode round-trips grid, custom materials, gravity, and ambientTemp', () => {
+  const { registry, world } = makeSim(20, 15);
+  const sand = registry.idOf('sand');
+  const custom = registry.registerCustom({ name: 'Gel', color: '#44ddaa', class: 'liquid', density: 90 });
+
+  world.gravity = -1;
+  world.ambientTemp = 45;
+  world.paintRect(2, 2, 6, 4, sand);
+  world.setCell(10, 10, custom.id);
+
+  const token = encodeWorldShareHash(world);
+  assert.ok(token.length > 0 && !token.includes('+') && !token.includes('/'));
+
+  const target = makeSim(20, 15);
+  decodeWorldShareHash(target.world, token);
+  assert.equal(target.world.grid[target.world.idx(3, 3)], sand);
+  assert.equal(target.world.grid[target.world.idx(10, 10)], custom.id);
+  assert.equal(target.world.gravity, -1);
+  assert.equal(target.world.ambientTemp, 45);
+  assert.equal(target.registry.get(custom.id).name, 'Gel');
+});
+
+test('sound engine: safely toggles and no-ops when AudioContext is absent', () => {
+  const sound = new SoundEngine();
+  assert.equal(sound.enabled, false);
+  assert.equal(sound.toggle(), true);
+  sound.playSwitch();
+  sound.playSpark();
+  sound.playPop();
+  sound.playSizzle();
 });

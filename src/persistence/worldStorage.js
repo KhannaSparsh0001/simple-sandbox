@@ -96,3 +96,77 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
     world.heat.fill(AMBIENT_TEMP);
   }
 }
+
+/**
+ * Encode a world's grid (run-length encoded) and custom materials into a URL-safe base64 string.
+ */
+export function encodeWorldShareHash(world) {
+  const runs = [];
+  let current = world.grid[0];
+  let count = 1;
+  for (let i = 1; i < world.size; i++) {
+    if (world.grid[i] === current) {
+      count++;
+    } else {
+      runs.push(current, count);
+      current = world.grid[i];
+      count = 1;
+    }
+  }
+  runs.push(current, count);
+
+  const payload = {
+    v: SAVE_VERSION,
+    w: world.width,
+    h: world.height,
+    g: world.gravity,
+    a: world.ambientTemp,
+    r: runs,
+    c: world.registry.customMaterials,
+  };
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Decode a URL-safe base64 share string and apply it to a World instance.
+ */
+export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
+  const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+
+  if (!data || data.w !== world.width || data.h !== world.height || !Array.isArray(data.r)) {
+    throw new Error('Invalid share link data.');
+  }
+
+  const expanded = new Array(world.size).fill(EMPTY_ID);
+  let ptr = 0;
+  for (let i = 0; i + 1 < data.r.length && ptr < world.size; i += 2) {
+    const mat = data.r[i];
+    const len = data.r[i + 1];
+    if (!Number.isInteger(len) || len < 1) continue;
+    const end = Math.min(world.size, ptr + len);
+    for (; ptr < end; ptr++) expanded[ptr] = mat;
+  }
+
+  loadWorldData(
+    world,
+    {
+      format: SAVE_FORMAT,
+      version: SAVE_VERSION,
+      width: data.w,
+      height: data.h,
+      grid: expanded,
+      customMaterials: Array.isArray(data.c) ? data.c : [],
+    },
+    onCustomMaterial
+  );
+  if (data.g === 1 || data.g === 0 || data.g === -1) world.gravity = data.g;
+  if (Number.isFinite(data.a)) world.ambientTemp = data.a;
+}
