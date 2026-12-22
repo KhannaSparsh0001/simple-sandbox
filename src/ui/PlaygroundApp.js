@@ -476,21 +476,102 @@ export function mountPlayground(root = document) {
     e.target.value = '';
   };
 
+  const customModal = root.getElementById('customModal');
+  const customForm = root.getElementById('customForm');
+  const cmName = root.getElementById('cmName');
+  const cmColor = root.getElementById('cmColor');
+  const cmHex = root.getElementById('cmHex');
+  const cmClass = root.getElementById('cmClass');
+  const cmThermal = root.getElementById('cmThermal');
+  const cmDensity = root.getElementById('cmDensity');
+  const cmDensityVal = root.getElementById('cmDensityVal');
+  const cmViscosityWrap = root.getElementById('cmViscosityWrap');
+  const cmViscosity = root.getElementById('cmViscosity');
+  const cmViscosityVal = root.getElementById('cmViscosityVal');
+  const cmFlammable = root.getElementById('cmFlammable');
+  const cmConductive = root.getElementById('cmConductive');
+  const cmHasPhase = root.getElementById('cmHasPhase');
+  const cmPhaseWrap = root.getElementById('cmPhaseWrap');
+  const cmPhaseType = root.getElementById('cmPhaseType');
+  const cmPhaseTemp = root.getElementById('cmPhaseTemp');
+  const cmPhaseInto = root.getElementById('cmPhaseInto');
+  const cmError = root.getElementById('cmError');
+
+  const classDefaults = { powder: 150, liquid: 95, gas: 10, solid: 200 };
+  function syncCustomFormUI() {
+    const cls = cmClass.value;
+    cmViscosityWrap.hidden = cls !== 'liquid';
+    cmPhaseWrap.hidden = !cmHasPhase.checked;
+    cmDensityVal.textContent = cmDensity.value;
+    cmViscosityVal.textContent = cmViscosity.value;
+    cmHex.textContent = cmColor.value;
+  }
+
+  cmClass.addEventListener('change', () => {
+    cmDensity.value = String(classDefaults[cmClass.value] ?? 120);
+    syncCustomFormUI();
+  });
+  cmDensity.addEventListener('input', syncCustomFormUI);
+  cmViscosity.addEventListener('input', syncCustomFormUI);
+  cmColor.addEventListener('input', syncCustomFormUI);
+  cmHasPhase.addEventListener('change', syncCustomFormUI);
+
   root.getElementById('custom').onclick = () => {
-    const label = prompt('Custom material name?');
-    if (!label) return;
-    const hex = prompt('Colour (hex, e.g. #c080ff):', '#c080ff');
-    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) {
-      alert('Please enter a six-digit hex colour.');
+    cmError.textContent = '';
+    cmName.value = '';
+    syncCustomFormUI();
+    customModal.showModal();
+    cmName.focus();
+  };
+
+  const closeCustomModal = () => customModal.close();
+  root.getElementById('cmClose').onclick = closeCustomModal;
+  root.getElementById('cmCancel').onclick = closeCustomModal;
+  customModal.addEventListener('click', (e) => {
+    if (e.target === customModal) closeCustomModal();
+  });
+
+  customForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const label = cmName.value.trim();
+    if (!label) {
+      cmError.textContent = 'Please enter a material name.';
+      cmName.focus();
       return;
     }
-    try {
-      const def = registry.registerCustom({ name: label, color: hex });
-      addToolButton(def, root.getElementById('special'), true);
-    } catch (err) {
-      alert(err.message);
+    const hex = cmColor.value;
+    let phaseChange = null;
+    if (cmHasPhase.checked) {
+      const temp = Number(cmPhaseTemp.value);
+      if (!Number.isFinite(temp)) {
+        cmError.textContent = 'Please enter a valid transition temperature.';
+        return;
+      }
+      const into = cmPhaseInto.value;
+      const type = cmPhaseType.value;
+      if (type === 'melt') phaseChange = { meltTemp: temp, meltInto: into };
+      else if (type === 'boil') phaseChange = { boilTemp: temp, boilInto: into };
+      else phaseChange = { freezeTemp: temp, freezeInto: into };
     }
-  };
+    try {
+      const def = registry.registerCustom({
+        name: label,
+        color: hex,
+        class: cmClass.value,
+        density: Number(cmDensity.value),
+        viscosity: cmClass.value === 'liquid' ? Number(cmViscosity.value) : 0,
+        thermalConductivity: Number(cmThermal.value),
+        flammability: cmFlammable.checked ? 0.25 : 0,
+        conductivity: cmConductive.checked ? 1 : 0,
+        phaseChange,
+      });
+      addToolButton(def, root.getElementById('special'), true);
+      filterPalette();
+      closeCustomModal();
+    } catch (err) {
+      cmError.textContent = err.message;
+    }
+  });
 
   const onKeyDown = (e) => {
     if (e.code === 'Space' && root.activeElement?.tagName !== 'INPUT') {

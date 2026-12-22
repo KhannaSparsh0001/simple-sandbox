@@ -69,6 +69,12 @@ export class MaterialRegistry {
         name: normalized.name,
         color: normalized.color,
         class: normalized.class,
+        density: normalized.density,
+        flammability: normalized.flammability,
+        conductivity: normalized.conductivity,
+        thermalConductivity: normalized.thermalConductivity,
+        viscosity: normalized.viscosity,
+        phaseChange: normalized.phaseChange,
       });
     }
     return normalized;
@@ -76,7 +82,7 @@ export class MaterialRegistry {
 
   /**
    * Register a user-created custom material.
-   * @param {{ id?: number, key?: string, name: string, color: string, class?: string }} spec
+   * @param {object} spec
    * @returns {object}
    */
   registerCustom(spec) {
@@ -87,14 +93,21 @@ export class MaterialRegistry {
     if (id > MAX_MATERIAL_ID) {
       throw new RangeError('Maximum custom material limit reached.');
     }
+    const cls = spec.class ?? 'solid';
+    const defaultDensity = cls === 'gas' ? 10 : cls === 'liquid' ? 95 : cls === 'powder' ? 150 : 200;
     return this.register({
       id,
       key: spec.key ?? `custom_${id}`,
       name: spec.name,
       category: 'special',
       color: spec.color,
-      class: spec.class ?? 'solid',
-      density: 120,
+      class: cls,
+      density: spec.density ?? defaultDensity,
+      flammability: spec.flammability ?? 0,
+      conductivity: spec.conductivity ?? 0,
+      thermalConductivity: spec.thermalConductivity ?? 0.08,
+      viscosity: spec.viscosity ?? (cls === 'liquid' ? 4 : 0),
+      phaseChange: spec.phaseChange ?? null,
       isCustom: true,
     });
   }

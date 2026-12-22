@@ -32,6 +32,7 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   }
 
   const validCustomDefs = [];
+  const allowedClasses = new Set(['solid', 'powder', 'liquid', 'gas']);
   if (Array.isArray(data.customMaterials)) {
     for (const cm of data.customMaterials) {
       if (
@@ -47,7 +48,13 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
           key: typeof cm.key === 'string' ? cm.key : `custom_${cm.id}`,
           name: cm.name,
           color: cm.color,
-          class: typeof cm.class === 'string' ? cm.class : 'solid',
+          class: allowedClasses.has(cm.class) ? cm.class : 'solid',
+          density: Number.isFinite(cm.density) ? cm.density : undefined,
+          flammability: Number.isFinite(cm.flammability) ? cm.flammability : 0,
+          conductivity: Number.isFinite(cm.conductivity) ? cm.conductivity : 0,
+          thermalConductivity: Number.isFinite(cm.thermalConductivity) ? cm.thermalConductivity : 0.08,
+          viscosity: Number.isFinite(cm.viscosity) ? cm.viscosity : 0,
+          phaseChange: cm.phaseChange && typeof cm.phaseChange === 'object' ? cm.phaseChange : null,
         });
       }
     }

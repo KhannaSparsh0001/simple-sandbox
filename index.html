@@ -99,6 +99,80 @@
       </section>
     </div>
   </div>
+  <dialog id="customModal" class="modal" aria-labelledby="customModalTitle">
+    <form id="customForm" method="dialog" novalidate>
+      <div class="modal-head">
+        <h2 id="customModalTitle">Create Custom Material</h2>
+        <button type="button" id="cmClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Name</span>
+          <input id="cmName" type="text" maxlength="20" placeholder="e.g. Slime, Napalm, Neon" required>
+        </label>
+        <label class="field">
+          <span>Colour</span>
+          <div class="color-row">
+            <input id="cmColor" type="color" value="#c080ff">
+            <code id="cmHex">#c080ff</code>
+          </div>
+        </label>
+        <label class="field">
+          <span>Class</span>
+          <select id="cmClass">
+            <option value="powder">Powder (falls &amp; piles)</option>
+            <option value="liquid">Liquid (flows &amp; spreads)</option>
+            <option value="gas">Gas (rises &amp; diffuses)</option>
+            <option value="solid">Solid (static block)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Thermal transfer</span>
+          <select id="cmThermal">
+            <option value="0.03">Insulator (low)</option>
+            <option value="0.10" selected>Normal (medium)</option>
+            <option value="0.45">Conductor (high)</option>
+          </select>
+        </label>
+        <label class="field field-full">
+          <span>Density <strong id="cmDensityVal">150</strong> <small>(Water = 100)</small></span>
+          <input id="cmDensity" type="range" min="1" max="350" value="150">
+        </label>
+        <label class="field field-full" id="cmViscosityWrap" hidden>
+          <span>Viscosity / spread <strong id="cmViscosityVal">4</strong> <small>(1 = thick, 6 = runny)</small></span>
+          <input id="cmViscosity" type="range" min="1" max="6" value="4">
+        </label>
+      </div>
+      <div class="check-row">
+        <label class="check"><input id="cmFlammable" type="checkbox"> Flammable</label>
+        <label class="check"><input id="cmConductive" type="checkbox"> Conducts electricity</label>
+        <label class="check"><input id="cmHasPhase" type="checkbox"> Phase change</label>
+      </div>
+      <div class="phase-row" id="cmPhaseWrap" hidden>
+        <select id="cmPhaseType" aria-label="Phase change type">
+          <option value="melt">Melts above</option>
+          <option value="boil">Boils above</option>
+          <option value="freeze">Freezes below</option>
+        </select>
+        <input id="cmPhaseTemp" type="number" value="120" step="5" aria-label="Transition temperature">
+        <span>°C into</span>
+        <select id="cmPhaseInto" aria-label="Target material">
+          <option value="water">Water</option>
+          <option value="lava">Lava</option>
+          <option value="steam">Steam</option>
+          <option value="glass">Glass</option>
+          <option value="stone">Stone</option>
+          <option value="ash">Ash</option>
+          <option value="fire">Fire</option>
+        </select>
+      </div>
+      <div id="cmError" class="form-error" role="alert"></div>
+      <div class="modal-foot">
+        <button type="button" id="cmCancel">Cancel</button>
+        <button type="submit" class="btn-primary">Create material</button>
+      </div>
+    </form>
+  </dialog>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

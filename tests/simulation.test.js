@@ -367,3 +367,49 @@ test('performance: settled chunks go to sleep and wake on modification', () => {
   world.setCell(3, 3, sand);
   assert.equal(world.activeChunks[0], 1);
 });
+
+test('custom materials: supports liquid density, flammability, conductivity, and save/load round-trip', () => {
+  const { registry, world, sim } = makeSim(10, 10, () => 0.05);
+  const water = registry.idOf('water');
+  const wall = registry.idOf('wall');
+  const fire = registry.idOf('fire');
+
+  const napalm = registry.registerCustom({
+    name: 'Napalm',
+    color: '#ff9933',
+    class: 'liquid',
+    density: 70,
+    viscosity: 3,
+    flammability: 0.3,
+    conductivity: 1,
+    thermalConductivity: 0.45,
+    phaseChange: { boilTemp: 150, boilInto: 'fire' },
+  });
+
+  // Napalm (density 70) floats above water (density 100)
+  world.setCell(4, 9, wall);
+  world.setCell(6, 9, wall);
+  world.setCell(4, 8, wall);
+  world.setCell(6, 8, wall);
+  world.setCell(5, 9, napalm.id);
+  world.setCell(5, 8, water);
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 9)], water);
+  assert.equal(world.grid[world.idx(5, 8)], napalm.id);
+
+  // Napalm ignites next to fire
+  world.setCell(5, 7, fire, 20);
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 8)], fire);
+
+  // Save/load preserves full custom properties
+  const saved = serializeWorld(world);
+  const target = makeSim(10, 10);
+  loadWorldData(target.world, saved);
+  const loaded = target.registry.get(napalm.id);
+  assert.equal(loaded.class, 'liquid');
+  assert.equal(loaded.density, 70);
+  assert.equal(loaded.flammability, 0.3);
+  assert.equal(loaded.conductivity, 1);
+  assert.deepEqual(loaded.phaseChange, { boilTemp: 150, boilInto: 'fire' });
+});

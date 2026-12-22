@@ -248,6 +248,58 @@ canvas {
 }
 .stage:fullscreen { padding: 14px; background: var(--panel); }
 .stage:fullscreen .canvas-wrap { min-height: 0; }
+.modal {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: #e8edf3;
+  padding: 0;
+  width: min(440px, calc(100vw - 24px));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+.modal::backdrop { background: rgba(5, 8, 12, 0.72); backdrop-filter: blur(2px); }
+.modal form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; }
+.modal-head h2 { margin: 0; font-size: 15px; letter-spacing: 0.04em; }
+.icon-btn { padding: 4px 8px; background: transparent; border-color: transparent; color: var(--muted); }
+.icon-btn:hover { color: #fff; background: #222d39; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--muted); }
+.field strong { color: #e8edf3; }
+.field small { color: #7e8e9e; }
+.field-full { grid-column: 1 / -1; }
+.field input[type="text"], .field select, .phase-row select, .phase-row input {
+  border: 1px solid var(--line);
+  background: #10161e;
+  color: #e8edf3;
+  border-radius: 7px;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 12px;
+}
+.field input[type="range"] { width: 100%; }
+.color-row { display: flex; align-items: center; gap: 8px; }
+.color-row input[type="color"] {
+  width: 36px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; cursor: pointer;
+}
+.check-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.phase-row {
+  display: grid;
+  grid-template-columns: 1fr 74px auto 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px;
+  background: #111720;
+  border: 1px solid #26313d;
+  border-radius: 8px;
+}
+.form-error { color: #ff8080; font-size: 12px; min-height: 16px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.btn-primary { border-color: var(--accent); background: #263e53; color: #fff; }
+.btn-primary:hover { background: #2f4d67; }
 @media (max-width: 760px) {
   .app { padding: 10px; }
   .layout { grid-template-columns: 1fr; }
