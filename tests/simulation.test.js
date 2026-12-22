@@ -206,3 +206,77 @@ test('phase 3 reactions: salt dissolves, hydrogen ignites, steam condenses', () 
   assert.equal(world.grid[world.idx(7, 5)], fire);
   assert.equal(world.grid[world.idx(8, 1)], water);
 });
+
+test('electricity propagates non-destructively along copper wire', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const copper = registry.idOf('copper');
+  const elec = registry.idOf('electricity');
+
+  world.setCell(2, 5, elec, 3);
+  world.setCell(3, 5, copper);
+  world.setCell(4, 5, copper);
+  world.setCell(5, 5, copper);
+
+  sim.step();
+  assert.equal(world.grid[world.idx(3, 5)], copper);
+  assert.ok(world.state[world.idx(3, 5)] > 0);
+
+  sim.step();
+  assert.equal(world.grid[world.idx(4, 5)], copper);
+  assert.ok(world.state[world.idx(4, 5)] > 0);
+});
+
+test('organic: hydrated seed germinates and plant grows upward', () => {
+  const { registry, world, sim } = makeSim(10, 10, () => 0.01);
+  const dirt = registry.idOf('dirt');
+  const seed = registry.idOf('seed');
+  const plant = registry.idOf('plant');
+  const water = registry.idOf('water');
+
+  world.setCell(4, 9, dirt);
+  world.setCell(5, 9, dirt);
+  world.setCell(6, 9, dirt);
+  world.setCell(5, 8, seed);
+  world.setCell(4, 8, water);
+
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 8)], plant);
+
+  sim.step();
+  assert.ok(world.grid[world.idx(4, 7)] === plant || world.grid[world.idx(5, 7)] === plant || world.grid[world.idx(6, 7)] === plant);
+});
+
+test('sponge absorbs water into state and releases when heated', () => {
+  const { registry, world, sim } = makeSim(10, 10, () => 0.05);
+  const sponge = registry.idOf('sponge');
+  const water = registry.idOf('water');
+
+  world.setCell(5, 5, sponge);
+  world.setCell(5, 4, water);
+
+  sim.step();
+  assert.ok(world.state[world.idx(5, 5)] >= 1);
+
+  world.heat[world.idx(5, 5)] = 90;
+  sim.step();
+  assert.equal(world.state[world.idx(5, 5)], 0);
+});
+
+test('portal pairs teleport cells to nearest other portal', () => {
+  const { registry, world, sim } = makeSim(20, 10);
+  const portal = registry.idOf('portal');
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+
+  world.setCell(3, 5, portal);
+  world.setCell(2, 5, wall);
+  world.setCell(4, 5, wall);
+  world.setCell(14, 5, portal);
+  world.setCell(3, 4, sand);
+  // Keep destination stable
+  world.setCell(14, 4, EMPTY_ID);
+  world.setCell(14, 6, wall);
+
+  for (let i = 0; i < 5; i++) sim.step();
+  assert.equal(world.grid[world.idx(14, 4)], sand);
+});

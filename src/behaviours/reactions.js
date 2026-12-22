@@ -48,6 +48,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     seed: reg.idOf('seed'),
     dirt: reg.idOf('dirt'),
     clay: reg.idOf('clay'),
+    ash: reg.idOf('ash'),
     sponge: reg.idOf('sponge'),
     metal: reg.idOf('metal'),
     copper: reg.idOf('copper'),
@@ -56,6 +57,27 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     wood: reg.idOf('wood'),
     brick: reg.idOf('brick'),
   };
+
+  // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
+  if (def.conductivity > 0 && world.state[i] > 0) {
+    if (world.state[i] >= 4) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          const nDef = reg.get(world.grid[j]);
+          if (nDef && nDef.conductivity > 0 && world.state[j] === 0) {
+            world.state[j] = 6;
+            world.heat[j] = Math.max(world.heat[j], 35);
+          }
+        }
+      }
+    }
+    world.state[i]--;
+  }
 
   if (m === ID.salt) {
     for (let dy = -1; dy <= 1; dy++) {
@@ -186,8 +208,14 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 
   if (m === ID.fire || m === ID.plasma) {
     if (--world.life[i] <= 0) {
-      world.grid[i] = m === ID.fire ? ID.smoke : EMPTY_ID;
-      world.life[i] = m === ID.fire ? 30 : 0;
+      if (m === ID.fire) {
+        const dropAsh = rng() < 0.15;
+        world.grid[i] = dropAsh ? ID.ash : ID.smoke;
+        world.life[i] = dropAsh ? 0 : 30;
+      } else {
+        world.grid[i] = EMPTY_ID;
+        world.life[i] = 0;
+      }
       return;
     }
     for (let dy = -1; dy <= 1; dy++) {
@@ -223,12 +251,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
         const neighborDef = reg.get(world.grid[j]);
-        if (neighborDef && neighborDef.conductivity > 0 && rng() < 0.12) {
-          world.heat[j] = Math.max(world.heat[j], 100);
-          if (rng() < 0.08) {
-            world.grid[j] = ID.electricity;
-            world.life[j] = 2;
-          }
+        if (neighborDef && neighborDef.conductivity > 0 && world.state[j] === 0) {
+          world.state[j] = 6;
+          world.heat[j] = Math.max(world.heat[j], 45);
         }
       }
     }
@@ -307,33 +332,118 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     return;
   }
 
-  if (m === ID.plant || m === ID.mushroom || m === ID.algae) {
-    if (rng() < 0.001) {
+  if (m === ID.plant) {
+    if (world.heat[i] > 80 && rng() < 0.05) {
+      world.grid[i] = ID.ash;
+      world.state[i] = 0;
+      return;
+    }
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        if (world.grid[j] === ID.water && world.state[i] < 8) {
+          world.grid[j] = EMPTY_ID;
+          world.state[i] = Math.min(8, world.state[i] + 3);
+        }
+      }
+    }
+    if (world.state[i] > 0 && rng() < 0.06) {
+      const xx = x + (rng() < 0.34 ? -1 : rng() < 0.5 ? 1 : 0);
+      const yy = y - 1;
+      if (world.inside(xx, yy)) {
+        const target = world.idx(xx, yy);
+        if (world.grid[target] === EMPTY_ID) {
+          world.grid[target] = ID.plant;
+          world.state[target] = world.state[i] - 1;
+          world.state[i]--;
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === ID.algae) {
+    if (rng() < 0.02) {
+      const dx = rng() < 0.5 ? -1 : 1;
+      const dy = rng() < 0.5 ? 0 : -1;
+      const xx = x + dx;
+      const yy = y + dy;
+      if (world.inside(xx, yy)) {
+        const target = world.idx(xx, yy);
+        if (world.grid[target] === ID.water) {
+          world.grid[target] = ID.algae;
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === ID.mushroom) {
+    if (world.heat[i] < 40 && rng() < 0.01) {
       const xx = x + (rng() < 0.5 ? -1 : 1);
       const yy = y - 1;
-      if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === EMPTY_ID && rng() < 0.5) {
-        world.grid[world.idx(xx, yy)] = m;
+      if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === EMPTY_ID) {
+        const below = world.inside(xx, y) ? world.grid[world.idx(xx, y)] : EMPTY_ID;
+        if (below === ID.dirt || below === ID.wood) {
+          world.grid[world.idx(xx, yy)] = ID.mushroom;
+        }
       }
     }
     return;
   }
 
   if (m === ID.seed) {
-    if (y + 1 < world.height && (world.grid[i + world.width] === ID.dirt || world.grid[i + world.width] === ID.clay) && rng() < 0.03) {
-      world.grid[i] = ID.plant;
-      return;
+    const onSoil = y + 1 < world.height && (world.grid[i + world.width] === ID.dirt || world.grid[i + world.width] === ID.clay);
+    if (onSoil) {
+      let hydrated = world.state[i] > 0;
+      if (!hydrated) {
+        for (let dy = -2; dy <= 2 && !hydrated; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const xx = x + dx;
+            const yy = y + dy;
+            if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water) {
+              hydrated = true;
+              break;
+            }
+          }
+        }
+      }
+      if (hydrated && rng() < 0.08) {
+        world.grid[i] = ID.plant;
+        world.state[i] = 4;
+        return;
+      }
     }
     movePowder(world, x, y, i, rng);
     return;
   }
 
   if (m === ID.sponge) {
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const xx = x + dx;
-        const yy = y + dy;
-        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water && rng() < 0.1) {
-          world.grid[world.idx(xx, yy)] = EMPTY_ID;
+    if (world.heat[i] > 60 && world.state[i] > 0) {
+      for (let dy = -1; dy <= 1 && world.state[i] > 0; dy++) {
+        for (let dx = -1; dx <= 1 && world.state[i] > 0; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === EMPTY_ID) {
+            world.grid[world.idx(xx, yy)] = ID.water;
+            world.state[i]--;
+          }
+        }
+      }
+      return;
+    }
+    if (world.state[i] < 10) {
+      for (let dy = -1; dy <= 1 && world.state[i] < 10; dy++) {
+        for (let dx = -1; dx <= 1 && world.state[i] < 10; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water && rng() < 0.25) {
+            world.grid[world.idx(xx, yy)] = EMPTY_ID;
+            world.state[i]++;
+          }
         }
       }
     }

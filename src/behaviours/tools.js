@@ -1,7 +1,7 @@
 import { EMPTY_ID } from '../materials/registry.js';
 import { igniteCell } from './reactions.js';
 
-export function updateToolCell(world, x, y, tick, rng = Math.random) {
+export function updateToolCell(world, x, y, tick, rng = Math.random, portals = []) {
   const i = world.idx(x, y);
   const m = world.grid[i];
   const reg = world.registry;
@@ -33,15 +33,26 @@ export function updateToolCell(world, x, y, tick, rng = Math.random) {
   }
 
   if (m === fanId) {
+    const leafId = reg.idOf('leaf');
+    const ashId = reg.idOf('ash');
+    const snowId = reg.idOf('snow');
+    const fireId = reg.idOf('fire');
     for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
+      for (let dx = 1; dx <= 6; dx++) {
         const xx = x + dx;
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
-        const targetDef = reg.get(world.grid[j]);
-        if (targetDef?.class === 'gas' && xx + 2 < world.width && world.grid[j + 2] === EMPTY_ID) {
-          world.swap(j, world.idx(xx + 2, yy));
+        const targetId = world.grid[j];
+        const targetDef = reg.get(targetId);
+        const isLight =
+          targetDef?.class === 'gas' ||
+          targetId === leafId ||
+          targetId === ashId ||
+          targetId === snowId ||
+          targetId === fireId;
+        if (isLight && xx + 1 < world.width && world.grid[j + 1] === EMPTY_ID) {
+          world.swap(j, j + 1);
         }
       }
     }
@@ -49,8 +60,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random) {
   }
 
   if (m === generatorId || m === batteryId) {
-    if (tick % 30 !== 0) return;
-    const elecId = reg.idOf('electricity');
+    if (tick % 12 !== 0) return;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;
@@ -58,9 +68,8 @@ export function updateToolCell(world, x, y, tick, rng = Math.random) {
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
         const targetDef = reg.get(world.grid[j]);
-        if (targetDef && targetDef.conductivity > 0 && rng() < 0.4) {
-          world.grid[j] = elecId;
-          world.life[j] = 3;
+        if (targetDef && targetDef.conductivity > 0 && world.state[j] === 0) {
+          world.state[j] = 6;
         }
       }
     }
@@ -153,6 +162,18 @@ export function updateToolCell(world, x, y, tick, rng = Math.random) {
   }
 
   if (m === portalId && tick % 5 === 0) {
+    // Find nearest other portal cell if one exists; fall back to horizontal wrap.
+    let destPortal = null;
+    let bestDist = Infinity;
+    for (let p = 0; p < portals.length; p++) {
+      const cand = portals[p];
+      if (cand.x === x && cand.y === y) continue;
+      const d2 = (cand.x - x) * (cand.x - x) + (cand.y - y) * (cand.y - y);
+      if (d2 > 4 && d2 < bestDist) {
+        bestDist = d2;
+        destPortal = cand;
+      }
+    }
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;
@@ -161,10 +182,13 @@ export function updateToolCell(world, x, y, tick, rng = Math.random) {
         const j = world.idx(xx, yy);
         const targetDef = reg.get(world.grid[j]);
         if (targetDef && targetDef.class !== 'tool') {
-          const tx = (x + Math.floor(world.width / 2)) % world.width;
-          const dest = world.idx(tx, yy);
-          if (world.grid[dest] === EMPTY_ID) {
-            world.swap(j, dest);
+          const tx = destPortal ? destPortal.x + dx : (x + Math.floor(world.width / 2)) % world.width;
+          const ty = destPortal ? destPortal.y + dy : yy;
+          if (world.inside(tx, ty)) {
+            const dest = world.idx(tx, ty);
+            if (world.grid[dest] === EMPTY_ID) {
+              world.swap(j, dest);
+            }
           }
         }
       }

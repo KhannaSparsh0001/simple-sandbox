@@ -66,6 +66,15 @@ export class Simulation {
 
     const leftToRight = (this.tick % 2) === 0;
     const co2Id = reg.idOf('co2');
+    const portalId = reg.idOf('portal');
+    const portals = [];
+    for (let y = 0; y < w.height; y++) {
+      for (let x = 0; x < w.width; x++) {
+        if (w.grid[w.idx(x, y)] === portalId) {
+          portals.push({ x, y });
+        }
+      }
+    }
 
     // 3. Update special tools and devices.
     for (let y = 0; y < w.height; y++) {
@@ -74,7 +83,7 @@ export class Simulation {
         const i = w.idx(x, y);
         const m = w.grid[i];
         if (m !== EMPTY_ID && reg.get(m)?.class === 'tool') {
-          updateToolCell(w, x, y, this.tick, this.rng);
+          updateToolCell(w, x, y, this.tick, this.rng, portals);
         }
       }
     }

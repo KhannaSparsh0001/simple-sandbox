@@ -22,6 +22,10 @@ export class Renderer {
         d[p] = Math.round(35 + 220 * t);
         d[p + 1] = Math.round(90 + 80 * (1 - t));
         d[p + 2] = Math.round(220 - 190 * t);
+      } else if (m !== EMPTY_ID && w.state[i] >= 4 && w.registry.get(m)?.conductivity > 0) {
+        d[p] = 248;
+        d[p + 1] = 232;
+        d[p + 2] = 108;
       } else {
         const c = m * 3;
         d[p] = rgb[c];
