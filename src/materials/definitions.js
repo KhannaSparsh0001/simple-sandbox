@@ -1,7 +1,7 @@
 import { MaterialRegistry } from './registry.js';
 
 /**
- * Built-in material definitions for SPARSH Material Playground.
+ * Built-in material definitions for Simple Sandbox.
  * Order matches the original palette IDs (1..56) for save compatibility.
  */
 export const BUILTIN_MATERIALS = [

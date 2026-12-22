@@ -230,7 +230,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('save').onclick = () => {
     const a = document.createElement('a');
-    a.download = 'sparsh-material-playground.png';
+    a.download = 'simple-sandbox.png';
     a.href = canvas.toDataURL('image/png');
     a.click();
   };
@@ -273,7 +273,7 @@ export function mountPlayground(root = document) {
     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'sparsh-world.json';
+    a.download = 'sandbox-world.json';
     a.click();
     URL.revokeObjectURL(a.href);
   };

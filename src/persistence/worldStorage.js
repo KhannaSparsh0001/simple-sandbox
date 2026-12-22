@@ -1,6 +1,6 @@
 import { AMBIENT_TEMP, EMPTY_ID, MAX_MATERIAL_ID } from '../materials/registry.js';
 
-export const SAVE_FORMAT = 'sparsh-material-playground';
+export const SAVE_FORMAT = 'simple-sandbox';
 export const SAVE_VERSION = 1;
 
 export function serializeWorld(world) {
