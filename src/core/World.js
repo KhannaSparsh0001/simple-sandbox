@@ -26,6 +26,8 @@ export class World {
     this.nextActiveChunks = new Uint8Array(this.chunksX * this.chunksY);
 
     this.heat.fill(AMBIENT_TEMP);
+    this.gravity = 1; // 1 = normal, 0 = zero-G, -1 = inverted
+    this.ambientTemp = AMBIENT_TEMP;
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
@@ -207,6 +209,55 @@ export class World {
       stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
     }
     return filled;
+  }
+
+  copyRegion(x0, y0, x1, y1) {
+    const minX = Math.max(0, Math.min(x0, x1));
+    const maxX = Math.min(this.width - 1, Math.max(x0, x1));
+    const minY = Math.max(0, Math.min(y0, y1));
+    const maxY = Math.min(this.height - 1, Math.max(y0, y1));
+    const w = maxX - minX + 1;
+    const h = maxY - minY + 1;
+    const size = w * h;
+    const grid = new Uint8Array(size);
+    const life = new Uint8Array(size);
+    const state = new Uint8Array(size);
+    const heat = new Float32Array(size);
+
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const src = this.idx(minX + dx, minY + dy);
+        const dst = dy * w + dx;
+        grid[dst] = this.grid[src];
+        life[dst] = this.life[src];
+        state[dst] = this.state[src];
+        heat[dst] = this.heat[src];
+      }
+    }
+    return { width: w, height: h, grid, life, state, heat };
+  }
+
+  pasteRegion(startX, startY, clip) {
+    if (!clip || !clip.width || !clip.height) return 0;
+    let pasted = 0;
+    for (let dy = 0; dy < clip.height; dy++) {
+      for (let dx = 0; dx < clip.width; dx++) {
+        const tx = startX + dx;
+        const ty = startY + dy;
+        if (!this.inside(tx, ty)) continue;
+        const src = dy * clip.width + dx;
+        const m = clip.grid[src];
+        if (m === EMPTY_ID) continue;
+        const dst = this.idx(tx, ty);
+        this.grid[dst] = m;
+        this.life[dst] = clip.life[src];
+        this.state[dst] = clip.state[src];
+        this.heat[dst] = clip.heat[src];
+        this.wake(tx, ty);
+        pasted++;
+      }
+    }
+    return pasted;
   }
 
   snapshot() {

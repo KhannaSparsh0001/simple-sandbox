@@ -26,29 +26,43 @@ function tryDisplace(world, a, b, allowSameClass = true) {
 }
 
 export function movePowder(world, x, y, i, rng = Math.random) {
-  if (y + 1 >= world.height) return false;
+  const g = world.gravity ?? 1;
+  if (g === 0) {
+    if (rng() < 0.15) {
+      const dx = rng() < 0.5 ? -1 : 1;
+      const dy = rng() < 0.5 ? -1 : 1;
+      if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === EMPTY_ID) {
+        world.swap(i, world.idx(x + dx, y + dy));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const ny = y + g;
+  if (!world.inside(x, ny)) return false;
   const m = world.grid[i];
   const reg = world.registry;
 
   // Lightweight flutter for leaves, ash, and snow when falling through air.
-  if (world.grid[i + world.width] === EMPTY_ID) {
+  if (world.grid[world.idx(x, ny)] === EMPTY_ID) {
     const isLeaf = m === reg.idOf('leaf');
     const isSnowOrAsh = m === reg.idOf('snow') || m === reg.idOf('ash');
     if ((isLeaf && rng() < 0.55) || (isSnowOrAsh && rng() < 0.2)) {
       const drift = rng() < 0.5 ? -1 : 1;
-      if (world.inside(x + drift, y + 1) && world.grid[world.idx(x + drift, y + 1)] === EMPTY_ID) {
-        world.swap(i, world.idx(x + drift, y + 1));
+      if (world.inside(x + drift, ny) && world.grid[world.idx(x + drift, ny)] === EMPTY_ID) {
+        world.swap(i, world.idx(x + drift, ny));
         return true;
       }
       return false;
     }
   }
 
-  if (tryDisplace(world, i, i + world.width)) return true;
+  if (tryDisplace(world, i, world.idx(x, ny))) return true;
   const dir = rng() < 0.5 ? -1 : 1;
   for (let k = 0; k < 2; k++) {
     const xx = x + (k ? -dir : dir);
-    if (world.inside(xx, y + 1) && tryDisplace(world, i, world.idx(xx, y + 1))) {
+    if (world.inside(xx, ny) && tryDisplace(world, i, world.idx(xx, ny))) {
       return true;
     }
   }
@@ -59,18 +73,23 @@ export function moveLiquid(world, x, y, i, rng = Math.random) {
   const m = world.grid[i];
   const def = world.registry.get(m);
   const spread = Math.max(1, def?.viscosity || 4);
+  const g = world.gravity ?? 1;
 
-  if (y + 1 < world.height && tryDisplace(world, i, i + world.width)) return true;
-  const dir = rng() < 0.5 ? -1 : 1;
-  if (y + 1 < world.height) {
-    for (let k = 0; k < 2; k++) {
-      const xx = x + (k ? -dir : dir);
-      if (world.inside(xx, y + 1) && tryDisplace(world, i, world.idx(xx, y + 1))) {
-        return true;
+  if (g !== 0) {
+    const ny = y + g;
+    if (world.inside(x, ny) && tryDisplace(world, i, world.idx(x, ny))) return true;
+    const dir = rng() < 0.5 ? -1 : 1;
+    if (world.inside(x, ny)) {
+      for (let k = 0; k < 2; k++) {
+        const xx = x + (k ? -dir : dir);
+        if (world.inside(xx, ny) && tryDisplace(world, i, world.idx(xx, ny))) {
+          return true;
+        }
       }
     }
   }
 
+  const dir = rng() < 0.5 ? -1 : 1;
   // Viscous liquids (e.g. lava with viscosity 1) spread less frequently sideways.
   if (spread === 1 && rng() > 0.35) return false;
 
@@ -90,26 +109,18 @@ export function moveLiquid(world, x, y, i, rng = Math.random) {
 export function moveGas(world, x, y, i, rng = Math.random) {
   const m = world.grid[i];
   const co2Id = world.registry.idOf('co2');
+  const g = world.gravity ?? 1;
 
-  // CO2 is denser than air and drifts downward instead of rising.
-  if (m === co2Id) {
-    if (y + 1 < world.height) {
-      const below = i + world.width;
-      const belowId = world.grid[below];
-      if (belowId === EMPTY_ID || (world.registry.get(belowId)?.class === 'gas' && world.registry.get(belowId).density < 18)) {
-        world.swap(i, below);
-        return true;
-      }
-    }
-    const dir = rng() < 0.5 ? -1 : 1;
-    if (world.inside(x + dir, y) && world.grid[world.idx(x + dir, y)] === EMPTY_ID) {
-      world.swap(i, world.idx(x + dir, y));
-      return true;
-    }
+  if (g === 0) {
+    const dx = rng() < 0.5 ? -1 : 1;
+    if (world.inside(x + dx, y) && tryDisplace(world, i, world.idx(x + dx, y))) return true;
     return false;
   }
 
-  if (y > 0 && tryDisplace(world, i, i - world.width)) return true;
+  // CO2 is denser than air and drifts in gravity direction; lighter gases move opposite gravity.
+  const dy = m === co2Id ? g : -g;
+  const ny = y + dy;
+  if (world.inside(x, ny) && tryDisplace(world, i, world.idx(x, ny))) return true;
   const dir = rng() < 0.5 ? -1 : 1;
   if (world.inside(x + dir, y) && tryDisplace(world, i, world.idx(x + dir, y))) {
     return true;

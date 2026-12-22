@@ -533,3 +533,38 @@ test('directional devices: left conveyor moves left and piston pushes 2-cell sta
   sim.step(); // tick 2: left conveyor moves (4,4) -> (3,4)
   assert.equal(world.grid[world.idx(3, 4)], sand);
 });
+
+test('copy and paste region preserves materials and state', () => {
+  const { registry, world } = makeSim(15, 15);
+  const copper = registry.idOf('copper');
+  const sw = registry.idOf('switch');
+
+  world.setCell(2, 2, sw, 0, 128);
+  world.setCell(3, 2, copper, 0, 6);
+
+  const clip = world.copyRegion(2, 2, 3, 2);
+  assert.equal(clip.width, 2);
+  assert.equal(clip.height, 1);
+
+  const pasted = world.pasteRegion(8, 8, clip);
+  assert.equal(pasted, 2);
+  assert.equal(world.grid[world.idx(8, 8)], sw);
+  assert.equal(world.state[world.idx(8, 8)], 128);
+  assert.equal(world.grid[world.idx(9, 8)], copper);
+});
+
+test('environment: inverted gravity makes sand fall upward and ambientTemp warms water', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const sand = registry.idOf('sand');
+  const water = registry.idOf('water');
+
+  world.gravity = -1;
+  world.setCell(5, 5, sand);
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 4)], sand);
+
+  world.ambientTemp = 120;
+  world.setCell(2, 2, water);
+  for (let i = 0; i < 6; i++) sim.step();
+  assert.ok(world.heat[world.idx(2, 1)] > 20 || world.heat[world.idx(2, 2)] > 20);
+});

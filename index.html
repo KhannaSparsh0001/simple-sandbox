@@ -78,7 +78,21 @@
                 <option value="line">Line</option>
                 <option value="rect">Rectangle</option>
                 <option value="fill">Fill</option>
+                <option value="select">Select</option>
+                <option value="paste">Paste</option>
               </select>
+            </label>
+            <label class="tb-select">
+              <span>Gravity</span>
+              <select id="gravity" aria-label="Gravity mode">
+                <option value="1" selected>Normal</option>
+                <option value="0">Zero-G</option>
+                <option value="-1">Inverted</option>
+              </select>
+            </label>
+            <label class="tb-slider">
+              <span>Temp <strong id="ambientVal">20°</strong></span>
+              <input id="ambientTemp" type="range" min="-30" max="150" value="20" step="5" aria-label="Ambient temperature">
             </label>
             <label class="tb-select">
               <span>View</span>

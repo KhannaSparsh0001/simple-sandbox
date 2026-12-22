@@ -23,8 +23,10 @@ export function mountPlayground(root = document) {
   let painting = false;
   let last = -1;
   let inspect = false;
-  let shapeMode = 'circle'; // 'circle' | 'square' | 'line' | 'rect' | 'fill'
+  let shapeMode = 'circle'; // 'circle' | 'square' | 'line' | 'rect' | 'fill' | 'select' | 'paste'
   let strokeStart = null;
+  let selection = null;
+  let clipboard = null;
   let hoverCell = null;
   let activeCategory = 'all';
   let rafId = 0;
@@ -70,16 +72,37 @@ export function mountPlayground(root = document) {
       return;
     }
 
-    if (painting && strokeStart && shapeMode === 'rect') {
+    if (painting && strokeStart && (shapeMode === 'rect' || shapeMode === 'select')) {
       const minX = Math.min(strokeStart.x, x);
       const maxX = Math.max(strokeStart.x, x);
       const minY = Math.min(strokeStart.y, y);
       const maxY = Math.max(strokeStart.y, y);
-      previewCtx.fillStyle = 'rgba(143, 200, 255, 0.2)';
+      previewCtx.fillStyle = shapeMode === 'select' ? 'rgba(100, 230, 170, 0.18)' : 'rgba(143, 200, 255, 0.2)';
       previewCtx.fillRect(minX, minY, maxX - minX + 1, maxY - minY + 1);
-      previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.9)';
+      previewCtx.strokeStyle = shapeMode === 'select' ? 'rgba(100, 230, 170, 0.95)' : 'rgba(143, 200, 255, 0.9)';
       previewCtx.lineWidth = 1;
       previewCtx.strokeRect(minX + 0.5, minY + 0.5, maxX - minX, maxY - minY);
+      return;
+    }
+
+    if (!painting && shapeMode === 'select' && selection) {
+      previewCtx.strokeStyle = 'rgba(100, 230, 170, 0.85)';
+      previewCtx.lineWidth = 1;
+      previewCtx.strokeRect(
+        selection.x0 + 0.5,
+        selection.y0 + 0.5,
+        selection.x1 - selection.x0,
+        selection.y1 - selection.y0
+      );
+      return;
+    }
+
+    if (shapeMode === 'paste' && clipboard) {
+      previewCtx.fillStyle = 'rgba(143, 200, 255, 0.18)';
+      previewCtx.fillRect(x, y, clipboard.width, clipboard.height);
+      previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.9)';
+      previewCtx.lineWidth = 1;
+      previewCtx.strokeRect(x + 0.5, y + 0.5, Math.max(1, clipboard.width - 1), Math.max(1, clipboard.height - 1));
       return;
     }
 
@@ -220,8 +243,22 @@ export function mountPlayground(root = document) {
     painting = true;
     canvas.setPointerCapture(e.pointerId);
     last = -1;
-    world.pushUndo();
     strokeStart = hoverCell;
+    if (shapeMode === 'select') {
+      renderPreview();
+      return;
+    }
+    world.pushUndo();
+    if (shapeMode === 'paste') {
+      if (clipboard) {
+        world.pasteRegion(strokeStart.x, strokeStart.y, clipboard);
+        renderFrame();
+      }
+      painting = false;
+      strokeStart = null;
+      renderPreview();
+      return;
+    }
     if (shapeMode === 'fill') {
       world.floodFill(strokeStart.x, strokeStart.y, selected);
       renderFrame();
@@ -244,10 +281,10 @@ export function mountPlayground(root = document) {
       return;
     }
     if (painting) {
-      if (shapeMode !== 'line' && shapeMode !== 'rect') {
+      if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'select') {
         paint(e);
       } else if (strokeStart) {
-        const label = shapeMode === 'rect' ? 'Rect' : 'Line';
+        const label = shapeMode === 'rect' ? 'Rect' : shapeMode === 'select' ? 'Select' : 'Line';
         inspectInfoEl.textContent = `${label}: (${strokeStart.x}, ${strokeStart.y}) → (${hoverCell.x}, ${hoverCell.y})`;
       }
     } else if (inspect) {
@@ -282,6 +319,17 @@ export function mountPlayground(root = document) {
     } else if (painting && shapeMode === 'rect' && strokeStart) {
       const end = point(e);
       world.paintRect(strokeStart.x, strokeStart.y, end.x, end.y, selected);
+    } else if (painting && shapeMode === 'select' && strokeStart) {
+      const end = point(e);
+      selection = {
+        x0: Math.min(strokeStart.x, end.x),
+        y0: Math.min(strokeStart.y, end.y),
+        x1: Math.max(strokeStart.x, end.x),
+        y1: Math.max(strokeStart.y, end.y),
+      };
+      const w = selection.x1 - selection.x0 + 1;
+      const h = selection.y1 - selection.y0 + 1;
+      inspectInfoEl.textContent = `Selected ${w}×${h} · Press Ctrl/Cmd+C to copy`;
     }
     painting = false;
     last = -1;
@@ -454,6 +502,18 @@ export function mountPlayground(root = document) {
   root.getElementById('shape').addEventListener('change', (e) => {
     shapeMode = e.target.value;
     renderPreview();
+  });
+
+  root.getElementById('gravity').addEventListener('change', (e) => {
+    world.gravity = Number(e.target.value);
+    world.wakeAll();
+  });
+
+  root.getElementById('ambientTemp').addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    world.ambientTemp = val;
+    root.getElementById('ambientVal').textContent = `${val}°`;
+    world.wakeAll();
   });
 
   root.getElementById('resetView').onclick = () => {
@@ -656,6 +716,21 @@ export function mountPlayground(root = document) {
         const label = (selDef.key === 'piston' ? pistonDirLabels : dirLabels)[placeDir];
         selectedLabelEl.textContent = `Selected: ${selDef.name} · dir: ${label} (R to rotate)`;
       }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && selection) {
+      e.preventDefault();
+      clipboard = world.copyRegion(selection.x0, selection.y0, selection.x1, selection.y1);
+      inspectInfoEl.textContent = `Copied ${clipboard.width}×${clipboard.height} region · Ctrl/Cmd+V or Paste tool to stamp`;
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clipboard) {
+      e.preventDefault();
+      shapeMode = 'paste';
+      root.getElementById('shape').value = 'paste';
+      if (hoverCell) {
+        world.pushUndo();
+        world.pasteRegion(hoverCell.x, hoverCell.y, clipboard);
+        renderFrame();
+      }
+      renderPreview();
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
