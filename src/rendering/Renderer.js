@@ -32,6 +32,22 @@ export class Renderer {
     const woodId = reg.idOf('wood');
     const glassId = reg.idOf('glass');
     const steelId = reg.idOf('steel');
+    const fireId = reg.idOf('fire');
+    const plasmaId = reg.idOf('plasma');
+    const lavaId = reg.idOf('lava');
+    const waterId = reg.idOf('water');
+    const acidId = reg.idOf('acid');
+    const smokeId = reg.idOf('smoke');
+    const steamId = reg.idOf('steam');
+    const fogId = reg.idOf('fog');
+    const toxicId = reg.idOf('toxic');
+    const conveyorId = reg.idOf('conveyor');
+    const fanId = reg.idOf('fan');
+    const pistonId = reg.idOf('piston');
+    const switchId = reg.idOf('switch');
+    const plateId = reg.idOf('pressure_plate');
+    const sensorId = reg.idOf('sensor');
+    const timerId = reg.idOf('timer');
 
     const grainIds = new Set([
       reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
@@ -87,6 +103,60 @@ export class Renderer {
           d[p] = 145;
           d[p + 1] = 190;
           d[p + 2] = 90;
+        } else if (m === fireId) {
+          const t = Math.min(1, w.life[i] / 36);
+          d[p] = 255;
+          d[p + 1] = clampByte(70 + 175 * t);
+          d[p + 2] = clampByte(25 + 140 * Math.max(0, t - 0.55));
+        } else if (m === plasmaId) {
+          const t = Math.min(1, w.life[i] / 36);
+          d[p] = clampByte(150 + 100 * t);
+          d[p + 1] = clampByte(80 + 140 * t);
+          d[p + 2] = 255;
+        } else if (m === lavaId) {
+          const pulse = 0.5 + 0.5 * Math.sin(x * 0.4 + y * 0.4 + tick * 0.15);
+          d[p] = clampByte(185 + 70 * pulse);
+          d[p + 1] = clampByte(50 + 115 * pulse);
+          d[p + 2] = clampByte(18 + 30 * pulse);
+        } else if (m === waterId || m === acidId) {
+          const surface = y > 0 && w.grid[i - w.width] === EMPTY_ID ? 34 : 0;
+          const shimmer = ((x + (tick >> 2)) & 7) === 0 ? 14 : 0;
+          const c = m * 3;
+          d[p] = clampByte(rgb[c] + surface + shimmer);
+          d[p + 1] = clampByte(rgb[c + 1] + surface + shimmer);
+          d[p + 2] = clampByte(rgb[c + 2] + surface + shimmer);
+        } else if (m === smokeId || m === steamId || m === fogId || m === toxicId) {
+          const c = m * 3;
+          const fade = w.life[i] > 0 && w.life[i] < 20 ? w.life[i] / 20 : 1;
+          d[p] = clampByte(11 + (rgb[c] - 11) * fade);
+          d[p + 1] = clampByte(14 + (rgb[c + 1] - 14) * fade);
+          d[p + 2] = clampByte(18 + (rgb[c + 2] - 18) * fade);
+        } else if (m === conveyorId) {
+          const belt = ((x - (tick >> 1)) & 3) === 0;
+          d[p] = belt ? 165 : 88;
+          d[p + 1] = belt ? 180 : 98;
+          d[p + 2] = belt ? 200 : 112;
+        } else if (m === fanId) {
+          const blade = ((y + (tick >> 1)) & 1) === 0;
+          d[p] = blade ? 160 : 90;
+          d[p + 1] = blade ? 210 : 130;
+          d[p + 2] = blade ? 230 : 150;
+        } else if (m === pistonId) {
+          const cap = (y & 1) === 0 || w.state[i] >= 4;
+          d[p] = cap ? 190 : 110;
+          d[p + 1] = cap ? 210 : 125;
+          d[p + 2] = cap ? 230 : 145;
+        } else if (m === switchId || m === plateId || m === sensorId || m === timerId) {
+          const active = w.state[i] >= 4 || (m === timerId && tick % 20 < 4);
+          if (((x + y) & 1) === 0) {
+            d[p] = active ? 80 : 140;
+            d[p + 1] = active ? 255 : 65;
+            d[p + 2] = active ? 136 : 65;
+          } else {
+            d[p] = 62;
+            d[p + 1] = 72;
+            d[p + 2] = 86;
+          }
         } else if (m === brickId) {
           const mortar = (y % 4 === 0) || ((x + ((y >> 2) & 1) * 4) % 8 === 0);
           if (mortar) {
@@ -125,6 +195,27 @@ export class Renderer {
           d[p + 2] = rgb[c + 2];
         }
         d[p + 3] = 255;
+      }
+    }
+
+    if (this.overlayMode === 'material') {
+      for (let y = 1; y < w.height - 1; y++) {
+        for (let x = 1; x < w.width - 1; x++) {
+          const i = w.idx(x, y);
+          const m = w.grid[i];
+          if (m !== fireId && m !== lavaId && m !== plasmaId && m !== elecId) continue;
+          const gr = m === plasmaId || m === elecId ? 14 : 26;
+          const gg = m === plasmaId || m === elecId ? 18 : 13;
+          const gb = m === plasmaId || m === elecId ? 28 : 4;
+          const n1 = (i - 1) * 4;
+          const n2 = (i + 1) * 4;
+          const n3 = (i - w.width) * 4;
+          const n4 = (i + w.width) * 4;
+          d[n1] = clampByte(d[n1] + gr); d[n1 + 1] = clampByte(d[n1 + 1] + gg); d[n1 + 2] = clampByte(d[n1 + 2] + gb);
+          d[n2] = clampByte(d[n2] + gr); d[n2 + 1] = clampByte(d[n2 + 1] + gg); d[n2 + 2] = clampByte(d[n2 + 2] + gb);
+          d[n3] = clampByte(d[n3] + gr); d[n3 + 1] = clampByte(d[n3 + 1] + gg); d[n3 + 2] = clampByte(d[n3 + 2] + gb);
+          d[n4] = clampByte(d[n4] + gr); d[n4 + 1] = clampByte(d[n4 + 1] + gg); d[n4 + 2] = clampByte(d[n4 + 2] + gb);
+        }
       }
     }
 
