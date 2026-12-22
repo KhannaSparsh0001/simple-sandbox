@@ -120,6 +120,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           if (world.grid[j] === ID.water) {
             world.grid[j] = ID.stone;
             world.grid[i] = ID.stone;
+            world.soundFlags |= 2;
             solidified = true;
           }
         }
@@ -140,6 +141,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           ) {
             world.grid[j] = ID.smoke;
             world.life[j] = 20;
+            world.soundFlags |= 2;
             if (--world.life[i] <= 0) {
               world.grid[i] = EMPTY_ID;
               world.life[i] = 0;
@@ -158,6 +160,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           if (world.grid[j] === ID.fire) {
             world.grid[j] = ID.steam;
             world.life[j] = 35;
+            world.soundFlags |= 2;
           }
         }
       }
@@ -178,6 +181,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
             world.grid[i] = ID.fire;
             world.life[i] = 16;
             world.heat[i] = 320;
+            world.soundFlags |= 4;
             return;
           }
         }
@@ -254,6 +258,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (neighborDef && neighborDef.conductivity > 0 && world.state[j] === 0) {
           world.state[j] = 6;
           world.heat[j] = Math.max(world.heat[j], 45);
+          world.soundFlags |= 1;
         }
       }
     }
@@ -272,6 +277,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
     }
     if (triggered) {
+      world.soundFlags |= 4;
       for (let oy = -3; oy <= 3; oy++) {
         for (let ox = -3; ox <= 3; ox++) {
           const tx = x + ox;
@@ -301,6 +307,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
     }
     if (triggered) {
+      world.soundFlags |= 4;
       for (let oy = -8; oy <= 8; oy++) {
         for (let ox = -8; ox <= 8; ox++) {
           const tx = x + ox;

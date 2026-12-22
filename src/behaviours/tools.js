@@ -43,6 +43,7 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
         }
       } else if (world.state[j] < 6) {
         world.state[j] = 6;
+        world.soundFlags |= 1;
         world.wake(nx, ny);
         if (tail < maxHops) BFS_QUEUE[tail++] = j;
       }
@@ -69,6 +70,7 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
         }
       } else if (world.state[j] < 6) {
         world.state[j] = 6;
+        world.soundFlags |= 1;
         world.wake(nx, ny);
         if (tail < maxHops) BFS_QUEUE[tail++] = j;
       }

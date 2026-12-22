@@ -180,10 +180,12 @@ export function mountPlayground(root = document) {
     }
     if (!paused && !hiddenPaused) {
       for (let n = 0; n < speed; n++) sim.step();
-      if (sound.enabled) {
-        if (matCounts[registry.idOf('electricity')] > 0) sound.playSpark();
-        if (matCounts[registry.idOf('steam')] > 8 && matCounts[registry.idOf('lava')] > 0) sound.playSizzle();
+      if (sound.enabled && world.soundFlags) {
+        if (world.soundFlags & 1) sound.playSpark();
+        if (world.soundFlags & 2) sound.playSizzle();
+        if (world.soundFlags & 4) sound.playPop();
       }
+      world.soundFlags = 0;
     }
     renderFrame();
     rafId = requestAnimationFrame(loop);
@@ -536,10 +538,13 @@ export function mountPlayground(root = document) {
       : 'Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · Wheel zoom · Space+drag pan.';
   };
 
-  root.getElementById('sound').onclick = (e) => {
+  root.getElementById('sound').onclick = async (e) => {
     const on = sound.toggle();
     e.target.textContent = 'Sound: ' + (on ? 'on' : 'off');
-    if (on) sound.playSwitch();
+    if (on) {
+      await sound.ctx?.resume?.();
+      sound.playSwitch();
+    }
   };
 
   root.getElementById('share').onclick = async () => {

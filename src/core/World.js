@@ -28,6 +28,7 @@ export class World {
     this.heat.fill(AMBIENT_TEMP);
     this.gravity = 1; // 1 = normal, 0 = zero-G, -1 = inverted
     this.ambientTemp = AMBIENT_TEMP;
+    this.soundFlags = 0; // bit 1 = spark, bit 2 = sizzle, bit 4 = pop
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
