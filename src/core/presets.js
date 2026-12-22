@@ -452,10 +452,10 @@ export function loadPreset(world, presetId) {
     fillBox(world, 188, 155, 242, 188, explosive);
     fillBox(world, 195, 120, 235, 150, oil);
 
-    // Laser + timer fuse
+    // Laser shoots through glass into gunpowder; timer+copper detonates explosive
     world.setCell(30, 165, laser);
     world.setCell(155, 160, timer);
-    fillBox(world, 156, 160, 195, 160, copper);
+    fillBox(world, 156, 160, 187, 160, copper);
     return true;
   }
 
@@ -474,8 +474,8 @@ export function loadPreset(world, presetId) {
     fillBox(world, 267, 20, 270, 184, glass);
     fillBox(world, 110, 24, 220, 28, cooler);
     fillBox(world, 110, 174, 220, 179, heater);
-    fillBox(world, 90, 145, 240, 173, water);
-    fillBox(world, 75, 155, 78, 165, pump);
+    fillBox(world, 90, 148, 240, 173, water);
+    fillBox(world, 75, 160, 78, 160, pump);
     fillBox(world, 250, 155, 256, 162, sponge);
     return true;
   }

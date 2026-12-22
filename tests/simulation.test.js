@@ -615,3 +615,25 @@ test('critters: ant and worm obey inverted gravity', () => {
   assert.equal(world.grid[world.idx(3, 4)], ant);
   assert.equal(world.grid[world.idx(7, 4)], worm);
 });
+
+test('outcomes: fireworks detonates via laser/wire and watercycle boils rising steam', () => {
+  const { registry, world, sim } = makeSim(330, 200);
+  const fire = registry.idOf('fire');
+  const steam = registry.idOf('steam');
+
+  loadPreset(world, 'fireworks');
+  for (let i = 0; i < 25; i++) sim.step();
+  let fireCount = 0;
+  for (let i = 0; i < world.size; i++) if (world.grid[i] === fire) fireCount++;
+  assert.ok(fireCount > 0, 'fireworks should detonate and produce fire');
+
+  loadPreset(world, 'watercycle');
+  for (let i = 0; i < 45; i++) sim.step();
+  let highSteam = 0;
+  for (let y = 25; y < 145; y++) {
+    for (let x = 65; x < 265; x++) {
+      if (world.grid[world.idx(x, y)] === steam) highSteam++;
+    }
+  }
+  assert.ok(highSteam > 0, 'watercycle should boil water into rising steam');
+});

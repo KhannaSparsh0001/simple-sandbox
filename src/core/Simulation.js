@@ -86,7 +86,7 @@ export class Simulation {
           for (let y = y0; y < y1; y++) {
             for (let x = x0; x < x1; x++) {
               const i = w.idx(x, y);
-              w.heat[i] += (amb - w.heat[i]) * 0.01;
+              w.heat[i] = Math.max(-200, Math.min(2000, w.heat[i] + (amb - w.heat[i]) * 0.01));
               if (Math.abs(w.heat[i] - amb) > 1.5) {
                 w.nextActiveChunks[cy * w.chunksX + cx] = 1;
               }

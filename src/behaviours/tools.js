@@ -105,13 +105,15 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   const notGateId = reg.idOf('not_gate');
 
   if (m === heaterId || m === coolerId) {
-    const delta = m === heaterId ? 1.2 : -1.2;
+    const delta = m === heaterId ? 4.5 : -4.5;
     for (let dy = -4; dy <= 4; dy++) {
       for (let dx = -4; dx <= 4; dx++) {
         const xx = x + dx;
         const yy = y + dy;
         if (world.inside(xx, yy)) {
-          world.heat[world.idx(xx, yy)] += delta;
+          const j = world.idx(xx, yy);
+          world.heat[j] = Math.max(-200, Math.min(2000, world.heat[j] + delta));
+          if (world.grid[j] !== EMPTY_ID) world.wake(xx, yy);
         }
       }
     }
@@ -159,14 +161,20 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === laserId) {
-    if (tick % 4 !== 0) return;
+    if (tick % 3 !== 0) return;
     const stoneId = reg.idOf('stone');
     const metalId = reg.idOf('metal');
-    for (let xx = x + 1; xx < Math.min(world.width, x + 35); xx++) {
+    const wallId = reg.idOf('wall');
+    const brickId = reg.idOf('brick');
+    const glassId = reg.idOf('glass');
+    for (let xx = x + 1; xx < Math.min(world.width, x + 120); xx++) {
       const j = world.idx(xx, y);
-      world.heat[j] += 40;
+      const cell = world.grid[j];
+      if (cell === glassId) continue; // Laser passes through transparent glass
+      world.heat[j] = Math.min(2000, world.heat[j] + 65);
       igniteCell(world, j, rng);
-      if (world.grid[j] === stoneId || world.grid[j] === metalId) break;
+      if (cell !== EMPTY_ID) world.wake(xx, y);
+      if (cell === stoneId || cell === metalId || cell === wallId || cell === brickId) break;
     }
     return;
   }
@@ -220,6 +228,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
             world.swap(j, world.idx(tx, ty));
           } else if (Math.abs(dx) + Math.abs(dy) < 2) {
             world.grid[j] = EMPTY_ID;
+            world.life[j] = 0;
+            world.state[j] = 0;
+            world.wake(xx, yy);
           }
         }
       }
@@ -234,8 +245,12 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
         const yy = y + dy;
         if (world.inside(xx, yy) && !(dx === 0 && dy === 0)) {
           const j = world.idx(xx, yy);
-          world.grid[j] = EMPTY_ID;
-          world.life[j] = 0;
+          if (world.grid[j] !== EMPTY_ID) {
+            world.grid[j] = EMPTY_ID;
+            world.life[j] = 0;
+            world.state[j] = 0;
+            world.wake(xx, yy);
+          }
         }
       }
     }

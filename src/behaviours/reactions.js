@@ -87,6 +87,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water && rng() < 0.15) {
           world.grid[i] = EMPTY_ID;
           world.life[i] = 0;
+          world.wake(x, y);
           return;
         }
       }
@@ -145,6 +146,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
             if (--world.life[i] <= 0) {
               world.grid[i] = EMPTY_ID;
               world.life[i] = 0;
+              world.wake(x, y);
               return;
             }
           }
@@ -266,26 +268,35 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.gunpowder) {
-    let triggered = false;
-    for (let dy = -1; dy <= 1; dy++) {
+    let triggered = world.heat[i] > 150;
+    for (let dy = -1; dy <= 1 && !triggered; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;
         const yy = y + dy;
-        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.fire) {
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === ID.fire || v === ID.plasma || v === ID.lava || v === ID.electricity || world.state[j] >= 4) {
           triggered = true;
+          break;
         }
       }
     }
     if (triggered) {
       world.soundFlags |= 4;
+      world.grid[i] = ID.fire;
+      world.life[i] = 16;
+      world.heat[i] = 280;
       for (let oy = -3; oy <= 3; oy++) {
         for (let ox = -3; ox <= 3; ox++) {
           const tx = x + ox;
           const ty = y + oy;
-          if (world.inside(tx, ty) && rng() < 0.6) {
+          if (world.inside(tx, ty) && (ox === 0 && oy === 0 || rng() < 0.65)) {
             const j = world.idx(tx, ty);
             world.grid[j] = ID.fire;
-            world.life[j] = 8 + rng() * 12;
+            world.life[j] = 10 + rng() * 14;
+            world.heat[j] = 240;
+            world.wake(tx, ty);
           }
         }
       }
@@ -296,26 +307,35 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.explosive) {
-    let triggered = false;
-    for (let dy = -1; dy <= 1; dy++) {
+    let triggered = world.heat[i] > 150;
+    for (let dy = -1; dy <= 1 && !triggered; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;
         const yy = y + dy;
-        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.fire) {
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === ID.fire || v === ID.plasma || v === ID.lava || v === ID.electricity || world.state[j] >= 4) {
           triggered = true;
+          break;
         }
       }
     }
     if (triggered) {
       world.soundFlags |= 4;
+      world.grid[i] = ID.fire;
+      world.life[i] = 20;
+      world.heat[i] = 350;
       for (let oy = -8; oy <= 8; oy++) {
         for (let ox = -8; ox <= 8; ox++) {
           const tx = x + ox;
           const ty = y + oy;
-          if (world.inside(tx, ty) && ox * ox + oy * oy < 65 && rng() < 0.8) {
+          if (world.inside(tx, ty) && ox * ox + oy * oy < 65 && ((ox === 0 && oy === 0) || rng() < 0.85)) {
             const j = world.idx(tx, ty);
             world.grid[j] = ID.fire;
-            world.life[j] = 12 + rng() * 16;
+            world.life[j] = 14 + rng() * 18;
+            world.heat[j] = 300;
+            world.wake(tx, ty);
           }
         }
       }
@@ -475,7 +495,7 @@ export function resolvePhaseTransition(world, i, rng = Math.random) {
   }
   if (pc.boilTemp !== undefined && temp > pc.boilTemp) {
     world.grid[i] = world.registry.idOf(pc.boilInto);
-    world.life[i] = 35;
+    world.life[i] = 220;
     return;
   }
   if (pc.igniteTemp !== undefined && temp > pc.igniteTemp) {
