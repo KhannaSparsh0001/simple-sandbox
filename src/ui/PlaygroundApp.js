@@ -43,6 +43,7 @@ export function mountPlayground(root = document) {
 
   const statusEl = root.getElementById('status');
   const selectedLabelEl = root.getElementById('selectedLabel');
+  const hudStatsEl = root.getElementById('hudStats');
   const modeEl = root.getElementById('mode');
   const inspectInfoEl = root.getElementById('inspectInfo');
   const materialHintEl = root.getElementById('materialHint');
@@ -136,9 +137,31 @@ export function mountPlayground(root = document) {
     return tags.join(' · ');
   }
 
+  let fps = 60;
+  let fpsFrames = 0;
+  let fpsLastTime = performance.now();
+  let hudCounter = 0;
+  const matCounts = new Int32Array(256);
+
   function updateStatus() {
     const count = world.countActiveCells();
-    statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${count.toLocaleString()} cells · ${world.width}×${world.height}`;
+    statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${fps} FPS · ${count.toLocaleString()} cells · ${world.width}×${world.height}`;
+    if (hudStatsEl && (hudCounter++ % 15 === 0 || paused)) {
+      matCounts.fill(0);
+      for (let i = 0; i < world.size; i++) {
+        const m = world.grid[i];
+        if (m) matCounts[m]++;
+      }
+      const top = [];
+      for (let id = 1; id < 256; id++) {
+        if (matCounts[id] > 0) top.push([id, matCounts[id]]);
+      }
+      top.sort((a, b) => b[1] - a[1]);
+      hudStatsEl.textContent = top
+        .slice(0, 4)
+        .map(([id, n]) => `${registry.get(id)?.name || id}: ${n.toLocaleString()}`)
+        .join(' · ');
+    }
   }
 
   function renderFrame() {
@@ -146,7 +169,13 @@ export function mountPlayground(root = document) {
     updateStatus();
   }
 
-  function loop() {
+  function loop(now = performance.now()) {
+    fpsFrames++;
+    if (now - fpsLastTime >= 500) {
+      fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+      fpsFrames = 0;
+      fpsLastTime = now;
+    }
     if (!paused && !hiddenPaused) {
       for (let n = 0; n < speed; n++) sim.step();
     }
