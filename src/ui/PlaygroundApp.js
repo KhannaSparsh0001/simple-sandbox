@@ -7,6 +7,8 @@ import { loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
   const canvas = root.getElementById('world');
+  const previewCanvas = root.getElementById('preview');
+  const previewCtx = previewCanvas.getContext('2d');
   const registry = createDefaultRegistry();
   const world = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const sim = new Simulation(world);
@@ -22,6 +24,8 @@ export function mountPlayground(root = document) {
   let inspect = false;
   let shapeMode = 'circle'; // 'circle' | 'square' | 'line' | 'rect' | 'fill'
   let strokeStart = null;
+  let hoverCell = null;
+  let activeCategory = 'all';
   let rafId = 0;
   let zoom = 1;
   let panX = 0;
@@ -36,9 +40,64 @@ export function mountPlayground(root = document) {
   const inspectInfoEl = root.getElementById('inspectInfo');
   const materialHintEl = root.getElementById('materialHint');
   const canvasWrap = root.querySelector('.canvas-wrap');
+  const canvasStage = root.getElementById('canvasStage');
 
   function applyTransform() {
-    canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    canvasStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  }
+
+  function renderPreview() {
+    previewCtx.clearRect(0, 0, world.width, world.height);
+    if (!hoverCell || panning || spaceDown) return;
+
+    const { x, y } = hoverCell;
+    previewCtx.fillStyle = 'rgba(143, 200, 255, 0.45)';
+
+    if (painting && strokeStart && shapeMode === 'line') {
+      const dx = x - strokeStart.x;
+      const dy = y - strokeStart.y;
+      const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
+      for (let k = 0; k <= steps; k++) {
+        const px = Math.round(strokeStart.x + (dx * k) / steps);
+        const py = Math.round(strokeStart.y + (dy * k) / steps);
+        previewCtx.fillRect(px, py, 1, 1);
+      }
+      return;
+    }
+
+    if (painting && strokeStart && shapeMode === 'rect') {
+      const minX = Math.min(strokeStart.x, x);
+      const maxX = Math.max(strokeStart.x, x);
+      const minY = Math.min(strokeStart.y, y);
+      const maxY = Math.max(strokeStart.y, y);
+      previewCtx.fillStyle = 'rgba(143, 200, 255, 0.2)';
+      previewCtx.fillRect(minX, minY, maxX - minX + 1, maxY - minY + 1);
+      previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.9)';
+      previewCtx.lineWidth = 1;
+      previewCtx.strokeRect(minX + 0.5, minY + 0.5, maxX - minX, maxY - minY);
+      return;
+    }
+
+    if (shapeMode === 'fill' || inspect) {
+      previewCtx.fillRect(x, y, 1, 1);
+      return;
+    }
+
+    if (shapeMode === 'square') {
+      const r = Math.max(1, brush);
+      previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.85)';
+      previewCtx.lineWidth = 1;
+      previewCtx.strokeRect(x - r + 0.5, y - r + 0.5, r * 2, r * 2);
+      return;
+    }
+
+    // Default circle / line-start brush outline
+    const r = Math.max(1, brush);
+    previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.85)';
+    previewCtx.lineWidth = 1;
+    previewCtx.beginPath();
+    previewCtx.arc(x + 0.5, y + 0.5, r, 0, Math.PI * 2);
+    previewCtx.stroke();
   }
 
   function describeMaterial(def) {
@@ -120,55 +179,61 @@ export function mountPlayground(root = document) {
   root.getElementById('special').appendChild(eraser);
 
   canvas.addEventListener('pointerdown', (e) => {
+    hoverCell = point(e);
     if (e.button === 1 || (e.button === 0 && spaceDown)) {
       e.preventDefault();
       panning = true;
       panStart = { x: e.clientX - panX, y: e.clientY - panY };
       canvas.setPointerCapture(e.pointerId);
+      renderPreview();
       return;
     }
     painting = true;
     canvas.setPointerCapture(e.pointerId);
     last = -1;
     world.pushUndo();
-    strokeStart = point(e);
+    strokeStart = hoverCell;
     if (shapeMode === 'fill') {
       world.floodFill(strokeStart.x, strokeStart.y, selected);
       renderFrame();
       painting = false;
       strokeStart = null;
+      renderPreview();
       return;
     }
     if (shapeMode !== 'line' && shapeMode !== 'rect') paint(e);
+    renderPreview();
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    hoverCell = point(e);
     if (panning && panStart) {
       panX = e.clientX - panStart.x;
       panY = e.clientY - panStart.y;
       applyTransform();
+      renderPreview();
       return;
     }
     if (painting) {
       if (shapeMode !== 'line' && shapeMode !== 'rect') {
         paint(e);
       } else if (strokeStart) {
-        const q = point(e);
         const label = shapeMode === 'rect' ? 'Rect' : 'Line';
-        inspectInfoEl.textContent = `${label}: (${strokeStart.x}, ${strokeStart.y}) → (${q.x}, ${q.y})`;
+        inspectInfoEl.textContent = `${label}: (${strokeStart.x}, ${strokeStart.y}) → (${hoverCell.x}, ${hoverCell.y})`;
       }
     } else if (inspect) {
-      const q = point(e);
-      const i = world.idx(q.x, q.y);
+      const i = world.idx(hoverCell.x, hoverCell.y);
       const def = registry.get(world.grid[i]);
-      inspectInfoEl.textContent = `${def?.name || 'Empty'} · cell ${q.x}, ${q.y} · temperature ${world.heat[i].toFixed(1)}°`;
+      inspectInfoEl.textContent = `${def?.name || 'Empty'} · cell ${hoverCell.x}, ${hoverCell.y} · temperature ${world.heat[i].toFixed(1)}°`;
     }
+    renderPreview();
   });
 
   canvas.addEventListener('pointerup', (e) => {
     if (panning) {
       panning = false;
       panStart = null;
+      renderPreview();
       return;
     }
     if (painting && shapeMode === 'line' && strokeStart) {
@@ -193,6 +258,14 @@ export function mountPlayground(root = document) {
     last = -1;
     strokeStart = null;
     renderFrame();
+    renderPreview();
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    if (!painting) {
+      hoverCell = null;
+      renderPreview();
+    }
   });
 
   canvas.addEventListener('pointercancel', () => {
@@ -201,13 +274,15 @@ export function mountPlayground(root = document) {
     panStart = null;
     last = -1;
     strokeStart = null;
+    hoverCell = null;
+    renderPreview();
   });
 
   canvasWrap.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const wrapRect = canvasWrap.getBoundingClientRect();
-    const mx = e.clientX - wrapRect.left;
-    const my = e.clientY - wrapRect.top;
+    const stageRect = canvasStage.getBoundingClientRect();
+    const dx = e.clientX - stageRect.left;
+    const dy = e.clientY - stageRect.top;
     const prevZoom = zoom;
     const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
     zoom = Math.max(1, Math.min(8, zoom * factor));
@@ -215,15 +290,20 @@ export function mountPlayground(root = document) {
       panX = 0;
       panY = 0;
     } else {
-      panX = mx - ((mx - panX) / prevZoom) * zoom;
-      panY = my - ((my - panY) / prevZoom) * zoom;
+      panX += dx * (1 - zoom / prevZoom);
+      panY += dy * (1 - zoom / prevZoom);
     }
     applyTransform();
   }, { passive: false });
 
-  root.getElementById('search').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
+  function filterPalette() {
+    const q = root.getElementById('search').value.trim().toLowerCase();
     root.querySelectorAll('.category').forEach((cat) => {
+      const catMatch = activeCategory === 'all' || cat.dataset.cat === activeCategory;
+      if (!catMatch) {
+        cat.style.display = 'none';
+        return;
+      }
       let visibleCount = 0;
       cat.querySelectorAll('.tools button').forEach((btn) => {
         const match = !q || (btn.dataset.name || '').includes(q) || (btn.dataset.m || '').includes(q) || btn.textContent.toLowerCase().includes(q);
@@ -231,6 +311,16 @@ export function mountPlayground(root = document) {
         if (match) visibleCount++;
       });
       cat.style.display = visibleCount > 0 ? '' : 'none';
+    });
+  }
+
+  root.getElementById('search').addEventListener('input', filterPalette);
+  root.querySelectorAll('#catTabs .cat-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      root.querySelectorAll('#catTabs .cat-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeCategory = tab.dataset.cat;
+      filterPalette();
     });
   });
 
@@ -336,28 +426,23 @@ export function mountPlayground(root = document) {
     if (world.redo()) renderFrame();
   };
 
-  const overlayModes = ['material', 'temperature', 'density', 'electric'];
-  root.getElementById('overlay').onclick = (e) => {
-    const nextIdx = (overlayModes.indexOf(renderer.overlayMode) + 1) % overlayModes.length;
-    renderer.overlayMode = overlayModes[nextIdx];
-    e.target.textContent = 'View: ' + renderer.overlayMode;
+  root.getElementById('overlay').addEventListener('change', (e) => {
+    renderer.overlayMode = e.target.value;
     renderFrame();
-  };
+  });
 
   root.getElementById('inspect').onclick = (e) => {
     inspect = !inspect;
     e.target.textContent = 'Inspect: ' + (inspect ? 'on' : 'off');
     inspectInfoEl.textContent = inspect
       ? 'Move over a cell to inspect its material and temperature.'
-      : 'Tip: pause to inspect a stable scene.';
+      : 'Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · Wheel zoom · Space+drag pan.';
   };
 
-  const toolModes = ['circle', 'square', 'line', 'rect', 'fill'];
-  root.getElementById('shape').onclick = (e) => {
-    const nextIdx = (toolModes.indexOf(shapeMode) + 1) % toolModes.length;
-    shapeMode = toolModes[nextIdx];
-    e.target.textContent = 'Tool: ' + shapeMode;
-  };
+  root.getElementById('shape').addEventListener('change', (e) => {
+    shapeMode = e.target.value;
+    renderPreview();
+  });
 
   root.getElementById('resetView').onclick = () => {
     zoom = 1;

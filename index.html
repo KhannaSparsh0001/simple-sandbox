@@ -17,43 +17,85 @@
     </header>
     <div class="layout">
       <aside>
-        <div class="label">Select a material or tool</div>
+        <div class="label">Materials &amp; tools</div>
         <input id="search" class="search" type="search" placeholder="Filter materials..." aria-label="Filter materials">
-        <div id="materialHint" class="mat-hint">Powder · density 160</div>
-        <section class="category"><h2>Solids &amp; terrain</h2><div class="tools" id="solids"></div></section>
-        <section class="category"><h2>Liquids</h2><div class="tools" id="liquids"></div></section>
-        <section class="category"><h2>Gases</h2><div class="tools" id="gases"></div></section>
-        <section class="category"><h2>Organic</h2><div class="tools" id="organic"></div></section>
-        <section class="category"><h2>Reactive &amp; energy</h2><div class="tools" id="reactive"></div></section>
-        <section class="category"><h2>Special tools</h2><div class="tools" id="special"></div></section>
-        <div class="controls">
-          <div>
-            <div class="control"><label for="brush">Brush size</label><strong id="brushVal">5</strong></div>
-            <input id="brush" type="range" min="1" max="18" value="5">
-          </div>
-          <div>
-            <div class="control"><label for="speed">Simulation speed</label><strong id="speedVal">2×</strong></div>
-            <input id="speed" type="range" min="1" max="5" value="2">
-          </div>
+        <div class="cat-tabs" id="catTabs" role="tablist" aria-label="Material categories">
+          <button class="cat-tab active" data-cat="all" role="tab">All</button>
+          <button class="cat-tab" data-cat="solids" role="tab">Solids</button>
+          <button class="cat-tab" data-cat="liquids" role="tab">Liquids</button>
+          <button class="cat-tab" data-cat="gases" role="tab">Gases</button>
+          <button class="cat-tab" data-cat="organic" role="tab">Organic</button>
+          <button class="cat-tab" data-cat="reactive" role="tab">Energy</button>
+          <button class="cat-tab" data-cat="special" role="tab">Tools</button>
         </div>
-        <div class="actions">
-          <button id="pause">Pause</button><button id="step">Step</button>
-          <button id="clear">Clear</button><button id="demo">Demo scene</button>
-          <button id="rain">Rain</button><button id="save">Save PNG</button>
-          <button id="fullscreen">Fullscreen</button><button id="reset">Reset world</button>
-          <button id="undo">Undo</button><button id="redo">Redo</button>
+        <div id="materialHint" class="mat-hint">powder · density 160</div>
+        <div class="palette-scroll">
+          <section class="category" data-cat="solids"><h2>Solids &amp; terrain</h2><div class="tools" id="solids"></div></section>
+          <section class="category" data-cat="liquids"><h2>Liquids</h2><div class="tools" id="liquids"></div></section>
+          <section class="category" data-cat="gases"><h2>Gases</h2><div class="tools" id="gases"></div></section>
+          <section class="category" data-cat="organic"><h2>Organic</h2><div class="tools" id="organic"></div></section>
+          <section class="category" data-cat="reactive"><h2>Reactive &amp; energy</h2><div class="tools" id="reactive"></div></section>
+          <section class="category" data-cat="special"><h2>Special tools</h2><div class="tools" id="special"></div></section>
+        </div>
+        <div class="actions secondary-actions">
+          <button id="demo">Demo scene</button><button id="rain">Rain</button>
+          <button id="custom">Custom material</button><button id="save">Save PNG</button>
           <button id="saveWorld">Save world</button><button id="loadWorld">Load world</button>
-          <button id="overlay">View: material</button><button id="inspect">Inspect: off</button>
-          <button id="shape">Tool: circle</button><button id="resetView">Reset view</button>
-          <button id="custom">Custom material</button>
+          <button id="fullscreen">Fullscreen</button><button id="reset">Reset world</button>
           <input id="worldFile" type="file" accept="application/json" hidden>
         </div>
-        <div class="legend">Prototype physics: simplified game rules, not scientific chemistry. Some special tools are experimental. Use the eraser to clear cells.</div>
       </aside>
       <section class="stage">
-        <div class="canvas-wrap"><canvas id="world" width="330" height="200" aria-label="Material simulation canvas"></canvas></div>
+        <div class="toolbar">
+          <div class="tb-group">
+            <button id="pause">Pause</button>
+            <button id="step">Step</button>
+            <button id="undo">Undo</button>
+            <button id="redo">Redo</button>
+            <button id="clear">Clear</button>
+          </div>
+          <div class="tb-group tb-sliders">
+            <label class="tb-slider">
+              <span>Brush <strong id="brushVal">5</strong></span>
+              <input id="brush" type="range" min="1" max="18" value="5">
+            </label>
+            <label class="tb-slider">
+              <span>Speed <strong id="speedVal">2×</strong></span>
+              <input id="speed" type="range" min="1" max="5" value="2">
+            </label>
+          </div>
+          <div class="tb-group">
+            <label class="tb-select">
+              <span>Tool</span>
+              <select id="shape" aria-label="Drawing tool">
+                <option value="circle" selected>Circle</option>
+                <option value="square">Square</option>
+                <option value="line">Line</option>
+                <option value="rect">Rectangle</option>
+                <option value="fill">Fill</option>
+              </select>
+            </label>
+            <label class="tb-select">
+              <span>View</span>
+              <select id="overlay" aria-label="View overlay">
+                <option value="material" selected>Material</option>
+                <option value="temperature">Temperature</option>
+                <option value="density">Density</option>
+                <option value="electric">Electric</option>
+              </select>
+            </label>
+            <button id="inspect">Inspect: off</button>
+            <button id="resetView">Reset view</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <div class="canvas-stage" id="canvasStage">
+            <canvas id="world" width="330" height="200" aria-label="Material simulation canvas"></canvas>
+            <canvas id="preview" width="330" height="200" aria-hidden="true"></canvas>
+          </div>
+        </div>
         <div class="hint"><span id="selectedLabel">Selected: Sand · click or drag to place</span><span id="mode">RUNNING</span></div>
-        <div class="hint" id="inspectInfo">Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo.</div>
+        <div class="hint" id="inspectInfo">Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · Wheel zoom · Space+drag pan.</div>
       </section>
     </div>
   </div>
