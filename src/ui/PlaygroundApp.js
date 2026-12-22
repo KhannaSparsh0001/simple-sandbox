@@ -1,0 +1,343 @@
+import { ERASER_ID } from '../materials/registry.js';
+import { createDefaultRegistry } from '../materials/definitions.js';
+import { DEFAULT_HEIGHT, DEFAULT_WIDTH, World } from '../core/World.js';
+import { Simulation } from '../core/Simulation.js';
+import { Renderer } from '../rendering/Renderer.js';
+import { loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
+
+export function mountPlayground(root = document) {
+  const canvas = root.getElementById('world');
+  const registry = createDefaultRegistry();
+  const world = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+  const sim = new Simulation(world);
+  const renderer = new Renderer(canvas, world);
+
+  let paused = false;
+  let hiddenPaused = false;
+  let selected = registry.idOf('sand');
+  let brush = 5;
+  let speed = 2;
+  let painting = false;
+  let last = -1;
+  let inspect = false;
+  let shapeMode = 'circle';
+  let strokeStart = null;
+  let rafId = 0;
+
+  const statusEl = root.getElementById('status');
+  const selectedLabelEl = root.getElementById('selectedLabel');
+  const modeEl = root.getElementById('mode');
+  const inspectInfoEl = root.getElementById('inspectInfo');
+
+  function updateStatus() {
+    const count = world.countActiveCells();
+    statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${count.toLocaleString()} cells · ${world.width}×${world.height}`;
+  }
+
+  function renderFrame() {
+    renderer.render();
+    updateStatus();
+  }
+
+  function loop() {
+    if (!paused && !hiddenPaused) {
+      for (let n = 0; n < speed; n++) sim.step();
+    }
+    renderFrame();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function point(e) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(world.width - 1, Math.floor(((e.clientX - r.left) / r.width) * world.width))),
+      y: Math.max(0, Math.min(world.height - 1, Math.floor(((e.clientY - r.top) / r.height) * world.height))),
+    };
+  }
+
+  function paint(e) {
+    const p = point(e);
+    const key = world.idx(p.x, p.y);
+    if (key !== last) {
+      world.paintBrush(p.x, p.y, selected, brush, shapeMode);
+      last = key;
+    }
+  }
+
+  function addToolButton(def, host, selectIt = false) {
+    const b = document.createElement('button');
+    b.dataset.m = def.key;
+    b.innerHTML = `<i class="swatch" style="background:${def.color}"></i>${def.name.replace(/[<>&"]/g, '')}`;
+    if (def.key === 'sand') b.classList.add('active');
+    b.addEventListener('click', () => {
+      root.querySelectorAll('.tools button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      selected = def.id;
+      selectedLabelEl.textContent = `Selected: ${def.name} · click or drag to place`;
+    });
+    host.appendChild(b);
+    if (selectIt) b.click();
+  }
+
+  for (const def of registry.ordered) {
+    const host = root.getElementById(def.category);
+    if (host) addToolButton(def, host, false);
+  }
+
+  const eraser = document.createElement('button');
+  eraser.innerHTML = '<i class="swatch" style="background:#e1e7ee"></i>Eraser';
+  eraser.addEventListener('click', () => {
+    root.querySelectorAll('.tools button').forEach((x) => x.classList.remove('active'));
+    eraser.classList.add('active');
+    selected = ERASER_ID;
+    selectedLabelEl.textContent = 'Selected: Eraser · click or drag to clear';
+  });
+  root.getElementById('special').appendChild(eraser);
+
+  canvas.addEventListener('pointerdown', (e) => {
+    painting = true;
+    canvas.setPointerCapture(e.pointerId);
+    last = -1;
+    world.pushUndo();
+    strokeStart = point(e);
+    if (shapeMode !== 'line') paint(e);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (painting) {
+      if (shapeMode !== 'line') {
+        paint(e);
+      } else if (strokeStart) {
+        const q = point(e);
+        inspectInfoEl.textContent = `Line: (${strokeStart.x}, ${strokeStart.y}) → (${q.x}, ${q.y})`;
+      }
+    } else if (inspect) {
+      const q = point(e);
+      const i = world.idx(q.x, q.y);
+      const def = registry.get(world.grid[i]);
+      inspectInfoEl.textContent = `${def?.name || 'Empty'} · cell ${q.x}, ${q.y} · temperature ${world.heat[i].toFixed(1)}°`;
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (painting && shapeMode === 'line' && strokeStart) {
+      const end = point(e);
+      const dx = end.x - strokeStart.x;
+      const dy = end.y - strokeStart.y;
+      const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
+      for (let k = 0; k <= steps; k++) {
+        world.paintBrush(
+          Math.round(strokeStart.x + (dx * k) / steps),
+          Math.round(strokeStart.y + (dy * k) / steps),
+          selected,
+          brush,
+          'circle'
+        );
+      }
+    }
+    painting = false;
+    last = -1;
+    strokeStart = null;
+    renderFrame();
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    painting = false;
+    last = -1;
+    strokeStart = null;
+  });
+
+  root.getElementById('brush').addEventListener('input', (e) => {
+    brush = Number(e.target.value);
+    root.getElementById('brushVal').textContent = String(brush);
+  });
+
+  root.getElementById('speed').addEventListener('input', (e) => {
+    speed = Number(e.target.value);
+    root.getElementById('speedVal').textContent = `${speed}×`;
+  });
+
+  root.getElementById('pause').onclick = () => {
+    paused = !paused;
+    root.getElementById('pause').textContent = paused ? 'Resume' : 'Pause';
+    modeEl.textContent = paused || hiddenPaused ? 'PAUSED' : 'RUNNING';
+    updateStatus();
+  };
+
+  root.getElementById('step').onclick = () => {
+    if (paused) {
+      sim.step();
+      renderFrame();
+    }
+  };
+
+  root.getElementById('clear').onclick = () => {
+    world.clear(true);
+    renderFrame();
+  };
+
+  root.getElementById('reset').onclick = () => {
+    world.clear(true);
+    paused = false;
+    root.getElementById('pause').textContent = 'Pause';
+    modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
+    renderFrame();
+  };
+
+  root.getElementById('rain').onclick = () => {
+    world.pushUndo();
+    const waterId = registry.idOf('water');
+    for (let x = 0; x < world.width; x += 2) {
+      for (let y = 0; y < 12; y++) {
+        if (Math.random() < 0.8) {
+          world.setCell(x + Math.floor(Math.random() * 2), y, waterId);
+        }
+      }
+    }
+    renderFrame();
+  };
+
+  root.getElementById('demo').onclick = () => {
+    world.clear(true);
+    const stoneId = registry.idOf('stone');
+    const sandId = registry.idOf('sand');
+    const waterId = registry.idOf('water');
+    const woodId = registry.idOf('wood');
+    const plantId = registry.idOf('plant');
+    const fireId = registry.idOf('fire');
+    const lavaId = registry.idOf('lava');
+
+    for (let x = 0; x < world.width; x++) {
+      world.setCell(x, world.height - 2, stoneId);
+      world.setCell(x, world.height - 1, stoneId);
+    }
+    for (let x = 18; x < 100; x++) {
+      for (let y = 145; y < 190; y++) {
+        if (Math.random() < 0.7) world.setCell(x, y, sandId);
+      }
+    }
+    for (let x = 145; x < 260; x++) {
+      for (let y = 165; y < 195; y++) {
+        if (Math.random() < 0.7) world.setCell(x, y, waterId);
+      }
+    }
+    for (let x = 200; x < 230; x++) world.setCell(x, 164, woodId);
+    for (let x = 40; x < 60; x++) world.setCell(x, 140, plantId);
+    for (let x = 205; x < 225; x++) world.setCell(x, 163, fireId, 30);
+    for (let x = 115; x < 145; x++) world.setCell(x, 190, lavaId);
+    renderFrame();
+  };
+
+  root.getElementById('save').onclick = () => {
+    const a = document.createElement('a');
+    a.download = 'sparsh-material-playground.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+
+  root.getElementById('fullscreen').onclick = async () => {
+    const target = root.querySelector('.stage');
+    if (!document.fullscreenElement) await target.requestFullscreen?.();
+    else await document.exitFullscreen?.();
+  };
+
+  root.getElementById('undo').onclick = () => {
+    if (world.undo()) renderFrame();
+  };
+
+  root.getElementById('redo').onclick = () => {
+    if (world.redo()) renderFrame();
+  };
+
+  root.getElementById('overlay').onclick = (e) => {
+    renderer.overlay = !renderer.overlay;
+    e.target.textContent = renderer.overlay ? 'Material view' : 'Temperature view';
+    renderFrame();
+  };
+
+  root.getElementById('inspect').onclick = (e) => {
+    inspect = !inspect;
+    e.target.textContent = 'Inspect: ' + (inspect ? 'on' : 'off');
+    inspectInfoEl.textContent = inspect
+      ? 'Move over a cell to inspect its material and temperature.'
+      : 'Tip: pause to inspect a stable scene.';
+  };
+
+  root.getElementById('shape').onclick = (e) => {
+    shapeMode = shapeMode === 'circle' ? 'square' : shapeMode === 'square' ? 'line' : 'circle';
+    e.target.textContent = 'Brush: ' + shapeMode;
+  };
+
+  root.getElementById('saveWorld').onclick = () => {
+    const payload = serializeWorld(world);
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'sparsh-world.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  root.getElementById('loadWorld').onclick = () => root.getElementById('worldFile').click();
+
+  root.getElementById('worldFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      loadWorldData(world, data, (cm) => addToolButton(cm, root.getElementById('special'), false));
+      renderFrame();
+    } catch (err) {
+      alert('Could not load world: ' + err.message);
+    }
+    e.target.value = '';
+  };
+
+  root.getElementById('custom').onclick = () => {
+    const label = prompt('Custom material name?');
+    if (!label) return;
+    const hex = prompt('Colour (hex, e.g. #c080ff):', '#c080ff');
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) {
+      alert('Please enter a six-digit hex colour.');
+      return;
+    }
+    try {
+      const def = registry.registerCustom({ name: label, color: hex });
+      addToolButton(def, root.getElementById('special'), true);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const onKeyDown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey ? world.redo() : world.undo()) renderFrame();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      if (world.redo()) renderFrame();
+    }
+  };
+
+  const onVisibilityChange = () => {
+    hiddenPaused = document.hidden;
+    modeEl.textContent = paused || hiddenPaused ? 'PAUSED' : 'RUNNING';
+  };
+
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  renderFrame();
+  rafId = requestAnimationFrame(loop);
+
+  return {
+    world,
+    sim,
+    registry,
+    destroy() {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    },
+  };
+}

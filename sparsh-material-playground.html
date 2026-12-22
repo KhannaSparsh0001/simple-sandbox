@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPARSH OS — Material Playground</title>
+<style>
+  :root{color-scheme:dark;--bg:#101318;--panel:#191f28;--line:#303946;--muted:#9aa7b5}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:#e8edf3;font:14px/1.4 system-ui,Segoe UI,sans-serif}
+  .app{max-width:1100px;margin:0 auto;padding:20px}
+  header{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}
+  h1{font-size:20px;margin:0;letter-spacing:.08em} .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .status{color:#a9b8c8;font-size:12px}
+  .layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px}
+  aside,.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  aside{padding:12px;height:max-content}
+  .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin:3px 0 9px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  button{border:1px solid var(--line);background:#222b36;color:#e8edf3;border-radius:8px;padding:9px 8px;cursor:pointer;font:inherit}
+  button:hover{background:#2b3745} button.active{border-color:#8fc8ff;background:#263d52;box-shadow:inset 0 0 0 1px #8fc8ff}
+  .swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .controls{display:grid;gap:10px;margin-top:15px}
+  .control{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+  input[type=range]{width:100%;accent-color:#8fc8ff}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}
+  .stage{padding:10px;min-width:0}
+  .canvas-wrap{width:100%;aspect-ratio:1.65;background:#0b0e13;border-radius:8px;overflow:hidden;touch-action:none}
+  canvas{width:100%;height:100%;display:block;image-rendering:pixelated;cursor:crosshair}
+  .hint{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11px;margin-top:9px}
+  .legend{margin-top:13px;color:var(--muted);font-size:11px}
+  @media(max-width:650px){.layout{grid-template-columns:1fr}aside{order:2}.tools{grid-template-columns:repeat(4,1fr)}.tools button{font-size:11px;padding:8px 3px}.actions{grid-template-columns:repeat(3,1fr)}header{align-items:start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>SPARSH OS / MATERIAL PLAYGROUND</h1><div class="sub">A tiny falling-material sandbox. Draw, mix, burn, experiment.</div></div><div class="status" id="status">Ready · 0 particles</div></header>
+<div class="layout">
+<aside>
+  <div class="label">Materials</div>
+  <div class="tools" id="tools">
+    <button data-m="sand" class="active"><i class="swatch" style="background:#d9b45b"></i>Sand</button>
+    <button data-m="water"><i class="swatch" style="background:#398ee8"></i>Water</button>
+    <button data-m="stone"><i class="swatch" style="background:#858d98"></i>Stone</button>
+    <button data-m="wood"><i class="swatch" style="background:#98633e"></i>Wood</button>
+    <button data-m="fire"><i class="swatch" style="background:#ff7438"></i>Fire</button>
+    <button data-m="oil"><i class="swatch" style="background:#b7a33d"></i>Oil</button>
+    <button data-m="plant"><i class="swatch" style="background:#55ae62"></i>Plant</button>
+    <button data-m="eraser"><i class="swatch" style="background:#d9e0e8"></i>Eraser</button>
+  </div>
+  <div class="controls">
+    <div><div class="control"><label for="brush">Brush size</label><strong id="brushVal">5</strong></div><input id="brush" type="range" min="1" max="18" value="5"></div>
+    <div><div class="control"><label for="speed">Simulation speed</label><strong id="speedVal">2×</strong></div><input id="speed" type="range" min="1" max="4" value="2"></div>
+  </div>
+  <div class="actions">
+    <button id="pause">Pause</button><button id="step">Step</button><button id="clear">Clear</button>
+    <button id="demo">Demo scene</button><button id="rain">Rain</button><button id="save">Save PNG</button>
+  </div>
+  <div class="legend">Tip: draw with mouse or touch. Water flows; sand falls; fire spreads to wood and oil. This is a lightweight toy simulation, not a chemistry model.</div>
+</aside>
+<section class="stage">
+  <div class="canvas-wrap"><canvas id="world" width="660" height="400" aria-label="Material simulation canvas"></canvas></div>
+  <div class="hint"><span>Click / drag to place material</span><span id="mode">RUNNING</span></div>
+</section>
+</div>
+</div>
+<script>
+(() => {
+ const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false});
+ const W=165,H=100,S=4; // simulation grid; each cell is rendered as a 4px block
+ const EMPTY=0,SAND=1,WATER=2,STONE=3,WOOD=4,FIRE=5,OIL=6,PLANT=7,SMOKE=8;
+ const colors={0:'#0b0e13',1:'#d9b45b',2:'#398ee8',3:'#858d98',4:'#98633e',5:'#ff7438',6:'#b7a33d',7:'#55ae62',8:'#737d89'};
+ let grid=new Uint8Array(W*H),life=new Uint8Array(W*H),nextTick=0,paused=false,selected=SAND,brush=5,speed=2,painting=false,last=-1;
+ const idx=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
+ function swap(a,b){let t=grid[a];grid[a]=grid[b];grid[b]=t;t=life[a];life[a]=life[b];life[b]=t}
+ function put(x,y,m){if(!inside(x,y))return;const r=Math.max(1,brush);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let i=idx(xx,yy);if(m===0){grid[i]=0;life[i]=0}else if(grid[i]===0||m===FIRE){grid[i]=m;life[i]=m===FIRE?18+Math.random()*24:0}}}
+ function empty(x,y){return inside(x,y)&&grid[idx(x,y)]===0}
+ function moveDown(x,y,i,diags=true){if(y+1<H&&grid[i+W]===0){swap(i,i+W);return true}if(diags){let dir=Math.random()<.5?-1:1;for(let k=0;k<2;k++){let xx=x+(k===0?dir:-dir);if(inside(xx,y+1)&&grid[idx(xx,y+1)]===0){swap(i,idx(xx,y+1));return true}}}return false}
+ function update(){
+   // Bottom-up traversal keeps falling materials stable and inexpensive.
+   for(let y=H-2;y>=0;y--)for(let x=0;x<W;x++){
+     let i=idx(x,y),m=grid[i];if(!m)continue;
+     if(m===SAND){if(grid[i+W]===WATER||grid[i+W]===OIL){swap(i,i+W);continue}moveDown(x,y,i)}
+     else if(m===WATER||m===OIL){
+       if(grid[i+W]===0){swap(i,i+W);continue}
+       let dir=Math.random()<.5?-1:1,done=false;
+       for(let k=0;k<2;k++){let xx=x+(k===0?dir:-dir);if(inside(xx,y+1)&&grid[idx(xx,y+1)]===0){swap(i,idx(xx,y+1));done=true;break}}
+       if(!done&&Math.random()<.65){let xx=x+dir;if(empty(xx,y)){swap(i,idx(xx,y));}}
+     } else if(m===FIRE){
+       if(--life[i]<=0){grid[i]=SMOKE;life[i]=30;continue}
+       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy);if((grid[j]===WOOD||grid[j]===OIL||grid[j]===PLANT)&&Math.random()<.045){grid[j]=FIRE;life[j]=20+Math.random()*25}}
+       if(Math.random()<.18&&y>0&&grid[i-W]===0){grid[i-W]=SMOKE;life[i-W]=24}
+     } else if(m===SMOKE){
+       if(--life[i]<=0){grid[i]=0;continue}
+       if(y>0&&grid[i-W]===0&&Math.random()<.7)swap(i,i-W);
+       else {let d=Math.random()<.5?-1:1;if(empty(x+d,y))swap(i,idx(x+d,y))}
+     } else if(m===PLANT){
+       if(Math.random()<.0015){let xx=x+(Math.random()<.5?-1:1),yy=y-1;if(empty(xx,yy))grid[idx(xx,yy)]=PLANT}
+     }
+   }
+ }
+ function render(){
+   const im=ctx.createImageData(W,H),d=im.data;
+   for(let i=0;i<grid.length;i++){let c=colors[grid[i]],n=parseInt(c.slice(1),16),p=i*4;d[p]=(n>>16)&255;d[p+1]=(n>>8)&255;d[p+2]=n&255;d[p+3]=255}
+   ctx.putImageData(im,0,0);
+   document.getElementById('status').textContent=`${paused?'Paused':'Running'} · ${grid.reduce((a,v)=>a+(v!==0),0).toLocaleString()} particles`;
+ }
+ function frame(){if(!paused){for(let n=0;n<speed;n++)update()}render();requestAnimationFrame(frame)}
+ function point(e){const r=canvas.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*W),y:Math.floor((e.clientY-r.top)/r.height*H)}}
+ function paint(e){let p=point(e),key=idx(p.x,p.y);if(key!==last){put(p.x,p.y,selected);last=key}}
+ canvas.addEventListener('pointerdown',e=>{painting=true;canvas.setPointerCapture(e.pointerId);last=-1;paint(e)});
+ canvas.addEventListener('pointermove',e=>{if(painting)paint(e)});
+ canvas.addEventListener('pointerup',()=>{painting=false;last=-1});canvas.addEventListener('pointercancel',()=>painting=false);
+ document.querySelectorAll('#tools button').forEach(b=>b.addEventListener('click',()=>{document.querySelector('#tools .active')?.classList.remove('active');b.classList.add('active');selected=({sand:SAND,water:WATER,stone:STONE,wood:WOOD,fire:FIRE,oil:OIL,plant:PLANT,eraser:0})[b.dataset.m]}));
+ document.getElementById('brush').addEventListener('input',e=>{brush=+e.target.value;document.getElementById('brushVal').textContent=brush});
+ document.getElementById('speed').addEventListener('input',e=>{speed=+e.target.value;document.getElementById('speedVal').textContent=speed+'×'});
+ document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'Resume':'Pause';document.getElementById('mode').textContent=paused?'PAUSED':'RUNNING'};
+ document.getElementById('step').onclick=()=>{if(paused){update();render()}};
+ document.getElementById('clear').onclick=()=>{grid.fill(0);life.fill(0)};
+ document.getElementById('rain').onclick=()=>{for(let x=0;x<W;x+=2)for(let y=0;y<8;y++)if(Math.random()<.8)grid[idx(x+Math.floor(Math.random()*2),y)]=WATER};
+ document.getElementById('demo').onclick=()=>{
+   grid.fill(0);life.fill(0);
+   for(let x=0;x<W;x++){grid[idx(x,H-2)]=STONE;grid[idx(x,H-1)]=STONE}
+   for(let x=15;x<55;x++)for(let y=65;y<95;y++)if(Math.random()<.72)grid[idx(x,y)]=SAND;
+   for(let x=75;x<125;x++)for(let y=82;y<98;y++)if(Math.random()<.75)grid[idx(x,y)]=WATER;
+   for(let x=90;x<108;x++)grid[idx(x,81)]=WOOD;
+   for(let x=30;x<45;x++)grid[idx(x,62)]=PLANT;
+   for(let x=92;x<106;x++)grid[idx(x,80)]=FIRE,life[idx(x,80)]=30;
+ };
+ document.getElementById('save').onclick=()=>{const a=document.createElement('a');a.download='sparsh-sandbox.png';a.href=canvas.toDataURL('image/png');a.click()};
+ render();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

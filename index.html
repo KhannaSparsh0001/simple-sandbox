@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SPARSH OS — Material Playground</title>
+  <link rel="stylesheet" href="./styles/playground.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>SPARSH OS / MATERIAL PLAYGROUND</h1>
+        <div class="sub">A tiny world of matter. Draw, mix, burn, freeze and experiment.</div>
+      </div>
+      <div class="status" id="status">Ready · 0 particles</div>
+    </header>
+    <div class="layout">
+      <aside>
+        <div class="label">Select a material or tool</div>
+        <section class="category"><h2>Solids &amp; terrain</h2><div class="tools" id="solids"></div></section>
+        <section class="category"><h2>Liquids</h2><div class="tools" id="liquids"></div></section>
+        <section class="category"><h2>Gases</h2><div class="tools" id="gases"></div></section>
+        <section class="category"><h2>Organic</h2><div class="tools" id="organic"></div></section>
+        <section class="category"><h2>Reactive &amp; energy</h2><div class="tools" id="reactive"></div></section>
+        <section class="category"><h2>Special tools</h2><div class="tools" id="special"></div></section>
+        <div class="controls">
+          <div>
+            <div class="control"><label for="brush">Brush size</label><strong id="brushVal">5</strong></div>
+            <input id="brush" type="range" min="1" max="18" value="5">
+          </div>
+          <div>
+            <div class="control"><label for="speed">Simulation speed</label><strong id="speedVal">2×</strong></div>
+            <input id="speed" type="range" min="1" max="5" value="2">
+          </div>
+        </div>
+        <div class="actions">
+          <button id="pause">Pause</button><button id="step">Step</button>
+          <button id="clear">Clear</button><button id="demo">Demo scene</button>
+          <button id="rain">Rain</button><button id="save">Save PNG</button>
+          <button id="fullscreen">Fullscreen</button><button id="reset">Reset world</button>
+          <button id="undo">Undo</button><button id="redo">Redo</button>
+          <button id="saveWorld">Save world</button><button id="loadWorld">Load world</button>
+          <button id="overlay">Temperature view</button><button id="inspect">Inspect: off</button>
+          <button id="shape">Brush: circle</button><button id="custom">Custom material</button>
+          <input id="worldFile" type="file" accept="application/json" hidden>
+        </div>
+        <div class="legend">Prototype physics: simplified game rules, not scientific chemistry. Some special tools are experimental. Use the eraser to clear cells.</div>
+      </aside>
+      <section class="stage">
+        <div class="canvas-wrap"><canvas id="world" width="330" height="200" aria-label="Material simulation canvas"></canvas></div>
+        <div class="hint"><span id="selectedLabel">Selected: Sand · click or drag to place</span><span id="mode">RUNNING</span></div>
+        <div class="hint" id="inspectInfo">Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo.</div>
+      </section>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

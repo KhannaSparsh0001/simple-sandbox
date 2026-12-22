@@ -1,0 +1,173 @@
+import { EMPTY_ID } from '../materials/registry.js';
+import { igniteCell } from './reactions.js';
+
+export function updateToolCell(world, x, y, tick, rng = Math.random) {
+  const i = world.idx(x, y);
+  const m = world.grid[i];
+  const reg = world.registry;
+
+  const heaterId = reg.idOf('heater');
+  const coolerId = reg.idOf('cooler');
+  const fanId = reg.idOf('fan');
+  const generatorId = reg.idOf('generator');
+  const batteryId = reg.idOf('battery');
+  const laserId = reg.idOf('laser');
+  const magnetId = reg.idOf('magnet');
+  const pumpId = reg.idOf('pump');
+  const blackholeId = reg.idOf('blackhole');
+  const voidId = reg.idOf('void');
+  const portalId = reg.idOf('portal');
+
+  if (m === heaterId || m === coolerId) {
+    const delta = m === heaterId ? 1.2 : -1.2;
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (world.inside(xx, yy)) {
+          world.heat[world.idx(xx, yy)] += delta;
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === fanId) {
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const targetDef = reg.get(world.grid[j]);
+        if (targetDef?.class === 'gas' && xx + 2 < world.width && world.grid[j + 2] === EMPTY_ID) {
+          world.swap(j, world.idx(xx + 2, yy));
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === generatorId || m === batteryId) {
+    if (tick % 30 !== 0) return;
+    const elecId = reg.idOf('electricity');
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const targetDef = reg.get(world.grid[j]);
+        if (targetDef && targetDef.conductivity > 0 && rng() < 0.4) {
+          world.grid[j] = elecId;
+          world.life[j] = 3;
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === laserId) {
+    if (tick % 4 !== 0) return;
+    const stoneId = reg.idOf('stone');
+    const metalId = reg.idOf('metal');
+    for (let xx = x + 1; xx < Math.min(world.width, x + 35); xx++) {
+      const j = world.idx(xx, y);
+      world.heat[j] += 40;
+      igniteCell(world, j, rng);
+      if (world.grid[j] === stoneId || world.grid[j] === metalId) break;
+    }
+    return;
+  }
+
+  if (m === magnetId) {
+    const ironId = reg.idOf('iron');
+    const steelId = reg.idOf('steel');
+    for (let dy = -5; dy <= 5; dy++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if ((v === ironId || v === steelId) && rng() < 0.12) {
+          const tx = x + Math.sign(-dx);
+          const ty = y + Math.sign(-dy);
+          if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
+            world.swap(j, world.idx(tx, ty));
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === pumpId) {
+    const waterId = reg.idOf('water');
+    if (y > 0 && y + 1 < world.height) {
+      const above = world.idx(x, y - 1);
+      const below = world.idx(x, y + 1);
+      if (world.grid[above] === EMPTY_ID && world.grid[below] === waterId) {
+        world.grid[above] = waterId;
+        world.grid[below] = EMPTY_ID;
+      }
+    }
+    return;
+  }
+
+  if (m === blackholeId) {
+    const wallId = reg.idOf('wall');
+    for (let dy = -8; dy <= 8; dy++) {
+      for (let dx = -8; dx <= 8; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy) || (!dx && !dy)) continue;
+        const j = world.idx(xx, yy);
+        if (world.grid[j] !== EMPTY_ID && world.grid[j] !== wallId && rng() < 0.025) {
+          const tx = xx - Math.sign(dx);
+          const ty = yy - Math.sign(dy);
+          if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
+            world.swap(j, world.idx(tx, ty));
+          } else if (Math.abs(dx) + Math.abs(dy) < 2) {
+            world.grid[j] = EMPTY_ID;
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === voidId) {
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (world.inside(xx, yy) && !(dx === 0 && dy === 0)) {
+          const j = world.idx(xx, yy);
+          world.grid[j] = EMPTY_ID;
+          world.life[j] = 0;
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === portalId && tick % 5 === 0) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const targetDef = reg.get(world.grid[j]);
+        if (targetDef && targetDef.class !== 'tool') {
+          const tx = (x + Math.floor(world.width / 2)) % world.width;
+          const dest = world.idx(tx, yy);
+          if (world.grid[dest] === EMPTY_ID) {
+            world.swap(j, dest);
+          }
+        }
+      }
+    }
+  }
+}

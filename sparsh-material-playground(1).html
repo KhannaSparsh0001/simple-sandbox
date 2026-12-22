@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPARSH OS — Material Playground</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1218;--panel:#171e27;--panel2:#202a36;--line:#303d4c;--muted:#9aa9b8;--accent:#8fc8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e8edf3;font:14px/1.4 system-ui,Segoe UI,sans-serif}
+.app{max-width:1500px;margin:auto;padding:18px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}
+h1{font-size:20px;margin:0;letter-spacing:.075em}.sub{color:var(--muted);font-size:12px;margin-top:4px}.status{color:#b8c7d6;font-size:12px;text-align:right}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:12px;flex:1;min-height:0}
+aside,.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+aside{padding:12px;max-height:calc(100vh - 105px);overflow:auto}
+.label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;margin:5px 0 9px}
+.category{border-top:1px solid #2a3440;padding-top:9px;margin-top:10px}
+.category h2{font-size:10px;color:#a9b8c8;text-transform:uppercase;letter-spacing:.13em;margin:0 0 8px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{border:1px solid var(--line);background:#222d39;color:#e8edf3;border-radius:7px;padding:8px 7px;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
+button:hover{background:#2b3948}button.active{border-color:var(--accent);background:#263e53;box-shadow:inset 0 0 0 1px var(--accent)}
+.swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.controls{display:grid;gap:10px;margin-top:14px}.control{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.stage{padding:10px;display:flex;flex-direction:column;min-width:0;min-height:500px}
+.canvas-wrap{width:100%;flex:1;min-height:400px;background:#090d12;border-radius:8px;overflow:hidden;touch-action:none}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;cursor:crosshair}
+.hint{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11px;margin-top:9px}
+.legend{margin-top:12px;color:var(--muted);font-size:10px;line-height:1.5}
+.stage:fullscreen{padding:16px;background:var(--panel)}.stage:fullscreen .canvas-wrap{min-height:0}
+@media(max-width:760px){.app{padding:10px}.layout{grid-template-columns:1fr}.stage{min-height:55vh;order:1}.canvas-wrap{min-height:45vh}aside{order:2;max-height:none}.tools{grid-template-columns:repeat(3,1fr)}header{align-items:start;flex-direction:column}.status{text-align:left}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div><h1>SPARSH OS / MATERIAL PLAYGROUND</h1><div class="sub">A tiny world of matter. Draw, mix, burn, freeze and experiment.</div></div>
+ <div class="status" id="status">Ready · 0 particles</div>
+</header>
+<div class="layout">
+<aside>
+ <div class="label">Select a material or tool</div>
+ <section class="category"><h2>Solids & terrain</h2><div class="tools" id="solids"></div></section>
+ <section class="category"><h2>Liquids</h2><div class="tools" id="liquids"></div></section>
+ <section class="category"><h2>Gases</h2><div class="tools" id="gases"></div></section>
+ <section class="category"><h2>Organic</h2><div class="tools" id="organic"></div></section>
+ <section class="category"><h2>Reactive & energy</h2><div class="tools" id="reactive"></div></section>
+ <section class="category"><h2>Special tools</h2><div class="tools" id="special"></div></section>
+ <div class="controls">
+  <div><div class="control"><label for="brush">Brush size</label><strong id="brushVal">5</strong></div><input id="brush" type="range" min="1" max="18" value="5"></div>
+  <div><div class="control"><label for="speed">Simulation speed</label><strong id="speedVal">2×</strong></div><input id="speed" type="range" min="1" max="5" value="2"></div>
+ </div>
+ <div class="actions">
+  <button id="pause">Pause</button><button id="step">Step</button>
+  <button id="clear">Clear</button><button id="demo">Demo scene</button>
+  <button id="rain">Rain</button><button id="save">Save PNG</button>
+  <button id="fullscreen">Fullscreen</button><button id="reset">Reset world</button>
+ </div>
+ <div class="legend">Prototype physics: simplified game rules, not scientific chemistry. Some special tools are experimental. Use the eraser to clear cells.</div>
+</aside>
+<section class="stage">
+ <div class="canvas-wrap"><canvas id="world" width="330" height="200" aria-label="Material simulation canvas"></canvas></div>
+ <div class="hint"><span id="selectedLabel">Selected: Sand · click or drag to place</span><span id="mode">RUNNING</span></div>
+</section>
+</div>
+</div>
+<script>
+(()=> {
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false});
+const W=330,H=200,N=W*H;
+const defs=[
+ ['sand','Sand','#d9b45b','solids','powder'],['dirt','Dirt','#795438','solids','powder'],['gravel','Gravel','#96918a','solids','powder'],['stone','Stone','#858d98','solids','solid'],['clay','Clay','#b96e53','solids','powder'],['brick','Brick','#a94f42','solids','solid'],['concrete','Concrete','#a0a2a5','solids','solid'],['glass','Glass','#8bd8df','solids','solid'],['wood','Wood','#98633e','solids','solid'],['metal','Metal','#9aa9b8','solids','solid'],['copper','Copper','#bd744c','solids','solid'],['iron','Iron','#788795','solids','solid'],['steel','Steel','#c0cbd5','solids','solid'],['rubber','Rubber','#353d49','solids','solid'],['plastic','Plastic','#c46bc2','solids','solid'],['snow','Snow','#e3f2ff','solids','powder'],['ash','Ash','#77777d','solids','powder'],['salt','Salt','#eee9d8','solids','powder'],
+ ['water','Water','#398ee8','liquids','liquid'],['oil','Oil','#b7a33d','liquids','liquid'],['lava','Lava','#f05b25','liquids','liquid'],['acid','Acid','#9bd34b','liquids','liquid'],['mercury','Mercury','#b7c4cc','liquids','liquid'],['alcohol','Alcohol','#a9d9ed','liquids','liquid'],
+ ['smoke','Smoke','#737d89','gases','gas'],['steam','Steam','#c5d0d8','gases','gas'],['oxygen','Oxygen','#8ec5ff','gases','gas'],['hydrogen','Hydrogen','#e8b4e8','gases','gas'],['co2','CO₂','#858b92','gases','gas'],['toxic','Toxic gas','#a1c84c','gases','gas'],['fog','Fog','#9ba8b8','gases','gas'],
+ ['plant','Plant','#55ae62','organic','plant'],['seed','Seed','#a6a94b','organic','powder'],['leaf','Leaf','#64b85c','organic','powder'],['mushroom','Mushroom','#d78bba','organic','plant'],['algae','Algae','#368b67','organic','plant'],
+ ['fire','Fire','#ff7438','reactive','energy'],['electricity','Electricity','#f4e76b','reactive','energy'],['plasma','Plasma','#bb7bff','reactive','energy'],['gunpowder','Gunpowder','#665d58','reactive','powder'],['explosive','Explosive','#d94b42','reactive','solid'],['radioactive','Radioactive','#9ad64b','reactive','solid'],
+ ['wall','Wall','#566171','special','tool'],['heater','Heater','#ef7545','special','tool'],['cooler','Cooler','#62b9ed','special','tool'],['fan','Fan','#8ab7c9','special','tool'],['generator','Generator','#e9c65d','special','tool'],['battery','Battery','#8dcf78','special','tool'],['laser','Laser','#e86a8b','special','tool'],['magnet','Magnet','#d56c86','special','tool'],['sponge','Sponge','#e2c76d','special','solid'],['pump','Pump','#6ea6d8','special','tool'],['blackhole','Black hole','#5d4a88','special','tool'],['void','Void','#17131f','special','tool'],['portal','Portal','#9c79e8','special','tool']
+];
+const ID={},name={},color={},kind={},category={};
+defs.forEach((d,i)=>{ID[d[0]]=i+1;name[i+1]=d[1];color[i+1]=d[2];category[i+1]=d[3];kind[i+1]=d[4]});
+const EMPTY=0,ERASER=-1;
+let grid=new Uint8Array(N),life=new Uint8Array(N),heat=new Float32Array(N),tick=0,paused=false,selected=ID.sand,brush=5,speed=2,painting=false,last=-1;
+const idx=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&x<W&&y>=0&&y<H,mat=(x,y)=>inside(x,y)?grid[idx(x,y)]:ID.wall;
+const rand=(a,b)=>a+Math.random()*(b-a),isConductive=m=>[ID.metal,ID.copper,ID.iron,ID.steel,ID.mercury].includes(m);
+const flammable=m=>[ID.wood,ID.plant,ID.leaf,ID.seed,ID.oil,ID.alcohol,ID.gunpowder,ID.mushroom,ID.plastic].includes(m);
+function swap(a,b){let t=grid[a];grid[a]=grid[b];grid[b]=t;t=life[a];life[a]=life[b];life[b]=t;t=heat[a];heat[a]=heat[b];heat[b]=t}
+function set(x,y,m,l=0){if(inside(x,y)){let i=idx(x,y);grid[i]=m;life[i]=l}}
+function put(x,y,m){if(!inside(x,y))return;let r=Math.max(1,brush);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let i=idx(xx,yy);if(m===ERASER){grid[i]=0;life[i]=0;heat[i]=0}else if(grid[i]===0||kind[m]==='energy'||kind[m]==='tool'){grid[i]=m;life[i]=m===ID.fire?rand(18,35):m===ID.electricity?3:0}}}
+function swapIf(a,b){if(grid[b]===0){swap(a,b);return true}return false}
+function movePowder(x,y,i){if(swapIf(i,i+W))return true;let d=Math.random()<.5?-1:1;for(let k=0;k<2;k++){let xx=x+(k? -d:d),j=idx(xx,y+1);if(inside(xx,y+1)&&grid[j]===0){swap(i,j);return true}}return false}
+function moveLiquid(x,y,i){if(swapIf(i,i+W))return true;let d=Math.random()<.5?-1:1;for(let k=0;k<2;k++){let xx=x+(k?-d:d);if(inside(xx,y+1)&&swapIf(i,idx(xx,y+1)))return true}for(let k=1;k<=4;k++){let xx=x+d*k;if(!inside(xx,y)||grid[idx(xx,y)]!==0)break;if(k===4||Math.random()<.25){swap(i,idx(xx,y));return true}}return false}
+function moveGas(x,y,i){if(y>0&&swapIf(i,i-W))return true;let d=Math.random()<.5?-1:1;if(inside(x+d,y)&&swapIf(i,idx(x+d,y)))return true;return false}
+function ignite(x,y,j){if(flammable(grid[j])&&Math.random()<.09){grid[j]=ID.fire;life[j]=rand(24,48);heat[j]=180}}
+function updateCell(x,y){
+ let i=idx(x,y),m=grid[i];if(!m)return;
+ // Local temperature gradually returns to ambient.
+ heat[i]+=(20-heat[i])*.002;
+ if(m===ID.snow&&heat[i]>2){grid[i]=ID.water;return}
+ if(kind[m]==='powder'&&m!==ID.seed&&m!==ID.gunpowder&&m!==ID.snow){movePowder(x,y,i);return}
+ if(kind[m]==='liquid'){
+   if(m===ID.lava){heat[i]=Math.max(heat[i],450);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy);ignite(xx,yy,j);heat[j]=Math.max(heat[j],180);if(grid[j]===ID.water){grid[j]=ID.stone;grid[i]=ID.stone}}}
+   if(m===ID.acid){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy),v=grid[j];if([ID.metal,ID.copper,ID.iron,ID.steel,ID.wood,ID.stone,ID.brick].includes(v)&&Math.random()<.018){grid[j]=ID.smoke;life[j]=20}}}
+   if(m===ID.water){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy);if(grid[j]===ID.fire){grid[j]=ID.steam;life[j]=35}}}
+   if(m===ID.mercury||m===ID.water||m===ID.oil||m===ID.acid||m===ID.alcohol||m===ID.lava)moveLiquid(x,y,i);
+   if(m===ID.water&&heat[i]<-5){grid[i]=ID.snow;return}
+   if(m===ID.water&&heat[i]>100){grid[i]=ID.steam;life[i]=35;return}
+   return;
+ }
+ if(kind[m]==='gas'){if(m===ID.smoke||m===ID.steam||m===ID.fog||m===ID.toxic){if(life[i]>0&&--life[i]===0){grid[i]=0;return}}moveGas(x,y,i);return}
+ if(m===ID.fire||m===ID.plasma){
+   if(--life[i]<=0){grid[i]=m===ID.fire?ID.smoke:0;life[i]=m===ID.fire?30:0;return}
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy);if(flammable(grid[j]))ignite(xx,yy,j);heat[j]=Math.max(heat[j],m===ID.plasma?350:130);if(grid[j]===ID.water&&Math.random()<.12){grid[i]=ID.steam;life[i]=25}}
+   if(y>0&&grid[i-W]===0&&Math.random()<.25){grid[i-W]=ID.smoke;life[i-W]=30}return;
+ }
+ if(m===ID.electricity){if(--life[i]<=0){grid[i]=0;return}for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy);if(isConductive(grid[j])&&Math.random()<.12){heat[j]=Math.max(heat[j],100);if(Math.random()<.08){grid[j]=ID.electricity;life[j]=2}}}return}
+ if(m===ID.gunpowder){
+   let triggered=false;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&grid[idx(xx,yy)]===ID.fire)triggered=true}
+   if(triggered){for(let oy=-3;oy<=3;oy++)for(let ox=-3;ox<=3;ox++){let tx=x+ox,ty=y+oy;if(inside(tx,ty)&&Math.random()<.6){let j=idx(tx,ty);grid[j]=ID.fire;life[j]=rand(8,20)}}return}
+   movePowder(x,y,i);return;
+ }
+ if(m===ID.explosive){
+   let triggered=false;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&grid[idx(xx,yy)]===ID.fire)triggered=true}
+   if(triggered){for(let oy=-8;oy<=8;oy++)for(let ox=-8;ox<=8;ox++){let tx=x+ox,ty=y+oy;if(inside(tx,ty)&&ox*ox+oy*oy<65&&Math.random()<.8){let j=idx(tx,ty);grid[j]=ID.fire;life[j]=rand(12,28)}}}
+   return;
+ }
+ if(m===ID.radioactive){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&flammable(grid[idx(xx,yy)])&&Math.random()<.001)grid[idx(xx,yy)]=ID.fire}return}
+ if(m===ID.plant||m===ID.mushroom||m===ID.algae){if(Math.random()<.001){let xx=x+(Math.random()<.5?-1:1),yy=y-1;if(inside(xx,yy)&&grid[idx(xx,yy)]===0&&Math.random()<.5)grid[idx(xx,yy)]=m}return}
+ if(m===ID.seed){if(y+1<H&&[ID.dirt,ID.clay].includes(grid[i+W])&&Math.random()<.03){grid[i]=ID.plant;return}movePowder(x,y,i);return}
+ if(m===ID.sponge){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&grid[idx(xx,yy)]===ID.water&&Math.random()<.1)grid[idx(xx,yy)]=0}return}
+ if(m===ID.heater||m===ID.cooler){for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy))heat[idx(xx,yy)]+=m===ID.heater?1.2:-1.2}return}
+ if(m===ID.fan){for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)){let j=idx(xx,yy);if(kind[grid[j]]==='gas'&&xx+2<W&&grid[j+2]===0)swap(j,idx(xx+2,yy))}}return}
+ if(m===ID.generator||m===ID.battery){if(tick%30===0){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&isConductive(grid[idx(xx,yy)])&&Math.random()<.4){grid[idx(xx,yy)]=ID.electricity;life[idx(xx,yy)]=3}}}return}
+ if(m===ID.laser){if(tick%4===0){for(let xx=x+1;xx<Math.min(W,x+35);xx++){let j=idx(xx,y);heat[j]+=40;if(flammable(grid[j]))ignite(xx,y,j);if(grid[j]===ID.stone||grid[j]===ID.metal)break}}return}
+ if(m===ID.magnet){for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy))continue;let j=idx(xx,yy),v=grid[j];if([ID.iron,ID.steel].includes(v)&&Math.random()<.12){let tx=x+Math.sign(-dx),ty=y+Math.sign(-dy);if(inside(tx,ty)&&grid[idx(tx,ty)]===0)swap(j,idx(tx,ty))}}return}
+ if(m===ID.pump){let j=idx(x,y-1);if(y>0&&grid[j]===0&&grid[idx(x,y+1)]===ID.water){grid[j]=ID.water;grid[idx(x,y+1)]=0}return}
+ if(m===ID.blackhole){for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){let xx=x+dx,yy=y+dy;if(!inside(xx,yy)||(!dx&&!dy))continue;let j=idx(xx,yy);if(grid[j]&&grid[j]!==ID.wall&&Math.random()<.025){let tx=xx-Math.sign(dx),ty=yy-Math.sign(dy);if(inside(tx,ty)&&grid[idx(tx,ty)]===0)swap(j,idx(tx,ty));else if(Math.abs(dx)+Math.abs(dy)<2)grid[j]=0}}return}
+ if(m===ID.void){for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&!(dx===0&&dy===0)){let j=idx(xx,yy);grid[j]=0;life[j]=0}}return}
+ if(m===ID.portal){if(tick%5===0){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&grid[idx(xx,yy)]&&kind[grid[idx(xx,yy)]]!=='tool'){let tx=(x+Math.floor(W/2))%W,ty=yy;if(grid[idx(tx,ty)]===0)swap(idx(xx,yy),idx(tx,ty))}}}return}
+ // Temperature transitions and generic solid behaviour.
+ if(m===ID.wood&&heat[i]>100){grid[i]=ID.fire;life[i]=rand(20,40);return}
+}
+function update(){
+ tick++;
+ // Process gases top-down, powders/liquids bottom-up; alternate scan direction to reduce bias.
+ let leftToRight=(tick%2)===0;
+ for(let y=H-1;y>=0;y--){let yy=y;for(let k=0;k<W;k++){let x=leftToRight?k:W-1-k;updateCell(x,yy)}}
+ // Simple ambient diffusion keeps temperature fields from accumulating indefinitely.
+ if(tick%3===0)for(let i=0;i<N;i++)heat[i]+=(20-heat[i])*.01;
+}
+function render(){
+ const im=ctx.createImageData(W,H),d=im.data;
+ for(let i=0;i<N;i++){let c=color[grid[i]]||'#0b0e12',v=parseInt(c.slice(1),16),p=i*4;d[p]=v>>16&255;d[p+1]=v>>8&255;d[p+2]=v&255;d[p+3]=255}
+ ctx.putImageData(im,0,0);
+ let count=0;for(let i=0;i<N;i++)if(grid[i])count++;
+ document.getElementById('status').textContent=`${paused?'Paused':'Running'} · ${count.toLocaleString()} cells · ${W}×${H}`;
+}
+function frame(){if(!paused)for(let n=0;n<speed;n++)update();render();requestAnimationFrame(frame)}
+function point(e){let r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(W-1,Math.floor((e.clientX-r.left)/r.width*W))),y:Math.max(0,Math.min(H-1,Math.floor((e.clientY-r.top)/r.height*H)))}}
+function paint(e){let p=point(e),key=idx(p.x,p.y);if(key!==last){put(p.x,p.y,selected);last=key}}
+canvas.addEventListener('pointerdown',e=>{painting=true;canvas.setPointerCapture(e.pointerId);last=-1;paint(e)});
+canvas.addEventListener('pointermove',e=>{if(painting)paint(e)});
+canvas.addEventListener('pointerup',()=>{painting=false;last=-1});canvas.addEventListener('pointercancel',()=>painting=false);
+const groups={solids:[],liquids:[],gases:[],organic:[],reactive:[],special:[]};
+defs.forEach(d=>groups[d[3]].push(d));
+for(const [group,items] of Object.entries(groups)){let host=document.getElementById(group);items.forEach(d=>{let b=document.createElement('button');b.dataset.m=d[0];b.innerHTML=`<i class="swatch" style="background:${d[2]}"></i>${d[1]}`;if(d[0]==='sand')b.classList.add('active');b.addEventListener('click',()=>{document.querySelectorAll('.tools button').forEach(x=>x.classList.remove('active'));b.classList.add('active');selected=ID[d[0]];document.getElementById('selectedLabel').textContent=`Selected: ${d[1]} · click or drag to place`});host.appendChild(b)})}
+let eraser=document.createElement('button');eraser.innerHTML='<i class="swatch" style="background:#e1e7ee"></i>Eraser';eraser.addEventListener('click',()=>{document.querySelectorAll('.tools button').forEach(x=>x.classList.remove('active'));eraser.classList.add('active');selected=ERASER;document.getElementById('selectedLabel').textContent='Selected: Eraser · click or drag to clear'});document.getElementById('special').appendChild(eraser);
+document.getElementById('brush').addEventListener('input',e=>{brush=+e.target.value;document.getElementById('brushVal').textContent=brush});
+document.getElementById('speed').addEventListener('input',e=>{speed=+e.target.value;document.getElementById('speedVal').textContent=speed+'×'});
+document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'Resume':'Pause';document.getElementById('mode').textContent=paused?'PAUSED':'RUNNING'};
+document.getElementById('step').onclick=()=>{if(paused){update();render()}};
+document.getElementById('clear').onclick=()=>{grid.fill(0);life.fill(0);heat.fill(0);render()};
+document.getElementById('reset').onclick=()=>{grid.fill(0);life.fill(0);heat.fill(0);paused=false;document.getElementById('pause').textContent='Pause';document.getElementById('mode').textContent='RUNNING';render()};
+document.getElementById('rain').onclick=()=>{for(let x=0;x<W;x+=2)for(let y=0;y<12;y++)if(Math.random()<.8)set(x+Math.floor(Math.random()*2),y,ID.water)};
+document.getElementById('demo').onclick=()=>{
+ grid.fill(0);life.fill(0);heat.fill(0);
+ for(let x=0;x<W;x++){set(x,H-2,ID.stone);set(x,H-1,ID.stone)}
+ for(let x=18;x<100;x++)for(let y=145;y<190;y++)if(Math.random()<.7)set(x,y,ID.sand);
+ for(let x=145;x<260;x++)for(let y=165;y<195;y++)if(Math.random()<.7)set(x,y,ID.water);
+ for(let x=200;x<230;x++)set(x,164,ID.wood);
+ for(let x=40;x<60;x++)set(x,140,ID.plant);
+ for(let x=205;x<225;x++)set(x,163,ID.fire,30);
+ for(let x=115;x<145;x++)set(x,190,ID.lava);
+};
+document.getElementById('save').onclick=()=>{let a=document.createElement('a');a.download='sparsh-material-playground.png';a.href=canvas.toDataURL('image/png');a.click()};
+document.getElementById('fullscreen').onclick=async()=>{let target=document.querySelector('.stage');if(!document.fullscreenElement)await target.requestFullscreen?.();else await document.exitFullscreen?.()};
+render();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
