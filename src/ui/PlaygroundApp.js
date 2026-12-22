@@ -479,8 +479,10 @@ export function mountPlayground(root = document) {
   const customModal = root.getElementById('customModal');
   const customForm = root.getElementById('customForm');
   const cmName = root.getElementById('cmName');
-  const cmColor = root.getElementById('cmColor');
-  const cmHex = root.getElementById('cmHex');
+  const cmSwatch = root.getElementById('cmSwatch');
+  const cmHexInput = root.getElementById('cmHexInput');
+  const cmSwatches = root.getElementById('cmSwatches');
+  const cmHue = root.getElementById('cmHue');
   const cmClass = root.getElementById('cmClass');
   const cmThermal = root.getElementById('cmThermal');
   const cmDensity = root.getElementById('cmDensity');
@@ -497,6 +499,59 @@ export function mountPlayground(root = document) {
   const cmPhaseInto = root.getElementById('cmPhaseInto');
   const cmError = root.getElementById('cmError');
 
+  const presetColors = [
+    '#ff6b6b', '#ff9f43', '#feca57', '#7bed9f', '#2ed573',
+    '#1abc9c', '#54a0ff', '#5f27cd', '#c080ff', '#ff6b81',
+    '#eccc68', '#a4b0be', '#dfe4ea', '#747d8c', '#b33939',
+    '#227093', '#218c74', '#cc8e35', '#cd6133', '#84817a',
+  ];
+  let selectedCustomColor = '#c080ff';
+
+  function hslToHex(h, s = 82, l = 66) {
+    const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const color = l / 100 - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * color).toString(16).padStart(2, '0');
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  }
+
+  function setCustomColor(hex) {
+    selectedCustomColor = hex;
+    cmSwatch.style.background = hex;
+    cmHexInput.value = hex;
+    cmSwatches.querySelectorAll('.swatch-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.hex === hex);
+    });
+  }
+
+  presetColors.forEach((hex) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch-btn';
+    b.dataset.hex = hex;
+    b.style.background = hex;
+    b.setAttribute('aria-label', hex);
+    b.onclick = () => setCustomColor(hex);
+    cmSwatches.appendChild(b);
+  });
+
+  cmHue.addEventListener('input', () => {
+    setCustomColor(hslToHex(Number(cmHue.value)));
+  });
+
+  cmHexInput.addEventListener('input', () => {
+    const val = cmHexInput.value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      selectedCustomColor = val.toLowerCase();
+      cmSwatch.style.background = selectedCustomColor;
+      cmSwatches.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.hex === selectedCustomColor);
+      });
+    }
+  });
+
   const classDefaults = { powder: 150, liquid: 95, gas: 10, solid: 200 };
   function syncCustomFormUI() {
     const cls = cmClass.value;
@@ -504,7 +559,6 @@ export function mountPlayground(root = document) {
     cmPhaseWrap.hidden = !cmHasPhase.checked;
     cmDensityVal.textContent = cmDensity.value;
     cmViscosityVal.textContent = cmViscosity.value;
-    cmHex.textContent = cmColor.value;
   }
 
   cmClass.addEventListener('change', () => {
@@ -513,12 +567,12 @@ export function mountPlayground(root = document) {
   });
   cmDensity.addEventListener('input', syncCustomFormUI);
   cmViscosity.addEventListener('input', syncCustomFormUI);
-  cmColor.addEventListener('input', syncCustomFormUI);
   cmHasPhase.addEventListener('change', syncCustomFormUI);
 
   root.getElementById('custom').onclick = () => {
     cmError.textContent = '';
     cmName.value = '';
+    setCustomColor(selectedCustomColor);
     syncCustomFormUI();
     customModal.showModal();
     cmName.focus();
@@ -539,7 +593,12 @@ export function mountPlayground(root = document) {
       cmName.focus();
       return;
     }
-    const hex = cmColor.value;
+    const hex = cmHexInput.value.trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
+      cmError.textContent = 'Please enter a valid 6-digit hex colour (e.g. #c080ff).';
+      cmHexInput.focus();
+      return;
+    }
     let phaseChange = null;
     if (cmHasPhase.checked) {
       const temp = Number(cmPhaseTemp.value);

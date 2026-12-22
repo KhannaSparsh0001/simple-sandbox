@@ -113,10 +113,15 @@
         <label class="field">
           <span>Colour</span>
           <div class="color-row">
-            <input id="cmColor" type="color" value="#c080ff">
-            <code id="cmHex">#c080ff</code>
+            <span id="cmSwatch" class="color-swatch" style="background:#c080ff"></span>
+            <input id="cmHexInput" type="text" value="#c080ff" maxlength="7" spellcheck="false" aria-label="Hex colour">
           </div>
         </label>
+        <div class="field field-full">
+          <span>Pick colour <small>(or adjust hue)</small></span>
+          <div class="swatch-grid" id="cmSwatches"></div>
+          <input id="cmHue" class="hue-slider" type="range" min="0" max="359" value="270" aria-label="Colour hue">
+        </div>
         <label class="field">
           <span>Class</span>
           <select id="cmClass">
