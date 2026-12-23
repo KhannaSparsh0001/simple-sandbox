@@ -55,8 +55,21 @@ export function mountPlayground(root = document) {
   const modeEl = root.getElementById('mode');
   const inspectInfoEl = root.getElementById('inspectInfo');
   const materialHintEl = root.getElementById('materialHint');
+  const labBannerEl = root.getElementById('labBanner');
+  const labBannerTextEl = root.getElementById('labBannerText');
   const canvasWrap = root.querySelector('.canvas-wrap');
   const canvasStage = root.getElementById('canvasStage');
+  let bannerDismissed = false;
+
+  function syncLabBanner() {
+    const text = (world.notes || '').trim();
+    if (!text || bannerDismissed) {
+      labBannerEl.hidden = true;
+    } else {
+      labBannerTextEl.textContent = text;
+      labBannerEl.hidden = false;
+    }
+  }
 
   function applyTransform() {
     canvasStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
@@ -189,10 +202,37 @@ export function mountPlayground(root = document) {
     tagsCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     tagsCtx.clearRect(0, 0, cw, ch);
 
-    if (renderer.overlayMode !== 'tags' || !hoverCell || panning || spaceDown) return;
-
     const sx = cw / world.width;
     const sy = ch / world.height;
+
+    // Render persistent lab callout labels on canvas.
+    if (world.labels.length > 0) {
+      tagsCtx.font = '600 11px system-ui, Segoe UI, sans-serif';
+      tagsCtx.textBaseline = 'middle';
+      for (const lbl of world.labels) {
+        const lx = (lbl.x + 0.5) * sx;
+        const ly = (lbl.y + 0.5) * sy;
+        const tw = tagsCtx.measureText(lbl.text).width;
+        const bw = tw + 14;
+        const bh = 18;
+        const bx = Math.max(4, Math.min(cw - bw - 4, lx - bw / 2));
+        const by = Math.max(4, Math.min(ch - bh - 4, ly - bh / 2));
+
+        tagsCtx.fillStyle = 'rgba(18, 22, 30, 0.86)';
+        tagsCtx.strokeStyle = 'rgba(255, 200, 90, 0.72)';
+        tagsCtx.lineWidth = 1;
+        tagsCtx.beginPath();
+        tagsCtx.roundRect(bx, by, bw, bh, 5);
+        tagsCtx.fill();
+        tagsCtx.stroke();
+
+        tagsCtx.fillStyle = '#ffe29a';
+        tagsCtx.fillText(lbl.text, bx + 7, by + bh / 2);
+      }
+    }
+
+    if (renderer.overlayMode !== 'tags' || !hoverCell || panning || spaceDown) return;
+
     const radius = 25;
     const cx = (hoverCell.x + 0.5) * sx;
     const cy = (hoverCell.y + 0.5) * sy;
@@ -260,7 +300,7 @@ export function mountPlayground(root = document) {
   function renderFrame() {
     renderer.render(sim.tick);
     updateStatus();
-    if (renderer.overlayMode === 'tags') renderTags();
+    renderTags();
   }
 
   let simWorker = null;
@@ -419,6 +459,10 @@ export function mountPlayground(root = document) {
       world.wake(hoverCell.x, hoverCell.y);
       sound.playSwitch();
       renderFrame();
+      return;
+    }
+    if (shapeMode === 'label') {
+      openLabelModal(hoverCell.x, hoverCell.y);
       return;
     }
     painting = true;
@@ -609,13 +653,85 @@ export function mountPlayground(root = document) {
     }
   };
 
+  const notesModal = root.getElementById('notesModal');
+  const notesForm = root.getElementById('notesForm');
+  const notesInput = root.getElementById('notesInput');
+  const clearLabelsBtn = root.getElementById('clearLabelsBtn');
+
+  function openNotesModal() {
+    notesInput.value = world.notes || '';
+    clearLabelsBtn.hidden = world.labels.length === 0;
+    notesModal.showModal();
+    notesInput.focus();
+  }
+
+  root.getElementById('notesBtn').onclick = openNotesModal;
+  root.getElementById('labBannerEdit').onclick = openNotesModal;
+  root.getElementById('labBannerHide').onclick = () => {
+    bannerDismissed = true;
+    syncLabBanner();
+  };
+  root.getElementById('notesClose').onclick = () => notesModal.close();
+  root.getElementById('notesCancel').onclick = () => notesModal.close();
+  notesModal.addEventListener('click', (e) => {
+    if (e.target === notesModal) notesModal.close();
+  });
+  clearLabelsBtn.onclick = () => {
+    world.labels = [];
+    renderTags();
+    clearLabelsBtn.hidden = true;
+  };
+  notesForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    world.notes = notesInput.value.trim();
+    bannerDismissed = false;
+    syncLabBanner();
+    notesModal.close();
+  });
+
+  const labelModal = root.getElementById('labelModal');
+  const labelForm = root.getElementById('labelForm');
+  const labelInput = root.getElementById('labelInput');
+  const labelDeleteBtn = root.getElementById('labelDeleteBtn');
+  let labelTarget = { x: 0, y: 0 };
+
+  function openLabelModal(x, y) {
+    labelTarget = { x, y };
+    const existing = world.labels.find((l) => Math.abs(l.x - x) <= 6 && Math.abs(l.y - y) <= 6);
+    labelInput.value = existing ? existing.text : '';
+    labelDeleteBtn.hidden = !existing;
+    labelModal.showModal();
+    labelInput.focus();
+  }
+
+  root.getElementById('labelClose').onclick = () => labelModal.close();
+  root.getElementById('labelCancel').onclick = () => labelModal.close();
+  labelModal.addEventListener('click', (e) => {
+    if (e.target === labelModal) labelModal.close();
+  });
+  labelDeleteBtn.onclick = () => {
+    world.removeLabelNear(labelTarget.x, labelTarget.y, 6);
+    renderTags();
+    labelModal.close();
+  };
+  labelForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = labelInput.value.trim();
+    if (text) world.addLabel(labelTarget.x, labelTarget.y, text);
+    else world.removeLabelNear(labelTarget.x, labelTarget.y, 6);
+    renderTags();
+    labelModal.close();
+  });
+
   root.getElementById('clear').onclick = () => {
     world.clear(true);
+    syncLabBanner();
     renderFrame();
   };
 
   root.getElementById('reset').onclick = () => {
     world.clear(true);
+    syncLabBanner();
     paused = false;
     root.getElementById('pause').textContent = 'Pause';
     modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
@@ -647,6 +763,8 @@ export function mountPlayground(root = document) {
     if (!presetSelect.value) return;
     lastPresetId = presetSelect.value;
     loadPreset(world, lastPresetId);
+    bannerDismissed = false;
+    syncLabBanner();
     replayPresetBtn.disabled = false;
     root.getElementById('gravity').value = String(world.gravity);
     renderFrame();
@@ -655,6 +773,8 @@ export function mountPlayground(root = document) {
   replayPresetBtn.onclick = () => {
     if (!lastPresetId) return;
     loadPreset(world, lastPresetId);
+    bannerDismissed = false;
+    syncLabBanner();
     root.getElementById('gravity').value = String(world.gravity);
     renderFrame();
   };
@@ -935,6 +1055,8 @@ export function mountPlayground(root = document) {
     try {
       const data = JSON.parse(await f.text());
       loadWorldData(world, data, (cm) => addToolButton(cm, root.getElementById('special'), false));
+      bannerDismissed = false;
+      syncLabBanner();
       renderFrame();
     } catch (err) {
       alert('Could not load world: ' + err.message);
@@ -1228,6 +1350,7 @@ export function mountPlayground(root = document) {
       root.getElementById('gravity').value = String(world.gravity);
       root.getElementById('ambientTemp').value = String(world.ambientTemp);
       root.getElementById('ambientVal').textContent = `${world.ambientTemp}°`;
+      syncLabBanner();
     } catch {
       // Ignore malformed share hash on startup.
     }

@@ -293,6 +293,32 @@ canvas {
   font-size: 12px;
 }
 .guide-item span { color: var(--muted); font-size: 11px; }
+.lab-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 10px;
+  margin-bottom: 6px;
+  background: #131d29;
+  border: 1px solid #2b445e;
+  border-radius: 7px;
+  font-size: 11px;
+  color: #cfe4fa;
+  flex-shrink: 0;
+}
+.lab-banner-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.field textarea {
+  border: 1px solid var(--line);
+  background: #10161e;
+  color: #e8edf3;
+  border-radius: 7px;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+.field textarea:focus { outline: none; border-color: var(--accent); }
 .modal::backdrop { background: rgba(5, 8, 12, 0.72); backdrop-filter: blur(2px); }
 .modal form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; }

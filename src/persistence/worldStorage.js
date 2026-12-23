@@ -13,6 +13,10 @@ export function serializeWorld(world) {
     life: Array.from(world.life),
     state: Array.from(world.state),
     heat: Array.from(world.heat),
+    gravity: world.gravity,
+    ambientTemp: world.ambientTemp,
+    notes: world.notes || '',
+    labels: world.labels.slice(),
     customMaterials: world.registry.customMaterials.slice(),
   };
 }
@@ -95,6 +99,14 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   } else {
     world.heat.fill(AMBIENT_TEMP);
   }
+  if (data.gravity === 1 || data.gravity === 0 || data.gravity === -1) world.gravity = data.gravity;
+  if (Number.isFinite(data.ambientTemp)) world.ambientTemp = data.ambientTemp;
+  world.notes = typeof data.notes === 'string' ? data.notes : '';
+  world.labels = Array.isArray(data.labels)
+    ? data.labels
+        .filter((l) => l && Number.isInteger(l.x) && Number.isInteger(l.y) && typeof l.text === 'string')
+        .map((l) => ({ x: l.x, y: l.y, text: l.text.slice(0, 32) }))
+    : [];
 }
 
 /**
@@ -121,6 +133,8 @@ export function encodeWorldShareHash(world) {
     h: world.height,
     g: world.gravity,
     a: world.ambientTemp,
+    n: world.notes || '',
+    l: world.labels,
     r: runs,
     c: world.registry.customMaterials,
   };
@@ -163,6 +177,8 @@ export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
       width: data.w,
       height: data.h,
       grid: expanded,
+      notes: typeof data.n === 'string' ? data.n : '',
+      labels: Array.isArray(data.l) ? data.l : [],
       customMaterials: Array.isArray(data.c) ? data.c : [],
     },
     onCustomMaterial

@@ -31,6 +31,8 @@ export class World {
     this.gravity = 1; // 1 = normal, 0 = zero-G, -1 = inverted
     this.ambientTemp = AMBIENT_TEMP;
     this.soundFlags = 0; // bit 1 = spark, bit 2 = sizzle, bit 4 = pop
+    this.notes = '';
+    this.labels = []; // [{ x, y, text }]
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
@@ -350,8 +352,31 @@ export class World {
     this.heat.fill(AMBIENT_TEMP);
     this.vx.fill(0);
     this.vy.fill(0);
+    this.notes = '';
+    this.labels = [];
     this.activeChunks.fill(0);
     this.nextActiveChunks.fill(0);
+  }
+
+  addLabel(x, y, text) {
+    const clean = String(text || '').trim().slice(0, 32);
+    if (!clean || !this.inside(x, y)) return null;
+    const existing = this.labels.find((l) => Math.abs(l.x - x) <= 4 && Math.abs(l.y - y) <= 4);
+    if (existing) {
+      existing.x = x;
+      existing.y = y;
+      existing.text = clean;
+      return existing;
+    }
+    const entry = { x, y, text: clean };
+    this.labels.push(entry);
+    return entry;
+  }
+
+  removeLabelNear(x, y, radius = 6) {
+    const before = this.labels.length;
+    this.labels = this.labels.filter((l) => Math.abs(l.x - x) > radius || Math.abs(l.y - y) > radius);
+    return this.labels.length < before;
   }
 
   purgeMaterial(materialId) {

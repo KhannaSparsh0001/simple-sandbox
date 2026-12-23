@@ -869,3 +869,26 @@ test('brush: allows painting fish/algae/sand into water, worm into dirt, and mat
   assert.equal(world.grid[world.idx(14, 2)], worm);
   assert.equal(world.grid[world.idx(18, 2)], sand);
 });
+
+test('notes and labels: persist across JSON save/load, share hash, and presets', () => {
+  const { world } = makeSim(330, 200);
+  loadPreset(world, 'reactor');
+  assert.ok(world.notes.length > 0);
+  assert.ok(world.labels.length >= 3);
+
+  world.addLabel(10, 10, 'Custom Note');
+  const saved = serializeWorld(world);
+  const target1 = makeSim(330, 200);
+  loadWorldData(target1.world, saved);
+  assert.equal(target1.world.notes, world.notes);
+  assert.ok(target1.world.labels.some((l) => l.text === 'Custom Note'));
+
+  const token = encodeWorldShareHash(world);
+  const target2 = makeSim(330, 200);
+  decodeWorldShareHash(target2.world, token);
+  assert.equal(target2.world.notes, world.notes);
+  assert.ok(target2.world.labels.some((l) => l.text === 'Custom Note'));
+
+  assert.equal(world.removeLabelNear(10, 10, 4), true);
+  assert.ok(!world.labels.some((l) => l.text === 'Custom Note'));
+});

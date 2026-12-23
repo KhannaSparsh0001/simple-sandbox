@@ -87,6 +87,7 @@
                 <option value="fill">Fill</option>
                 <option value="select">Select</option>
                 <option value="paste">Paste</option>
+                <option value="label">Label</option>
               </select>
             </label>
             <button id="rotateBtn" title="Rotate directional tool (R)">↻ Dir</button>
@@ -117,8 +118,16 @@
             <button id="inspect">Inspect: off</button>
             <button id="nightBtn">Night: off</button>
             <button id="sound">Sound: off</button>
+            <button id="notesBtn" title="Lab notes &amp; annotations">Notes</button>
             <button id="resetView">Reset view</button>
             <button id="guideBtn" title="Reaction &amp; Circuit Guide">?</button>
+          </div>
+        </div>
+        <div id="labBanner" class="lab-banner" hidden>
+          <span id="labBannerText"></span>
+          <div class="lab-banner-actions">
+            <button type="button" id="labBannerEdit" class="icon-btn" title="Edit lab notes">✎</button>
+            <button type="button" id="labBannerHide" class="icon-btn" title="Dismiss banner">✕</button>
           </div>
         </div>
         <div class="canvas-wrap">
@@ -261,6 +270,40 @@
         </div>
       </div>
     </div>
+  </dialog>
+  <dialog id="notesModal" class="modal" aria-labelledby="notesModalTitle">
+    <form id="notesForm" method="dialog" novalidate>
+      <div class="modal-head">
+        <h2 id="notesModalTitle">Lab Notes &amp; Description</h2>
+        <button type="button" id="notesClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <label class="field">
+        <span>Describe how this lab or contraption works</span>
+        <textarea id="notesInput" rows="4" maxlength="400" placeholder="e.g. Switch 1 drives the NOT gate; Sensor opens the SCRAM door above 60°C..."></textarea>
+      </label>
+      <div class="modal-foot">
+        <button type="button" id="clearLabelsBtn" class="btn-danger">Clear labels</button>
+        <button type="button" id="notesCancel">Cancel</button>
+        <button type="submit" class="btn-primary">Save notes</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="labelModal" class="modal" aria-labelledby="labelModalTitle">
+    <form id="labelForm" method="dialog" novalidate>
+      <div class="modal-head">
+        <h2 id="labelModalTitle">Canvas Callout Label</h2>
+        <button type="button" id="labelClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <label class="field">
+        <span>Short label text (max 32 chars)</span>
+        <input id="labelInput" type="text" maxlength="32" placeholder="e.g. SCRAM Valve, NOT Gate">
+      </label>
+      <div class="modal-foot">
+        <button type="button" id="labelDeleteBtn" class="btn-danger" hidden>Remove</button>
+        <button type="button" id="labelCancel">Cancel</button>
+        <button type="submit" class="btn-primary">Save label</button>
+      </div>
+    </form>
   </dialog>
   <script type="module" src="./src/main.js"></script>
 </body>

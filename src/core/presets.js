@@ -3,22 +3,22 @@
  */
 
 export const PRESETS = [
-  { id: 'volcano', label: 'Volcano & Ocean' },
-  { id: 'density', label: 'Density Tower' },
-  { id: 'factory', label: 'Factory & Logic Door' },
-  { id: 'acidlab', label: 'Acid & Spark Lab' },
-  { id: 'terrarium', label: 'Living Terrarium' },
-  { id: 'portals', label: 'Portal & Magnet Chaos' },
-  { id: 'circuits', label: 'Electrical Circuits' },
-  { id: 'logic', label: 'Logic Clock & Lamps' },
-  { id: 'antcolony', label: 'Ant Colony & Caves' },
-  { id: 'space', label: 'Zero-G Space Station' },
-  { id: 'fireworks', label: 'Fireworks & Chain Reaction' },
-  { id: 'watercycle', label: 'Closed-Loop Water Cycle' },
-  { id: 'sorter', label: 'Magnetic Ore Sorter' },
-  { id: 'reactor', label: 'Radioactive Reactor' },
-  { id: 'allcircuits', label: 'Full Logic & Power Lab' },
-  { id: 'terrain', label: 'Procedural Terrain' },
+  { id: 'volcano', label: 'Volcano & Ocean', description: 'Lava overflows onto Sand (fusing into Glass) and meets Water/Snow to form Stone and Steam.' },
+  { id: 'density', label: 'Density Tower', description: 'Mercury, Water, Oil, and Alcohol separate by density while Sand, Salt, and Leaves settle.' },
+  { id: 'factory', label: 'Factory & Logic Door', description: 'Conveyor feeds Sand onto a Pressure Plate, pulsing a Door to loop Sand through Portals.' },
+  { id: 'acidlab', label: 'Acid & Spark Lab', description: 'Acid corrodes a Metal barrier to mix Oil and Hydrogen above a Timer-triggered spark.' },
+  { id: 'terrarium', label: 'Living Terrarium', description: 'Self-sustaining Dirt, Seeds, Plants, Algae, Mushrooms, and reproducing Ants, Worms & Fish.' },
+  { id: 'portals', label: 'Portal & Magnet Chaos', description: 'Paired Portals, a Magnet pulling Iron, a Fan blowing Leaves, and a Black Hole core.' },
+  { id: 'circuits', label: 'Electrical Circuits', description: 'Three circuits: Switch+Piston+Door, Generator+Thermal Sensor, and Timer+Hydrogen Spark.' },
+  { id: 'logic', label: 'Logic Clock & Lamps', description: 'Switch + NOT Gate inverter and a Timer pulsing a bank of Lamps.' },
+  { id: 'antcolony', label: 'Ant Colony & Caves', description: 'Underground Dirt & Clay tunnels with foraging Ants, burrowing Worms, and Seeds.' },
+  { id: 'space', label: 'Zero-G Space Station', description: 'Zero-G floating Water spheres, Plasma, Hydrogen, Fireflies, Portals, and a Black Hole.' },
+  { id: 'fireworks', label: 'Fireworks & Chain Reaction', description: 'Laser beam (through Glass) and Timer+Copper fuse detonate Gunpowder & Explosive chambers.' },
+  { id: 'watercycle', label: 'Closed-Loop Water Cycle', description: 'Heater boils Water into persistent Steam, Cooler condenses it back into rain.' },
+  { id: 'sorter', label: 'Magnetic Ore Sorter', description: 'Conveyor carries Sand & Salt into Water while Magnet lifts loose Iron & Steel.' },
+  { id: 'reactor', label: 'Radioactive Reactor', description: 'Radioactive core heats Water to Steam (cooled by Cooler) with a >60C SCRAM Snow valve.' },
+  { id: 'allcircuits', label: 'Full Logic & Power Lab', description: 'Showcases Generator, Battery, Switch, NOT, AND, Delay, Mercury bus, Sensor, Piston & Door.' },
+  { id: 'terrain', label: 'Procedural Terrain', description: 'Procedurally generated hills, underground caves, ore veins, lakes, trees, and critters.' },
 ];
 
 function mulberry32(seed) {
@@ -123,6 +123,8 @@ export function loadPreset(world, presetId) {
   const id = (k) => reg.idOf(k);
   world.clear(true);
   world.gravity = 1;
+  const meta = PRESETS.find((p) => p.id === presetId);
+  if (meta?.description) world.notes = meta.description;
 
   if (presetId === 'volcano') {
     const stone = id('stone');
@@ -150,6 +152,9 @@ export function loadPreset(world, presetId) {
     fillBox(world, 200, 155, 315, 194, water);
     fillBox(world, 230, 30, 290, 50, snow);
     fillBox(world, 255, 15, 265, 18, cooler);
+    world.addLabel(85, 120, 'Lava Volcano');
+    world.addLabel(165, 170, 'Sand -> Glass');
+    world.addLabel(260, 150, 'Ocean Basin');
     return true;
   }
 
@@ -205,6 +210,10 @@ export function loadPreset(world, presetId) {
     fillBox(world, 195, 165, 205, 168, portal);
     fillBox(world, 56, 15, 66, 18, portal);
     fillBox(world, 180, 175, 225, 178, wall);
+    world.addLabel(90, 86, 'Conveyor');
+    world.addLabel(140, 86, 'Plate');
+    world.addLabel(201, 86, 'Logic Door');
+    world.addLabel(200, 158, 'Portal Loop');
     return true;
   }
 
@@ -479,6 +488,8 @@ export function loadPreset(world, presetId) {
     fillBox(world, 90, 148, 240, 173, water);
     fillBox(world, 75, 160, 78, 160, pump);
     fillBox(world, 250, 155, 256, 162, sponge);
+    world.addLabel(165, 18, 'Condenser (Cooler)');
+    world.addLabel(165, 168, 'Boiler (Heater)');
     return true;
   }
 
@@ -557,6 +568,10 @@ export function loadPreset(world, presetId) {
     fillBox(world, 190, 42, 192, 64, wall);
     fillBox(world, 141, 65, 189, 67, door);
     fillBox(world, 141, 44, 189, 63, snow);
+    world.addLabel(165, 132, 'Radioactive Core');
+    world.addLabel(165, 22, 'Steam Condenser');
+    world.addLabel(165, 52, 'SCRAM Snow');
+    world.addLabel(47, 88, 'Overheat Alarm');
     return true;
   }
 
@@ -632,6 +647,10 @@ export function loadPreset(world, presetId) {
     world.setCell(145, 145, timer);
     fillBox(world, 146, 145, 180, 145, copper);
     world.setCell(181, 145, elec, 3);
+    world.addLabel(49, 26, '1. Switch + NOT Gate');
+    world.addLabel(123, 24, '2. AND + Delay -> Door');
+    world.addLabel(72, 95, '3. Mercury + Sensor');
+    world.addLabel(205, 104, '4. Timer Spark');
     return true;
   }
 
