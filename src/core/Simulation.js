@@ -189,6 +189,9 @@ export class Simulation {
         }
       }
     }
+    if (w.machines?.machines.length) {
+      w.machines.step(w, this.tick);
+    }
 
     // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up.
     for (let y = w.height - 1; y >= 0; y--) {

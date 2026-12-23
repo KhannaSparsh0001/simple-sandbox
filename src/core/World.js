@@ -1,4 +1,5 @@
 import { AMBIENT_TEMP, EMPTY_ID, ERASER_ID } from '../materials/registry.js';
+import { MachineManager } from '../entities/MachineManager.js';
 
 export const DEFAULT_WIDTH = 330;
 export const DEFAULT_HEIGHT = 200;
@@ -82,6 +83,7 @@ export class World {
     this.soundFlags = 0; // bit 1 = spark, bit 2 = sizzle, bit 4 = pop
     this.notes = '';
     this.labels = []; // [{ x, y, text }]
+    this.machines = new MachineManager();
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
@@ -433,6 +435,7 @@ export class World {
     this.vy.fill(0);
     this.notes = '';
     this.labels = [];
+    this.machines.clear();
     this.activeChunks.fill(0);
     this.nextActiveChunks.fill(0);
   }

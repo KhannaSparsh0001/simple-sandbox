@@ -1244,3 +1244,60 @@ test('phase 7: oobleck impact hardening, antimatter annihilation, crystal growth
   isl.sim.step();
   assert.equal(isl.world.grid[isl.world.idx(6, 4)], metal, 'unanchored 3-cell metal island should fall');
 });
+
+test('phase 8: multi-cell piston arm extension/retraction, door, and CPU conditional rules', () => {
+  // 1. Multi-cell Piston extends rigid Steel arm when powered and retracts when unpowered
+  const { registry, world, sim } = makeSim(20, 20);
+  const copper = registry.idOf('copper');
+  const steel = registry.idOf('steel');
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+
+  const piston = world.machines.addMachine(world, 'piston', 4, 6, { dir: 0, width: 2, height: 2, armLength: 3 });
+  world.setCell(3, 6, copper, 0, 6); // powered input
+  world.setCell(6, 6, sand); // object to push
+  world.setCell(6, 8, wall);
+  sim.step();
+  assert.equal(piston.extended, 1, 'powered multi-cell piston should extend arm by 1');
+  assert.equal(world.grid[world.idx(6, 6)], steel, 'extended arm should be steel');
+  assert.equal(world.grid[world.idx(7, 6)], sand, 'piston arm should push sand ahead');
+
+  // Unpower and retract
+  world.setCell(3, 6, EMPTY_ID);
+  sim.step();
+  assert.equal(piston.extended, 0, 'unpowered piston should retract arm');
+  assert.equal(world.grid[world.idx(6, 6)], EMPTY_ID, 'retracted arm should clear steel cell');
+
+  // 2. Programmable CPU block evaluates rule and pulses output Copper wire
+  const cpuSim = makeSim(20, 20);
+  const cu = cpuSim.registry.idOf('copper');
+  const cpu = cpuSim.world.machines.addMachine(cpuSim.world, 'cpu', 6, 6, { dir: 0, rule: 'A && temp > 100' });
+  cpuSim.world.setCell(5, 6, cu, 0, 6); // A = true
+  cpuSim.world.setCell(8, 6, cu, 0, 0); // output wire
+  cpuSim.world.heat[cpuSim.world.idx(6, 5)] = 50;
+  cpuSim.sim.step();
+  assert.equal(cpu.powered, false, 'CPU should not trigger when temp <= 100');
+  assert.equal(cpuSim.world.state[cpuSim.world.idx(8, 6)], 0);
+
+  cpuSim.world.heat[cpuSim.world.idx(6, 5)] = 150;
+  cpuSim.sim.step();
+  assert.equal(cpu.powered, true, 'CPU should trigger when A && temp > 100');
+  assert.ok(cpuSim.world.state[cpuSim.world.idx(8, 6)] >= 4, 'CPU should pulse output wire');
+
+  // 3. Multi-cell Door opens when powered and closes when unpowered; serialize round-trips
+  const doorSim = makeSim(16, 16);
+  const doorId = doorSim.registry.idOf('door');
+  const door = doorSim.world.machines.addMachine(doorSim.world, 'door', 6, 4, { width: 2, height: 3 });
+  doorSim.world.setCell(5, 4, cu, 0, 6);
+  doorSim.sim.step();
+  assert.equal(doorSim.world.grid[doorSim.world.idx(6, 4)], EMPTY_ID, 'powered multi-cell door should open');
+  doorSim.world.setCell(5, 4, EMPTY_ID);
+  doorSim.sim.step();
+  assert.equal(doorSim.world.grid[doorSim.world.idx(6, 4)], doorId, 'unpowered multi-cell door should close');
+
+  const saved = serializeWorld(doorSim.world);
+  const restored = makeSim(16, 16);
+  loadWorldData(restored.world, saved);
+  assert.equal(restored.world.machines.machines.length, 1);
+  assert.equal(restored.world.machines.machines[0].type, door.type);
+});

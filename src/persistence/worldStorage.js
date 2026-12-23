@@ -18,6 +18,7 @@ export function serializeWorld(world) {
     physics: { ...world.physics },
     notes: world.notes || '',
     labels: world.labels.slice(),
+    machines: world.machines ? world.machines.serialize() : [],
     customMaterials: world.registry.customMaterials.slice(),
   };
 }
@@ -111,6 +112,9 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
         .filter((l) => l && Number.isInteger(l.x) && Number.isInteger(l.y) && typeof l.text === 'string')
         .map((l) => ({ x: l.x, y: l.y, text: l.text.slice(0, 32) }))
     : [];
+  if (world.machines) {
+    world.machines.deserialize(data.machines);
+  }
 }
 
 /**

@@ -475,6 +475,19 @@ export function mountPlayground(root = document) {
       openLabelModal(hoverCell.x, hoverCell.y);
       return;
     }
+    const cpuId = registry.idOf('cpu');
+    if (selected === cpuId) {
+      const existing = world.machines.findAt(hoverCell.x, hoverCell.y);
+      if (existing && existing.type === 'cpu') {
+        const nextRule = window.prompt('CPU rule (e.g. A && temp > 100):', existing.rule);
+        if (nextRule !== null && nextRule.trim()) existing.rule = nextRule.trim();
+      } else {
+        world.pushUndo();
+        world.machines.addMachine(world, 'cpu', hoverCell.x, hoverCell.y, { dir: 0 });
+        renderFrame();
+      }
+      return;
+    }
     painting = true;
     canvas.setPointerCapture(e.pointerId);
     last = -1;

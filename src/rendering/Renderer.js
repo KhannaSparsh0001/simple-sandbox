@@ -54,6 +54,7 @@ export class Renderer {
     const notGateId = reg.idOf('not_gate');
     const andGateId = reg.idOf('and_gate');
     const delayId = reg.idOf('delay');
+    const cpuId = reg.idOf('cpu');
     const neutronStarId = reg.idOf('neutronstar');
     const whiteDwarfId = reg.idOf('whitedwarf');
     const neutronId = reg.idOf('neutron');
@@ -129,6 +130,12 @@ export class Renderer {
           d[p] = lit ? 255 : 72;
           d[p + 1] = lit ? 245 : 66;
           d[p + 2] = lit ? 165 : 45;
+        } else if (m === cpuId) {
+          const active = w.state[i] >= 4;
+          const border = (x & 1) === 0 && (y & 1) === 0;
+          d[p] = active ? 56 : border ? 38 : 24;
+          d[p + 1] = active ? 189 : border ? 82 : 42;
+          d[p + 2] = active ? 248 : border ? 120 : 64;
         } else if (m === neutronStarId) {
           const pulse = Math.sin(tick * 0.45) * 0.5 + 0.5;
           d[p] = clampByte(115 + 140 * pulse);
