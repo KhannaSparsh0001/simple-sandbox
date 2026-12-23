@@ -47,3 +47,32 @@ To support these modes at 60 FPS in pure JavaScript without `O(N²)` lag, split 
 - **Atmosphere:** `Normal Air` vs. `Vacuum` (drag & ambient cooling toggle).
 - **EM Forces:** Electrostatic attraction/repulsion strength and magnetic field coupling.
 - **Thermal & Reaction Multipliers:** Scale heat conduction, impact heating, and reaction rates.
+
+---
+
+## Pressure, Waves & Thermodynamics
+
+- **Coarse Pressure & Velocity Grid (`21×13`):** Fast 4-neighbor pressure-gradient pass (`vel -= ∇p`, `p -= ∇·vel`) driving shockwaves, wall bounces, `Fan` airflow around obstacles, and `Black Hole` / `Void` vacuum suction.
+- **Pressure-Dependent Phase Diagrams:** In a **Vacuum** (`low pressure`), `Water` boils into `Steam` at room temperature (`20°C`); under **high pressure**, `Water` stays liquid well above `100°C`.
+- **Adiabatic Heating & Brittle Shattering:** Compressing gas raises `heat`; extreme blast waves crack `Glass` into `Sand` and `Brick` into `Gravel`.
+- **`View: Pressure` & Barometer Sensors:** Visualize high-pressure vs. vacuum pockets and trigger circuits on pressure spikes.
+
+---
+
+## Surface, Matter & Structural Physics
+
+- **Surface Tension (Zero-G Droplets):** Cohesive neighbor attraction pulls `Water` and `Mercury` into floating spherical droplets in `Zero-G` / `Space Mode`.
+- **Floating / Falling Solid Islands:** Unanchored `Wood` or `Metal` clusters behave as cohesive bodies (e.g., `Wood` rafts floating on `Water` instead of hovering in mid-air).
+- **Water & Wind Erosion:** High-velocity `Water` and `Fan` airflow gradually wear away `Dirt`, `Sand`, and `Stone` edges into natural riverbeds and canyons.
+- **Seismic / Vibration Waves:** Heavy impacts and explosions propagate fast vibrational pulses through `Stone` and `Metal`, shaking loose overhanging `Sand` and triggering `Sensor`s.
+
+---
+
+## Optics, Radiation, Nuclear & Electrochemistry
+
+- **Blackbody Glow & Radiative Cooling:** Heated solids (`Iron`, `Stone`, `Glass`, `Metal`) glow dark-red → orange → white-hot by temperature and cool via thermal radiation in a **Vacuum**.
+- **Optics (`Mirror` + `Glass` Refraction):** `Laser` beams reflect off `Mirror`/`Steel`, refract through `Glass`/`Water`, and concentrate heat at beam intersections.
+- **Neutron Chain Reactions:** `Radioactive` fuel emits fast/thermal `Neutron` particles moderated by `Water`, absorbed by control rods, and triggering fission heat spikes on hitting other fuel cells.
+- **Electrolysis (`Water` + `Electricity`):** Current through `Water` splits it into rising `Hydrogen` and `Oxygen` fuel bubbles.
+- **Electromagnetic Induction:** Pulsing `Electricity` in a `Copper` coil induces current across an air gap into a nearby secondary `Copper` coil.
+
