@@ -51,6 +51,7 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
 
     const seedId = reg.idOf('seed');
     const leafId = reg.idOf('leaf');
+    const dirtId = reg.idOf('dirt');
     if (!(world.state[i] & 2)) {
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
@@ -64,6 +65,17 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
             break;
           }
         }
+      }
+    } else if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === dirtId && rng() < 0.05) {
+      let nearbyAnts = 0;
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === antId) nearbyAnts++;
+        }
+      }
+      if (nearbyAnts < 3 && y > 0 && world.grid[world.idx(x, y - g)] === EMPTY_ID) {
+        world.setCell(x, y - g, antId, 180, world.state[i] ^ 1);
+        world.state[i] &= ~2;
       }
     }
 
@@ -100,6 +112,19 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
         if (world.grid[j] === algaeId && rng() < 0.2) {
           world.grid[j] = waterId;
           world.life[i] = Math.min(255, world.life[i] + 40);
+          if (world.life[i] > 235) {
+            let nearbyFish = 0;
+            for (let sy = -3; sy <= 3; sy++) {
+              for (let sx = -3; sx <= 3; sx++) {
+                if (world.inside(x + sx, y + sy) && world.grid[world.idx(x + sx, y + sy)] === fishId) nearbyFish++;
+              }
+            }
+            if (nearbyFish < 3) {
+              world.setCell(xx, yy, fishId, 140, rng() < 0.5 ? 0 : 1);
+              world.life[i] = 140;
+              continue;
+            }
+          }
         }
         if (world.grid[j] === waterId) {
           waterNeighbors.push({ x: xx, y: yy, j });

@@ -35,6 +35,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     fog: reg.idOf('fog'),
     toxic: reg.idOf('toxic'),
     hydrogen: reg.idOf('hydrogen'),
+    oxygen: reg.idOf('oxygen'),
     co2: reg.idOf('co2'),
     fire: reg.idOf('fire'),
     plasma: reg.idOf('plasma'),
@@ -201,6 +202,22 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
+    } else if (m === ID.oxygen) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] === ID.fire) {
+            world.life[j] = Math.min(255, world.life[j] + 18);
+            world.heat[j] = Math.max(world.heat[j], 260);
+            world.grid[i] = EMPTY_ID;
+            world.life[i] = 0;
+            return;
+          }
+        }
+      }
     }
     if (m === ID.smoke || m === ID.steam || m === ID.fog || m === ID.toxic) {
       if (world.life[i] > 0 && --world.life[i] === 0) {
@@ -344,15 +361,24 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.radioactive) {
+    world.heat[i] = Math.min(2000, world.heat[i] + 1.5);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
-        const neighborDef = reg.get(world.grid[j]);
-        if (neighborDef && neighborDef.flammability > 0 && rng() < 0.001) {
+        const v = world.grid[j];
+        const neighborDef = reg.get(v);
+        if (neighborDef && neighborDef.conductivity > 0 && world.state[j] === 0 && rng() < 0.04) {
+          world.state[j] = 6;
+          world.soundFlags |= 1;
+        } else if ((v === ID.seed || v === ID.plant) && rng() < 0.02) {
+          world.grid[j] = rng() < 0.5 ? ID.mushroom : ID.toxic;
+          world.life[j] = world.grid[j] === ID.toxic ? 80 : 0;
+        } else if (neighborDef && neighborDef.flammability > 0 && rng() < 0.004) {
           world.grid[j] = ID.fire;
+          world.life[j] = 24;
         }
       }
     }

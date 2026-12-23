@@ -43,11 +43,11 @@
           <select id="presetSelect" class="preset-select" aria-label="Load preset scene">
             <option value="">Load preset...</option>
           </select>
-          <button id="rain">Rain</button>
-          <button id="custom">Custom material</button><button id="save">Save PNG</button>
-          <button id="saveWorld">Save world</button><button id="loadWorld">Load world</button>
-          <button id="fullscreen">Fullscreen</button><button id="reset">Reset world</button>
-          <button id="share">Share link</button>
+          <button id="replayPreset" title="Replay last loaded preset" disabled>↻ Replay</button>
+          <button id="rain">Rain</button><button id="custom">Custom material</button>
+          <button id="save">Save PNG</button><button id="saveWorld">Save world</button>
+          <button id="loadWorld">Load world</button><button id="fullscreen">Fullscreen</button>
+          <button id="reset">Reset world</button><button id="share">Share link</button>
           <input id="worldFile" type="file" accept="application/json" hidden>
         </div>
       </aside>
@@ -83,6 +83,8 @@
                 <option value="paste">Paste</option>
               </select>
             </label>
+            <button id="rotateBtn" title="Rotate directional tool (R)">↻ Dir</button>
+            <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled>Copy</button>
             <label class="tb-select">
               <span>Gravity</span>
               <select id="gravity" aria-label="Gravity mode">

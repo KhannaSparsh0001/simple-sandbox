@@ -34,6 +34,7 @@ export function mountPlayground(root = document) {
   let strokeStart = null;
   let selection = null;
   let clipboard = null;
+  let lastPresetId = '';
   let hoverCell = null;
   let activeCategory = 'all';
   let rafId = 0;
@@ -120,9 +121,11 @@ export function mountPlayground(root = document) {
       return;
     }
 
+    const strokeColor = selected === ERASER_ID ? 'rgba(255, 110, 110, 0.92)' : 'rgba(143, 200, 255, 0.85)';
+
     if (shapeMode === 'square') {
       const r = Math.max(1, brush);
-      previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.85)';
+      previewCtx.strokeStyle = strokeColor;
       previewCtx.lineWidth = 1;
       previewCtx.strokeRect(x - r + 0.5, y - r + 0.5, r * 2, r * 2);
       return;
@@ -130,7 +133,7 @@ export function mountPlayground(root = document) {
 
     // Default circle / line-start brush outline
     const r = Math.max(1, brush);
-    previewCtx.strokeStyle = 'rgba(143, 200, 255, 0.85)';
+    previewCtx.strokeStyle = strokeColor;
     previewCtx.lineWidth = 1;
     previewCtx.beginPath();
     previewCtx.arc(x + 0.5, y + 0.5, r, 0, Math.PI * 2);
@@ -460,7 +463,8 @@ export function mountPlayground(root = document) {
       };
       const w = selection.x1 - selection.x0 + 1;
       const h = selection.y1 - selection.y0 + 1;
-      inspectInfoEl.textContent = `Selected ${w}×${h} · Press Ctrl/Cmd+C to copy`;
+      root.getElementById('copyBtn').disabled = false;
+      inspectInfoEl.textContent = `Selected ${w}×${h} · Click Copy or press Ctrl/Cmd+C`;
     }
     painting = false;
     last = -1;
@@ -584,6 +588,7 @@ export function mountPlayground(root = document) {
   };
 
   const presetSelect = root.getElementById('presetSelect');
+  const replayPresetBtn = root.getElementById('replayPreset');
   PRESETS.forEach((p) => {
     const opt = document.createElement('option');
     opt.value = p.id;
@@ -592,11 +597,19 @@ export function mountPlayground(root = document) {
   });
   presetSelect.addEventListener('change', () => {
     if (!presetSelect.value) return;
-    loadPreset(world, presetSelect.value);
+    lastPresetId = presetSelect.value;
+    loadPreset(world, lastPresetId);
+    replayPresetBtn.disabled = false;
     root.getElementById('gravity').value = String(world.gravity);
     renderFrame();
     presetSelect.value = '';
   });
+  replayPresetBtn.onclick = () => {
+    if (!lastPresetId) return;
+    loadPreset(world, lastPresetId);
+    root.getElementById('gravity').value = String(world.gravity);
+    renderFrame();
+  };
 
   root.getElementById('save').onclick = () => {
     const a = document.createElement('a');
@@ -652,6 +665,26 @@ export function mountPlayground(root = document) {
       inspectInfoEl.textContent = 'Share URL updated in address bar.';
     }
   };
+
+  function rotateDirection() {
+    placeDir = (placeDir + 1) % 4;
+    const selDef = registry.get(selected);
+    if (selDef && directionalKeys.has(selDef.key)) {
+      const label = (selDef.key === 'piston' ? pistonDirLabels : dirLabels)[placeDir];
+      selectedLabelEl.textContent = `Selected: ${selDef.name} · dir: ${label} (R to rotate)`;
+    } else {
+      inspectInfoEl.textContent = `Tool direction set to ${dirLabels[placeDir]}`;
+    }
+  }
+
+  function copyCurrentSelection() {
+    if (!selection) return;
+    clipboard = world.copyRegion(selection.x0, selection.y0, selection.x1, selection.y1);
+    inspectInfoEl.textContent = `Copied ${clipboard.width}×${clipboard.height} region · Ctrl/Cmd+V or Paste tool to stamp`;
+  }
+
+  root.getElementById('rotateBtn').onclick = rotateDirection;
+  root.getElementById('copyBtn').onclick = copyCurrentSelection;
 
   root.getElementById('shape').addEventListener('change', (e) => {
     shapeMode = e.target.value;
@@ -864,17 +897,11 @@ export function mountPlayground(root = document) {
       canvas.style.cursor = 'grab';
     }
     if (e.key.toLowerCase() === 'r' && root.activeElement?.tagName !== 'INPUT') {
-      placeDir = (placeDir + 1) % 4;
-      const selDef = registry.get(selected);
-      if (selDef && directionalKeys.has(selDef.key)) {
-        const label = (selDef.key === 'piston' ? pistonDirLabels : dirLabels)[placeDir];
-        selectedLabelEl.textContent = `Selected: ${selDef.name} · dir: ${label} (R to rotate)`;
-      }
+      rotateDirection();
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && selection) {
       e.preventDefault();
-      clipboard = world.copyRegion(selection.x0, selection.y0, selection.x1, selection.y1);
-      inspectInfoEl.textContent = `Copied ${clipboard.width}×${clipboard.height} region · Ctrl/Cmd+V or Paste tool to stamp`;
+      copyCurrentSelection();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clipboard) {
       e.preventDefault();
       shapeMode = 'paste';

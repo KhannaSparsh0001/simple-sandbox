@@ -128,7 +128,8 @@ button {
   font-size: 12px;
   white-space: nowrap;
 }
-button:hover { background: #2b3948; }
+button:hover:not(:disabled) { background: #2b3948; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 button.active {
   border-color: var(--accent);
   background: #263e53;

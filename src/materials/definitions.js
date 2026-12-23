@@ -20,7 +20,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'iron', name: 'Iron', color: '#788795', category: 'solids', class: 'solid', density: 305, conductivity: 1, thermalConductivity: 0.45 },
   { key: 'steel', name: 'Steel', color: '#c0cbd5', category: 'solids', class: 'solid', density: 315, conductivity: 1, thermalConductivity: 0.42 },
   { key: 'rubber', name: 'Rubber', color: '#353d49', category: 'solids', class: 'solid', density: 130, thermalConductivity: 0.02 },
-  { key: 'plastic', name: 'Plastic', color: '#c46bc2', category: 'solids', class: 'solid', density: 125, flammability: 0.09, thermalConductivity: 0.03 },
+  { key: 'plastic', name: 'Plastic', color: '#c46bc2', category: 'solids', class: 'solid', density: 125, flammability: 0.09, thermalConductivity: 0.03, phaseChange: { meltTemp: 165, meltInto: 'oil' } },
   { key: 'snow', name: 'Snow', color: '#e3f2ff', category: 'solids', class: 'powder', density: 85, thermalConductivity: 0.05, phaseChange: { meltTemp: 2, meltInto: 'water' } },
   { key: 'ash', name: 'Ash', color: '#77777d', category: 'solids', class: 'powder', density: 90, thermalConductivity: 0.04 },
   { key: 'salt', name: 'Salt', color: '#eee9d8', category: 'solids', class: 'powder', density: 155, thermalConductivity: 0.08 },

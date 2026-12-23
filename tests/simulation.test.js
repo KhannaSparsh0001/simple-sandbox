@@ -657,3 +657,49 @@ test('tagLabels: collectCursorTags finds nearest cell per distinct material with
   assert.equal(tags[0].y, 20);
   assert.equal(tags[1].name, 'Water');
 });
+
+test('reactions: oxygen boosts fire, plastic melts to oil, radioactive mutates plant', () => {
+  const { registry, world, sim } = makeSim(12, 12, () => 0.01);
+  const oxygen = registry.idOf('oxygen');
+  const fire = registry.idOf('fire');
+  const plastic = registry.idOf('plastic');
+  const oil = registry.idOf('oil');
+  const radioactive = registry.idOf('radioactive');
+  const plant = registry.idOf('plant');
+  const mushroom = registry.idOf('mushroom');
+  const toxic = registry.idOf('toxic');
+
+  world.setCell(2, 5, fire, 10);
+  world.setCell(2, 4, oxygen);
+
+  world.setCell(6, 5, plastic);
+  world.heat[world.idx(6, 5)] = 200;
+
+  world.setCell(9, 9, radioactive);
+  world.setCell(9, 8, plant);
+
+  sim.step();
+  assert.ok(world.life[world.idx(2, 5)] > 10);
+  assert.equal(world.grid[world.idx(6, 5)], oil);
+  assert.ok(world.grid[world.idx(9, 8)] === mushroom || world.grid[world.idx(9, 8)] === toxic);
+});
+
+test('critters: fish reproduces when eating algae above threshold', () => {
+  const { registry, world, sim } = makeSim(10, 10, () => 0.05);
+  const water = registry.idOf('water');
+  const algae = registry.idOf('algae');
+  const fish = registry.idOf('fish');
+  const wall = registry.idOf('wall');
+
+  for (let x = 0; x < 10; x++) world.setCell(x, 9, wall);
+  world.setCell(2, 8, wall);
+  world.setCell(6, 8, wall);
+  world.setCell(3, 8, water);
+  world.setCell(4, 8, fish, 220, 0);
+  world.setCell(5, 8, algae);
+
+  sim.step();
+  let fishCount = 0;
+  for (let i = 0; i < world.size; i++) if (world.grid[i] === fish) fishCount++;
+  assert.equal(fishCount, 2);
+});
