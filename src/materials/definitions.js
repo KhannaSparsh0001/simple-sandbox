@@ -41,6 +41,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'co2', name: 'CO₂', color: '#858b92', category: 'gases', class: 'gas', density: 18 },
   { key: 'toxic', name: 'Toxic gas', color: '#a1c84c', category: 'gases', class: 'gas', density: 15 },
   { key: 'fog', name: 'Fog', color: '#9ba8b8', category: 'gases', class: 'gas', density: 14 },
+  { key: 'cloud', name: 'Cloud', color: '#cbd5e1', category: 'gases', class: 'gas', density: 6 },
 
   // Organic
   { key: 'plant', name: 'Plant', color: '#55ae62', category: 'organic', class: 'plant', density: 105, flammability: 0.09 },

@@ -42,6 +42,7 @@ export class Renderer {
     const steamId = reg.idOf('steam');
     const fogId = reg.idOf('fog');
     const toxicId = reg.idOf('toxic');
+    const cloudId = reg.idOf('cloud');
     const conveyorId = reg.idOf('conveyor');
     const fanId = reg.idOf('fan');
     const pistonId = reg.idOf('piston');
@@ -155,6 +156,12 @@ export class Renderer {
           d[p] = clampByte(rgb[c] + surface + shimmer);
           d[p + 1] = clampByte(rgb[c + 1] + surface + shimmer);
           d[p + 2] = clampByte(rgb[c + 2] + surface + shimmer);
+        } else if (m === cloudId) {
+          const charged = w.state[i] > 8 ? 22 : 0;
+          const puff = (((x * 3 + y * 5) & 3) - 1) * 6;
+          d[p] = clampByte(200 + puff + charged);
+          d[p + 1] = clampByte(212 + puff + charged);
+          d[p + 2] = clampByte(226 + puff + (charged ? 10 : 0));
         } else if (m === smokeId || m === steamId || m === fogId || m === toxicId) {
           const c = m * 3;
           const fade = w.life[i] > 0 && w.life[i] < 20 ? w.life[i] / 20 : 1;

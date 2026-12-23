@@ -100,6 +100,7 @@ export class MacroGrid {
     const plasmaId = reg.idOf('plasma');
     const genId = reg.idOf('generator');
     const batId = reg.idOf('battery');
+    const magId = reg.idOf('magnet');
     const invChunkArea = 1 / (this.chunkSize * this.chunkSize);
 
     for (let y = 0; y < world.height; y++) {
@@ -117,8 +118,8 @@ export class MacroGrid {
         if (def.class === 'solid' || def.class === 'tool') {
           this.solidRatio[c] += invChunkArea;
         }
-        if (m === elecId || m === plasmaId || m === genId || m === batId) {
-          this.charge[c] += 1;
+        if (m === elecId || m === plasmaId || m === genId || m === batId || m === magId) {
+          this.charge[c] += m === magId ? 1.5 : 1;
         } else if (def.conductivity > 0 && world.state[i] >= 4) {
           this.charge[c] += 0.5;
         }
@@ -162,6 +163,46 @@ export class MacroGrid {
 
         this.gx[c] = ax;
         this.gy[c] = ay;
+      }
+    }
+  }
+
+  /**
+   * Compute coarse electric/magnetic field vectors (ex, ey) per chunk
+   * from chunk charge (Electricity, Plasma, Generator, Battery, Magnet).
+   */
+  stepEM(strength = 1) {
+    this.ex.fill(0);
+    this.ey.fill(0);
+    const scale = 0.08 * strength;
+
+    for (let cy = 0; cy < this.chunksY; cy++) {
+      for (let cx = 0; cx < this.chunksX; cx++) {
+        const c = cy * this.chunksX + cx;
+        let fx = 0;
+        let fy = 0;
+
+        for (let oy = 0; oy < this.chunksY; oy++) {
+          for (let ox = 0; ox < this.chunksX; ox++) {
+            const o = oy * this.chunksX + ox;
+            if (o === c) continue;
+            const q = this.charge[o];
+            if (q <= 0) continue;
+
+            const dx = ox - cx;
+            const dy = oy - cy;
+            const d2 = dx * dx + dy * dy + 1.2;
+            const invD = 1 / Math.sqrt(d2);
+            const f = (q * scale) / d2;
+
+            // Attractive/deflecting EM + Lorentz curl
+            fx += (dx * invD - dy * invD * 0.25) * f;
+            fy += (dy * invD + dx * invD * 0.25) * f;
+          }
+        }
+
+        this.ex[c] = fx;
+        this.ey[c] = fy;
       }
     }
   }

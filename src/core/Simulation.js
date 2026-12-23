@@ -58,6 +58,14 @@ export class Simulation {
         }
       }
     }
+    if (w.physics?.emEnabled) {
+      this.macro.stepEM();
+      for (let c = 0; c < this.macro.size; c++) {
+        if (this.macro.charge[c] > 0 || Math.abs(this.macro.ex[c]) > 0.04 || Math.abs(this.macro.ey[c]) > 0.04) {
+          w.activeChunks[c] = 1;
+        }
+      }
+    }
 
     w.nextActiveChunks.fill(0);
 
@@ -133,6 +141,8 @@ export class Simulation {
 
     const leftToRight = (this.tick % 2) === 0;
     const co2Id = reg.idOf('co2');
+    const elecId = reg.idOf('electricity');
+    const plasmaId = reg.idOf('plasma');
     const portalId = reg.idOf('portal');
     const portals = [];
     for (let y = 0; y < w.height; y++) {
@@ -185,6 +195,16 @@ export class Simulation {
             }
           }
           const cls = reg.get(m)?.class;
+          if (w.physics?.emEnabled && (m === elecId || m === plasmaId || (reg.get(m)?.conductivity > 0 && w.state[i] >= 4 && cls !== 'solid' && cls !== 'tool'))) {
+            const ex = this.macro.ex[c];
+            const ey = this.macro.ey[c];
+            if (Math.abs(ex) > 0.02 && this.rng() < Math.min(1, Math.abs(ex))) {
+              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + Math.sign(ex)));
+            }
+            if (Math.abs(ey) > 0.02 && this.rng() < Math.min(1, Math.abs(ey))) {
+              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + Math.sign(ey)));
+            }
+          }
           if (w.physics?.selfGravity && cls && cls !== 'tool' && cls !== 'energy') {
             const gx = this.macro.gx[c];
             const gy = this.macro.gy[c];

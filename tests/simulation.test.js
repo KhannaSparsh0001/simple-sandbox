@@ -1028,3 +1028,52 @@ test('space mode: self-gravity accretion, impact heating, and zero-g surface ten
   assert.equal(acc.world.physics.mode, 'space');
   assert.equal(acc.world.physics.selfGravity, true);
 });
+
+test('em & electrochemistry: electrolysis, superconductor levitation, coil induction, and cloud lightning', () => {
+  // 1. Water electrolysis into Hydrogen / Oxygen via energized electrode in EM mode
+  const elec = makeSim(12, 12, () => 0.05);
+  const water = elec.registry.idOf('water');
+  const hydrogen = elec.registry.idOf('hydrogen');
+  const oxygen = elec.registry.idOf('oxygen');
+  const cuElec = elec.registry.idOf('copper');
+  const wallE = elec.registry.idOf('wall');
+  elec.world.setMode('em');
+  elec.world.setCell(5, 6, wallE);
+  elec.world.setCell(5, 5, water);
+  elec.world.setCell(6, 5, cuElec, 0, 6);
+  elec.sim.step();
+  let gasCount = 0;
+  for (let i = 0; i < elec.world.size; i++) {
+    if (elec.world.grid[i] === hydrogen || elec.world.grid[i] === oxygen) gasCount++;
+  }
+  assert.ok(gasCount > 0, 'water adjacent to energized electrode should electrolyze');
+
+  // 2. Superconductor (Copper < -150C) sustains current and levitates above Magnet
+  const sup = makeSim(12, 12);
+  const copper = sup.registry.idOf('copper');
+  const magnet = sup.registry.idOf('magnet');
+  sup.world.setCell(5, 8, magnet);
+  sup.world.setCell(5, 6, copper, 0, 6);
+  sup.world.heat[sup.world.idx(5, 6)] = -170;
+  sup.sim.step();
+  assert.equal(sup.world.grid[sup.world.idx(5, 5)], copper, 'superconducting copper should levitate above magnet');
+  assert.equal(sup.world.state[sup.world.idx(5, 5)], 6, 'superconductor should sustain zero-resistance current');
+
+  // 3. EM induction across a 1-cell air gap between Copper coils
+  const ind = makeSim(16, 16);
+  const cu = ind.registry.idOf('copper');
+  ind.world.setMode('em');
+  ind.world.setCell(4, 5, cu, 0, 6);
+  ind.world.setCell(6, 5, cu, 0, 0);
+  ind.sim.step();
+  assert.ok(ind.world.state[ind.world.idx(6, 5)] >= 4, 'energized coil should induce current across air gap');
+
+  // 4. Cloud builds charge and fires lightning down to Metal rod
+  const cld = makeSim(16, 24, () => 0.1);
+  const cloud = cld.registry.idOf('cloud');
+  const metal = cld.registry.idOf('metal');
+  cld.world.setCell(8, 3, cloud, 100, 12);
+  cld.world.setCell(8, 12, metal);
+  cld.sim.step();
+  assert.equal(cld.world.grid[cld.world.idx(8, 4)], cld.registry.idOf('electricity'), 'charged cloud should fire lightning toward metal rod');
+});

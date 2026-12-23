@@ -83,6 +83,8 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     gravel: reg.idOf('gravel'),
     wall: reg.idOf('wall'),
     blackhole: reg.idOf('blackhole'),
+    magnet: reg.idOf('magnet'),
+    cloud: reg.idOf('cloud'),
   };
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
@@ -102,8 +104,38 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
+      // EM induction across a 1-cell air gap between Copper coils
+      if (m === ID.copper && world.state[i] >= 5 && world.physics?.emEnabled) {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            if (Math.abs(dx) < 2 && Math.abs(dy) < 2) continue;
+            const xx = x + dx;
+            const yy = y + dy;
+            if (!world.inside(xx, yy)) continue;
+            const j = world.idx(xx, yy);
+            if (world.grid[j] === ID.copper && world.state[j] === 0) {
+              world.state[j] = 5;
+              world.wake(xx, yy);
+            }
+          }
+        }
+      }
     }
-    world.state[i]--;
+    // Superconductor state: below -150C, Copper/Metal sustains zero-resistance current & levitates above Magnets
+    if ((m === ID.copper || m === ID.metal) && world.heat[i] < -150) {
+      world.state[i] = 6;
+      if (y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
+        for (let dy = 1; dy <= 4; dy++) {
+          if (y + dy < world.height && world.grid[world.idx(x, y + dy)] === ID.magnet) {
+            world.swap(i, world.idx(x, y - 1));
+            world.wake(x, y - 1);
+            return;
+          }
+        }
+      }
+    } else {
+      world.state[i]--;
+    }
   }
 
   // Roche-limit tidal tearing near Black Holes in Space mode
@@ -202,10 +234,16 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           const yy = y + dy;
           if (!world.inside(xx, yy)) continue;
           const j = world.idx(xx, yy);
-          if (world.grid[j] === ID.fire) {
+          const v = world.grid[j];
+          if (v === ID.fire) {
             world.grid[j] = ID.steam;
             world.life[j] = 35;
             world.soundFlags |= 2;
+          } else if ((v === ID.electricity || (world.physics?.emEnabled && reg.get(v)?.conductivity > 0 && world.state[j] >= 4)) && rng() < 0.25) {
+            world.grid[i] = rng() < 0.67 ? ID.hydrogen : ID.oxygen;
+            world.life[i] = 0;
+            world.wake(x, y);
+            return;
           }
         }
       }
@@ -289,6 +327,64 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
+    } else if (m === ID.steam) {
+      if (y < world.height * 0.25 && rng() < 0.025) {
+        world.grid[i] = ID.cloud;
+        world.life[i] = 180;
+        world.state[i] = 0;
+        return;
+      }
+    } else if (m === ID.cloud) {
+      if (rng() < (world.physics?.emEnabled ? 0.35 : 0.15)) {
+        world.state[i] = Math.min(20, world.state[i] + 1);
+      }
+      if (world.state[i] >= 12) {
+        let rodX = -1;
+        let rodY = -1;
+        for (let dy = 2; dy <= 45 && rodX === -1; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            const tx = x + dx;
+            const ty = y + dy;
+            if (!world.inside(tx, ty)) continue;
+            const tv = world.grid[world.idx(tx, ty)];
+            if (tv === ID.metal || tv === ID.copper || tv === ID.iron || tv === ID.steel) {
+              rodX = tx;
+              rodY = ty;
+              break;
+            }
+          }
+        }
+        if (rodX !== -1) {
+          world.state[i] = 0;
+          world.soundFlags |= 1;
+          for (let step = 1; step <= Math.min(20, rodY - y); step++) {
+            const bx = Math.round(x + ((rodX - x) * step) / Math.max(1, rodY - y));
+            const by = y + step;
+            if (!world.inside(bx, by)) break;
+            const bj = world.idx(bx, by);
+            if (world.grid[bj] === EMPTY_ID) {
+              world.grid[bj] = ID.electricity;
+              world.life[bj] = 6;
+              world.heat[bj] = 400;
+              world.wake(bx, by);
+            } else {
+              if (reg.get(world.grid[bj])?.conductivity > 0) {
+                world.state[bj] = 6;
+                world.wake(bx, by);
+              }
+              break;
+            }
+          }
+          return;
+        }
+      }
+      if (rng() < 0.25) {
+        const dx = rng() < 0.5 ? -1 : 1;
+        if (world.inside(x + dx, y) && world.grid[world.idx(x + dx, y)] === EMPTY_ID) {
+          world.swap(i, world.idx(x + dx, y));
+        }
+      }
+      return;
     }
     if (m === ID.smoke || m === ID.fog || m === ID.toxic) {
       if (world.life[i] > 0 && --world.life[i] === 0) {
