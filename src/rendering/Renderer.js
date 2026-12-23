@@ -370,6 +370,29 @@ export class Renderer {
       }
     }
 
+    // Relativistic gravitational lensing shimmer around massive cores in Space mode
+    if (w.physics?.selfGravity && macro && (this.overlayMode === 'material' || this.overlayMode === 'tags')) {
+      for (let cy = 0; cy < macro.chunksY; cy++) {
+        for (let cx = 0; cx < macro.chunksX; cx++) {
+          const c = cy * macro.chunksX + cx;
+          if (macro.mass[c] <= 6000) continue;
+          const x0 = Math.max(1, cx * macro.chunkSize - 2);
+          const x1 = Math.min(w.width - 2, (cx + 1) * macro.chunkSize + 2);
+          const y0 = Math.max(1, cy * macro.chunkSize - 2);
+          const y1 = Math.min(w.height - 2, (cy + 1) * macro.chunkSize + 2);
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              if (((x + y + tick) & 3) !== 0) continue;
+              const p = w.idx(x, y) * 4;
+              d[p] = clampByte(d[p] + 8);
+              d[p + 1] = clampByte(d[p + 1] + 10);
+              d[p + 2] = clampByte(d[p + 2] + 22);
+            }
+          }
+        }
+      }
+    }
+
     this.ctx.putImageData(this.imgData, 0, 0);
   }
 }

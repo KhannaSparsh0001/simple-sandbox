@@ -2,6 +2,7 @@ import { ERASER_ID } from '../materials/registry.js';
 import { createDefaultRegistry } from '../materials/definitions.js';
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, World } from '../core/World.js';
 import { Simulation } from '../core/Simulation.js';
+import { TimelineBuffer } from '../core/TimelineBuffer.js';
 import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
@@ -18,6 +19,12 @@ export function mountPlayground(root = document) {
   const world = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const sim = new Simulation(world);
   const renderer = new Renderer(canvas, world);
+  const timeline = new TimelineBuffer(120);
+  const canvasB = root.getElementById('worldB');
+  const worldB = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+  const simB = new Simulation(worldB);
+  const rendererB = canvasB ? new Renderer(canvasB, worldB) : null;
+  let splitEnabled = false;
   const sound = new SoundEngine();
 
   let paused = false;
@@ -356,13 +363,25 @@ export function mountPlayground(root = document) {
             });
           }
         } else {
-          for (let n = 0; n < stepsToRun; n++) sim.step();
+          for (let n = 0; n < stepsToRun; n++) {
+            sim.step();
+            if (sim.tick % 2 === 0) timeline.record(world, sim.tick);
+            if (splitEnabled) simB.step();
+          }
+          const scrub = root.getElementById('timelineScrub');
+          const tVal = root.getElementById('timelineVal');
+          if (scrub && tVal && timeline.length > 0) {
+            scrub.max = String(timeline.length - 1);
+            scrub.value = String(timeline.length - 1);
+            tVal.textContent = `${timeline.length}/${timeline.length}`;
+          }
           dispatchSoundFlags(world.soundFlags);
           world.soundFlags = 0;
         }
       }
     }
     renderFrame();
+    if (splitEnabled && rendererB) rendererB.render(simB.tick, simB.macro);
     rafId = requestAnimationFrame(loop);
   }
 
@@ -817,6 +836,38 @@ export function mountPlayground(root = document) {
     syncPhysicsUI();
     renderFrame();
   };
+
+  const splitBtn = root.getElementById('splitBtn');
+  if (splitBtn && canvasB) {
+    splitBtn.addEventListener('click', () => {
+      splitEnabled = !splitEnabled;
+      splitBtn.textContent = `Split: ${splitEnabled ? 'on' : 'off'}`;
+      canvasB.hidden = !splitEnabled;
+      if (splitEnabled) {
+        worldB.grid.set(world.grid);
+        worldB.life.set(world.life);
+        worldB.state.set(world.state);
+        worldB.heat.set(world.heat);
+        worldB.setMode(world.physics.mode === 'space' ? 'earth' : 'space');
+        worldB.wakeAll();
+        if (rendererB) rendererB.render(simB.tick, simB.macro);
+      }
+    });
+  }
+
+  const timelineScrub = root.getElementById('timelineScrub');
+  const timelineVal = root.getElementById('timelineVal');
+  if (timelineScrub && timelineVal) {
+    timelineScrub.addEventListener('input', () => {
+      const idx = Number(timelineScrub.value);
+      paused = true;
+      root.getElementById('pause').textContent = 'Resume';
+      root.getElementById('mode').textContent = 'PAUSED (TIMELINE)';
+      timeline.restore(world, idx);
+      timelineVal.textContent = `${idx + 1}/${timeline.length}`;
+      renderFrame();
+    });
+  }
 
   root.getElementById('save').onclick = () => {
     const a = document.createElement('a');

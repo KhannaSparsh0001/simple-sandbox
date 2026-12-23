@@ -208,7 +208,7 @@ export class Simulation {
             const cAirVy = this.macro.airVy[c];
             const clsAir = reg.get(m)?.class;
             if ((clsAir === 'gas' || m === reg.idOf('leaf') || m === reg.idOf('snow') || m === reg.idOf('ash')) &&
-                (Math.abs(cAirVx) > 0.4 || Math.abs(cAirVy) > 0.4) && this.rng() < 0.45) {
+              (Math.abs(cAirVx) > 0.4 || Math.abs(cAirVy) > 0.4) && this.rng() < 0.45) {
               const ax = x + Math.sign(cAirVx);
               const ay = y + Math.sign(cAirVy);
               if (w.inside(ax, ay) && w.grid[w.idx(ax, ay)] === EMPTY_ID) {
@@ -219,6 +219,11 @@ export class Simulation {
             }
           }
           const cls = reg.get(m)?.class;
+          // Gravitational time dilation near high-mass event horizons in Space mode
+          if (w.physics?.selfGravity && cls && cls !== 'tool' && this.macro.mass[c] > 8000 && this.rng() > 0.35) {
+            w.nextActiveChunks[c] = 1;
+            continue;
+          }
           if (w.physics?.emEnabled && (m === elecId || m === plasmaId || (reg.get(m)?.conductivity > 0 && w.state[i] >= 4 && cls !== 'solid' && cls !== 'tool'))) {
             const ex = this.macro.ex[c];
             const ey = this.macro.ey[c];

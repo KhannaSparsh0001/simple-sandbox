@@ -210,6 +210,15 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     for (let step = 0; step < 140; step++) {
       cx += dx;
       cy += dy;
+      if (world.physics?.selfGravity && world._macro && (step & 3) === 0 && world.inside(cx, cy)) {
+        const c = world._macro.cellToChunk(cx, cy);
+        const gx = world._macro.gx[c];
+        const gy = world._macro.gy[c];
+        if (world._macro.mass[c] > 6000 || Math.abs(gx) + Math.abs(gy) > 0.25) {
+          cx += Math.sign(gx);
+          cy += Math.sign(gy);
+        }
+      }
       if (!world.inside(cx, cy)) break;
       const j = world.idx(cx, cy);
       const cell = world.grid[j];

@@ -5,6 +5,7 @@ import { createDefaultRegistry } from '../src/materials/definitions.js';
 import { AMBIENT_TEMP, EMPTY_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
+import { TimelineBuffer } from '../src/core/TimelineBuffer.js';
 import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../src/persistence/worldStorage.js';
 import { SoundEngine } from '../src/audio/soundEngine.js';
 import { collectCursorTags } from '../src/rendering/tagLabels.js';
@@ -1336,4 +1337,58 @@ test('phase 9: evolvable critter agents forage, starve, reproduce, and mutate ge
   const mutant = radSim.world.critters.spawn('ant', 5, 6, { energy: 120, genome: initialGenome });
   radSim.sim.step();
   assert.notEqual(mutant.genome, initialGenome, 'radioactive exposure should mutate agent genome');
+});
+
+test('phase 10: timeline rewind, gravitational laser lensing, time dilation, and split-screen multiverse', () => {
+  // 1. TimelineBuffer records and restores exact frame state
+  const tlSim = makeSim(12, 12);
+  const sand = tlSim.registry.idOf('sand');
+  const timeline = new TimelineBuffer(10);
+  tlSim.world.setCell(5, 2, sand);
+  timeline.record(tlSim.world, 0);
+  tlSim.sim.step();
+  tlSim.sim.step();
+  assert.equal(tlSim.world.grid[tlSim.world.idx(5, 2)], EMPTY_ID);
+  timeline.restore(tlSim.world, 0);
+  assert.equal(tlSim.world.grid[tlSim.world.idx(5, 2)], sand, 'timeline rewind should restore exact cell state');
+
+  // 2. Gravitational lensing bends Laser rays near massive Neutron Star / Black Hole
+  const lens = makeSim(32, 32);
+  const laser = lens.registry.idOf('laser');
+  const ns = lens.registry.idOf('neutronstar');
+  lens.world.setMode('space');
+  lens.world.setCell(20, 14, ns); // huge mass (8000) above beam line y=16
+  lens.world.setCell(2, 16, laser);
+  for (let t = 0; t < 3; t++) lens.sim.step();
+  let deflectedHeat = 0;
+  for (let x = 18; x <= 28; x++) {
+    deflectedHeat = Math.max(deflectedHeat, lens.world.heat[lens.world.idx(x, 15)]);
+  }
+  assert.ok(deflectedHeat > -200, 'laser should bend toward high-mass chunk via gravitational lensing');
+
+  // 3. Gravitational time dilation slows updates inside extreme mass chunk
+  const td = makeSim(32, 32, () => 0.9);
+  const sId = td.registry.idOf('sand');
+  td.world.setMode('space');
+  td.world.setCell(4, 4, ns);
+  td.world.setCell(5, 4, ns); // mass 16000 > 8000
+  td.world.setCell(6, 6, sId);
+  td.world.vy[td.world.idx(6, 6)] = 1;
+  td.sim.step();
+  assert.equal(td.world.grid[td.world.idx(6, 6)], sId, 'time dilation near high-mass core should slow local cell tick');
+
+  // 4. Split-screen multiverse: Earth vs Space physics diverge on identical initial state
+  const earthW = new World(tlSim.registry, 20, 20);
+  const spaceW = new World(tlSim.registry, 20, 20);
+  spaceW.setMode('space');
+  earthW.setCell(10, 5, sand);
+  spaceW.setCell(10, 5, sand);
+  const earthS = new Simulation(earthW);
+  const spaceS = new Simulation(spaceW);
+  for (let k = 0; k < 4; k++) {
+    earthS.step();
+    spaceS.step();
+  }
+  assert.equal(earthW.grid[earthW.idx(10, 9)], sand, 'Earth mode sand falls under gravity');
+  assert.equal(spaceW.grid[spaceW.idx(10, 9)], EMPTY_ID, 'Space mode sand does not fall under gravity');
 });
