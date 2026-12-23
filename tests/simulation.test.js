@@ -1301,3 +1301,39 @@ test('phase 8: multi-cell piston arm extension/retraction, door, and CPU conditi
   assert.equal(restored.world.machines.machines.length, 1);
   assert.equal(restored.world.machines.machines[0].type, door.type);
 });
+
+test('phase 9: evolvable critter agents forage, starve, reproduce, and mutate genomes', () => {
+  // 1. Foraging: agent eats adjacent Plant and gains energy
+  const { registry, world, sim } = makeSim(16, 16, () => 0.1);
+  const plant = registry.idOf('plant');
+  const wall = registry.idOf('wall');
+  world.setCell(5, 8, wall);
+  world.setCell(6, 7, plant);
+  const forager = world.critters.spawn('ant', 5, 7, { energy: 80 });
+  sim.step();
+  assert.ok(forager.energy > 100, 'foraging agent should gain energy from eating plant');
+  assert.equal(world.grid[world.idx(6, 7)], EMPTY_ID, 'eaten plant cell should be cleared');
+
+  // 2. Starvation: agent with tiny energy dies and is pruned
+  const starver = world.critters.spawn('ant', 10, 7, { energy: 0.1 });
+  sim.step();
+  assert.equal(starver.alive, false, 'starved agent should die');
+  assert.ok(!world.critters.agents.includes(starver), 'dead agent should be pruned by CritterManager');
+
+  // 3. Reproduction + Genome Mutation
+  const parent = world.critters.spawn('firefly', 8, 5, { energy: 175, genome: 0b0010_000_01_0010_011 });
+  const beforeCount = world.critters.agents.length;
+  sim.step();
+  assert.equal(world.critters.agents.length, beforeCount + 1, 'high-energy agent should reproduce');
+  const child = world.critters.agents[world.critters.agents.length - 1];
+  assert.notEqual(child.genome, parent.genome, 'reproduced child should have a mutated 16-bit genome');
+
+  // 4. Radioactive exposure mutates genome
+  const rad = registry.idOf('radioactive');
+  const radSim = makeSim(12, 12, () => 0.1);
+  radSim.world.setCell(6, 6, rad);
+  const initialGenome = 0x1234;
+  const mutant = radSim.world.critters.spawn('ant', 5, 6, { energy: 120, genome: initialGenome });
+  radSim.sim.step();
+  assert.notEqual(mutant.genome, initialGenome, 'radioactive exposure should mutate agent genome');
+});

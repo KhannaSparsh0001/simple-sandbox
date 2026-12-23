@@ -1,5 +1,6 @@
 import { AMBIENT_TEMP, EMPTY_ID, ERASER_ID } from '../materials/registry.js';
 import { MachineManager } from '../entities/MachineManager.js';
+import { CritterManager } from '../entities/CritterManager.js';
 
 export const DEFAULT_WIDTH = 330;
 export const DEFAULT_HEIGHT = 200;
@@ -84,6 +85,7 @@ export class World {
     this.notes = '';
     this.labels = []; // [{ x, y, text }]
     this.machines = new MachineManager();
+    this.critters = new CritterManager();
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
@@ -436,6 +438,7 @@ export class World {
     this.notes = '';
     this.labels = [];
     this.machines.clear();
+    this.critters.clear();
     this.activeChunks.fill(0);
     this.nextActiveChunks.fill(0);
   }

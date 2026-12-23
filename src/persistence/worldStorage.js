@@ -19,6 +19,7 @@ export function serializeWorld(world) {
     notes: world.notes || '',
     labels: world.labels.slice(),
     machines: world.machines ? world.machines.serialize() : [],
+    critters: world.critters ? world.critters.serialize() : [],
     customMaterials: world.registry.customMaterials.slice(),
   };
 }
@@ -114,6 +115,9 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
     : [];
   if (world.machines) {
     world.machines.deserialize(data.machines);
+  }
+  if (world.critters) {
+    world.critters.deserialize(data.critters);
   }
 }
 

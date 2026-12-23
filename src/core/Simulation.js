@@ -302,6 +302,10 @@ export class Simulation {
       }
     }
 
+    if (w.critters?.agents.length) {
+      w.critters.step(w, this.tick, this.rng);
+    }
+
     // 5. Resolve phase transitions on active chunks.
     for (let cy = 0; cy < w.chunksY; cy++) {
       for (let cx = 0; cx < w.chunksX; cx++) {

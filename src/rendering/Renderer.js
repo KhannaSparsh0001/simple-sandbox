@@ -348,6 +348,28 @@ export class Renderer {
       }
     }
 
+    // Render continuous evolvable critter agents with genome-driven glow
+    if (w.critters?.agents.length && (this.overlayMode === 'material' || this.overlayMode === 'tags')) {
+      for (const a of w.critters.agents) {
+        if (!a.alive) continue;
+        const ax = Math.round(a.x);
+        const ay = Math.round(a.y);
+        if (!w.inside(ax, ay)) continue;
+        const p = w.idx(ax, ay) * 4;
+        const glow = ((a.genome >> 9) & 0x7) * 14;
+        if (a.species === 'ant') {
+          d[p] = clampByte(205 + glow); d[p + 1] = clampByte(88 + glow); d[p + 2] = clampByte(62 + (glow >> 1));
+        } else if (a.species === 'fish') {
+          d[p] = clampByte(242 + (glow >> 1)); d[p + 1] = clampByte(142 + glow); d[p + 2] = clampByte(64 + glow);
+        } else if (a.species === 'firefly') {
+          d[p] = clampByte(225 + glow); d[p + 1] = 255; d[p + 2] = clampByte(95 + glow);
+        } else {
+          d[p] = clampByte(218 + (glow >> 1)); d[p + 1] = clampByte(136 + glow); d[p + 2] = clampByte(153 + glow);
+        }
+        d[p + 3] = 255;
+      }
+    }
+
     this.ctx.putImageData(this.imgData, 0, 0);
   }
 }
