@@ -44,8 +44,8 @@ export function movePowder(world, x, y, i, rng = Math.random) {
   const m = world.grid[i];
   const reg = world.registry;
 
-  // Lightweight flutter for leaves, ash, and snow when falling through air.
-  if (world.grid[world.idx(x, ny)] === EMPTY_ID) {
+  // Lightweight flutter for leaves, ash, and snow when falling through air (disabled in vacuum).
+  if (!world.physics?.vacuum && world.grid[world.idx(x, ny)] === EMPTY_ID) {
     const isLeaf = m === reg.idOf('leaf');
     const isSnowOrAsh = m === reg.idOf('snow') || m === reg.idOf('ash');
     if ((isLeaf && rng() < 0.55) || (isSnowOrAsh && rng() < 0.2)) {

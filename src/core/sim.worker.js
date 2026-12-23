@@ -35,6 +35,7 @@ self.onmessage = (e) => {
     world.vy.set(msg.vy);
     world.gravity = msg.gravity;
     world.ambientTemp = msg.ambientTemp;
+    if (msg.physics) Object.assign(world.physics, msg.physics);
     world.wakeAll();
 
     const steps = msg.steps || 1;
@@ -50,6 +51,7 @@ self.onmessage = (e) => {
     self.postMessage(
       {
         type: 'frame',
+        epoch: msg.epoch,
         tick: sim.tick,
         soundFlags: world.soundFlags,
         grid: gridOut,

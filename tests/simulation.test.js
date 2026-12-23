@@ -892,3 +892,38 @@ test('notes and labels: persist across JSON save/load, share hash, and presets',
   assert.equal(world.removeLabelNear(10, 10, 4), true);
   assert.ok(!world.labels.some((l) => l.text === 'Custom Note'));
 });
+
+test('physics config: modes, vacuum ambient preservation, resetPhysics, and v3 persistence', () => {
+  const { registry, world, sim } = makeSim(12, 12);
+  const stone = registry.idOf('stone');
+
+  world.setMode('space');
+  assert.equal(world.physics.mode, 'space');
+  assert.equal(world.gravity, 0);
+  assert.equal(world.physics.vacuum, true);
+  assert.equal(world.physics.selfGravity, true);
+
+  // In vacuum, heated stone does not relax toward ambient 20C
+  world.setCell(5, 5, stone);
+  world.heat[world.idx(5, 5)] = 200;
+  for (let i = 0; i < 6; i++) sim.step();
+  assert.equal(world.heat[world.idx(5, 5)], 200);
+
+  // v3 save/load and share hash preserve physics config
+  const saved = serializeWorld(world);
+  const t1 = makeSim(12, 12);
+  loadWorldData(t1.world, saved);
+  assert.equal(t1.world.physics.mode, 'space');
+  assert.equal(t1.world.physics.vacuum, true);
+
+  const token = encodeWorldShareHash(world);
+  const t2 = makeSim(12, 12);
+  decodeWorldShareHash(t2.world, token);
+  assert.equal(t2.world.physics.mode, 'space');
+  assert.equal(t2.world.physics.selfGravity, true);
+
+  world.resetPhysics();
+  assert.equal(world.physics.mode, 'earth');
+  assert.equal(world.gravity, 1);
+  assert.equal(world.physics.vacuum, false);
+});

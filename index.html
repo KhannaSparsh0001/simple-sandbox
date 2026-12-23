@@ -94,6 +94,16 @@
             <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled>Copy</button>
             <button id="saveStampBtn" title="Save selection as reusable stamp" disabled>Save stamp</button>
             <label class="tb-select">
+              <span>Mode</span>
+              <select id="modeSelect" aria-label="Simulation mode">
+                <option value="earth" selected>Earth</option>
+                <option value="space">Space</option>
+                <option value="em">EM / Plasma</option>
+                <option value="pressure">Pressure Lab</option>
+              </select>
+            </label>
+            <button id="physicsBtn" title="Configure world physics laws">Physics</button>
+            <label class="tb-select">
               <span>Gravity</span>
               <select id="gravity" aria-label="Gravity mode">
                 <option value="1" selected>Normal</option>
@@ -302,6 +312,39 @@
         <button type="button" id="labelDeleteBtn" class="btn-danger" hidden>Remove</button>
         <button type="button" id="labelCancel">Cancel</button>
         <button type="submit" class="btn-primary">Save label</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="physicsModal" class="modal" aria-labelledby="physicsModalTitle">
+    <form id="physicsForm" method="dialog" novalidate>
+      <div class="modal-head">
+        <h2 id="physicsModalTitle">World Physics Laws</h2>
+        <button type="button" id="physicsClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Mode preset</span>
+          <select id="phMode">
+            <option value="earth">Earth (Standard)</option>
+            <option value="space">Space (Vacuum + Accretion)</option>
+            <option value="em">EM / Plasma</option>
+            <option value="pressure">Pressure Lab</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Thermal rate <strong id="phThermalVal">1.0×</strong></span>
+          <input id="phThermal" type="range" min="0" max="2" step="0.25" value="1">
+        </label>
+      </div>
+      <div class="check-row">
+        <label class="check"><input id="phVacuum" type="checkbox"> Vacuum (no drag / no ambient cooling)</label>
+        <label class="check"><input id="phSelfGrav" type="checkbox"> Self-Gravity</label>
+        <label class="check"><input id="phPressure" type="checkbox"> Pressure Grid</label>
+        <label class="check"><input id="phEM" type="checkbox"> EM Forces</label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="physicsReset">Reset defaults</button>
+        <button type="button" id="physicsDone" class="btn-primary">Done</button>
       </div>
     </form>
   </dialog>

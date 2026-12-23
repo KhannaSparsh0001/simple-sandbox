@@ -3,6 +3,55 @@ import { AMBIENT_TEMP, EMPTY_ID, ERASER_ID } from '../materials/registry.js';
 export const DEFAULT_WIDTH = 330;
 export const DEFAULT_HEIGHT = 200;
 
+export function createPhysicsConfig(mode = 'earth') {
+  if (mode === 'space') {
+    return {
+      mode: 'space',
+      gravity: 0,
+      vacuum: true,
+      selfGravity: true,
+      pressureEnabled: false,
+      emEnabled: false,
+      thermalScale: 0.5,
+      impactHeating: true,
+    };
+  }
+  if (mode === 'em') {
+    return {
+      mode: 'em',
+      gravity: 0,
+      vacuum: true,
+      selfGravity: false,
+      pressureEnabled: false,
+      emEnabled: true,
+      thermalScale: 1,
+      impactHeating: false,
+    };
+  }
+  if (mode === 'pressure') {
+    return {
+      mode: 'pressure',
+      gravity: 1,
+      vacuum: false,
+      selfGravity: false,
+      pressureEnabled: true,
+      emEnabled: false,
+      thermalScale: 1,
+      impactHeating: false,
+    };
+  }
+  return {
+    mode: 'earth',
+    gravity: 1,
+    vacuum: false,
+    selfGravity: false,
+    pressureEnabled: false,
+    emEnabled: false,
+    thermalScale: 1,
+    impactHeating: false,
+  };
+}
+
 /**
  * Holds typed-array grid state, undo/redo history, and cell/brush helpers.
  */
@@ -28,7 +77,7 @@ export class World {
     this.nextActiveChunks = new Uint8Array(this.chunksX * this.chunksY);
 
     this.heat.fill(AMBIENT_TEMP);
-    this.gravity = 1; // 1 = normal, 0 = zero-G, -1 = inverted
+    this.physics = createPhysicsConfig('earth');
     this.ambientTemp = AMBIENT_TEMP;
     this.soundFlags = 0; // bit 1 = spark, bit 2 = sizzle, bit 4 = pop
     this.notes = '';
@@ -36,6 +85,25 @@ export class World {
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
+  }
+
+  get gravity() {
+    return this.physics.gravity;
+  }
+
+  set gravity(val) {
+    this.physics.gravity = val;
+  }
+
+  setMode(mode) {
+    this.physics = createPhysicsConfig(mode);
+    this.wakeAll();
+  }
+
+  resetPhysics() {
+    this.physics = createPhysicsConfig('earth');
+    this.ambientTemp = AMBIENT_TEMP;
+    this.wakeAll();
   }
 
   idx(x, y) {

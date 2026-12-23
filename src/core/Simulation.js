@@ -39,42 +39,54 @@ export class Simulation {
     w.nextActiveChunks.fill(0);
 
     // 2. Thermal conduction (pairwise symmetric flux) and ambient relaxation on active chunks.
-    for (let cy = 0; cy < w.chunksY; cy++) {
-      for (let cx = 0; cx < w.chunksX; cx++) {
-        if (!w.activeChunks[cy * w.chunksX + cx]) continue;
-        const y0 = cy * w.chunkSize;
-        const y1 = Math.min(w.height, y0 + w.chunkSize);
-        const x0 = cx * w.chunkSize;
-        const x1 = Math.min(w.width, x0 + w.chunkSize);
-        for (let y = y0; y < y1; y++) {
-          for (let x = x0; x < x1; x++) {
-            const i = w.idx(x, y);
-            const kA = reg.get(w.grid[i])?.thermalConductivity ?? 0.04;
-            if (x + 1 < w.width) {
-              const r = i + 1;
-              const kB = reg.get(w.grid[r])?.thermalConductivity ?? 0.04;
-              const flux = (w.heat[r] - w.heat[i]) * Math.min(kA, kB) * 0.15;
-              if (Math.abs(flux) > 0.01) {
-                w.heat[i] += flux;
-                w.heat[r] -= flux;
-                w.nextActiveChunks[cy * w.chunksX + cx] = 1;
+    const tScale = w.physics?.thermalScale ?? 1;
+    const vac = Boolean(w.physics?.vacuum);
+    if (tScale > 0) {
+      for (let cy = 0; cy < w.chunksY; cy++) {
+        for (let cx = 0; cx < w.chunksX; cx++) {
+          if (!w.activeChunks[cy * w.chunksX + cx]) continue;
+          const y0 = cy * w.chunkSize;
+          const y1 = Math.min(w.height, y0 + w.chunkSize);
+          const x0 = cx * w.chunkSize;
+          const x1 = Math.min(w.width, x0 + w.chunkSize);
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const i = w.idx(x, y);
+              const mA = w.grid[i];
+              if (vac && mA === EMPTY_ID) continue;
+              const kA = reg.get(mA)?.thermalConductivity ?? 0.04;
+              if (x + 1 < w.width) {
+                const r = i + 1;
+                const mB = w.grid[r];
+                if (!vac || mB !== EMPTY_ID) {
+                  const kB = reg.get(mB)?.thermalConductivity ?? 0.04;
+                  const flux = (w.heat[r] - w.heat[i]) * Math.min(kA, kB) * 0.15 * tScale;
+                  if (Math.abs(flux) > 0.01) {
+                    w.heat[i] += flux;
+                    w.heat[r] -= flux;
+                    w.nextActiveChunks[cy * w.chunksX + cx] = 1;
+                  }
+                }
               }
-            }
-            if (y + 1 < w.height) {
-              const d = i + w.width;
-              const kB = reg.get(w.grid[d])?.thermalConductivity ?? 0.04;
-              const flux = (w.heat[d] - w.heat[i]) * Math.min(kA, kB) * 0.15;
-              if (Math.abs(flux) > 0.01) {
-                w.heat[i] += flux;
-                w.heat[d] -= flux;
-                w.nextActiveChunks[cy * w.chunksX + cx] = 1;
+              if (y + 1 < w.height) {
+                const d = i + w.width;
+                const mB = w.grid[d];
+                if (!vac || mB !== EMPTY_ID) {
+                  const kB = reg.get(mB)?.thermalConductivity ?? 0.04;
+                  const flux = (w.heat[d] - w.heat[i]) * Math.min(kA, kB) * 0.15 * tScale;
+                  if (Math.abs(flux) > 0.01) {
+                    w.heat[i] += flux;
+                    w.heat[d] -= flux;
+                    w.nextActiveChunks[cy * w.chunksX + cx] = 1;
+                  }
+                }
               }
             }
           }
         }
       }
     }
-    if (this.tick % 3 === 0) {
+    if (!w.physics?.vacuum && this.tick % 3 === 0) {
       const amb = w.ambientTemp ?? AMBIENT_TEMP;
       for (let cy = 0; cy < w.chunksY; cy++) {
         for (let cx = 0; cx < w.chunksX; cx++) {

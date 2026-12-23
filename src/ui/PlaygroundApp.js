@@ -306,8 +306,16 @@ export function mountPlayground(root = document) {
   let simWorker = null;
   let workerEnabled = false;
   let workerPending = false;
+  let worldEpoch = 0;
   let mediaRecorder = null;
   let recordedChunks = [];
+
+  function syncPhysicsUI() {
+    root.getElementById('modeSelect').value = world.physics.mode || 'earth';
+    root.getElementById('gravity').value = String(world.gravity);
+    root.getElementById('ambientTemp').value = String(world.ambientTemp);
+    root.getElementById('ambientVal').textContent = `${world.ambientTemp}°`;
+  }
 
   function dispatchSoundFlags(flags) {
     if (sound.enabled && flags) {
@@ -334,6 +342,7 @@ export function mountPlayground(root = document) {
             workerPending = true;
             simWorker.postMessage({
               type: 'step',
+              epoch: worldEpoch,
               steps: stepsToRun,
               grid: world.grid,
               life: world.life,
@@ -343,6 +352,7 @@ export function mountPlayground(root = document) {
               vy: world.vy,
               gravity: world.gravity,
               ambientTemp: world.ambientTemp,
+              physics: { ...world.physics },
             });
           }
         } else {
@@ -724,17 +734,31 @@ export function mountPlayground(root = document) {
   });
 
   root.getElementById('clear').onclick = () => {
+    worldEpoch++;
+    workerPending = false;
     world.clear(true);
     syncLabBanner();
     renderFrame();
   };
 
   root.getElementById('reset').onclick = () => {
+    worldEpoch++;
+    workerPending = false;
+    speedAccum = 0;
+    sim.tick = 0;
     world.clear(true);
-    syncLabBanner();
+    world.resetPhysics();
     paused = false;
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+    lastPresetId = '';
+    replayPresetBtn.disabled = true;
     root.getElementById('pause').textContent = 'Pause';
     modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
+    syncPhysicsUI();
+    syncLabBanner();
     renderFrame();
   };
 
@@ -902,7 +926,7 @@ export function mountPlayground(root = document) {
         simWorker.onmessage = (ev) => {
           const d = ev.data;
           if (d?.type === 'frame') {
-            if (!painting) {
+            if (!painting && d.epoch === worldEpoch) {
               world.grid.set(d.grid);
               world.life.set(d.life);
               world.state.set(d.state);
@@ -1018,6 +1042,59 @@ export function mountPlayground(root = document) {
     renderPreview();
   });
 
+  root.getElementById('modeSelect').addEventListener('change', (e) => {
+    world.setMode(e.target.value);
+    syncPhysicsUI();
+  });
+
+  const physicsModal = root.getElementById('physicsModal');
+  const phMode = root.getElementById('phMode');
+  const phThermal = root.getElementById('phThermal');
+  const phThermalVal = root.getElementById('phThermalVal');
+  const phVacuum = root.getElementById('phVacuum');
+  const phSelfGrav = root.getElementById('phSelfGrav');
+  const phPressure = root.getElementById('phPressure');
+  const phEM = root.getElementById('phEM');
+
+  function syncPhysicsModal() {
+    phMode.value = world.physics.mode || 'earth';
+    phThermal.value = String(world.physics.thermalScale ?? 1);
+    phThermalVal.textContent = `${phThermal.value}×`;
+    phVacuum.checked = Boolean(world.physics.vacuum);
+    phSelfGrav.checked = Boolean(world.physics.selfGravity);
+    phPressure.checked = Boolean(world.physics.pressureEnabled);
+    phEM.checked = Boolean(world.physics.emEnabled);
+  }
+
+  root.getElementById('physicsBtn').onclick = () => {
+    syncPhysicsModal();
+    physicsModal.showModal();
+  };
+  root.getElementById('physicsClose').onclick = () => physicsModal.close();
+  root.getElementById('physicsDone').onclick = () => physicsModal.close();
+  physicsModal.addEventListener('click', (e) => {
+    if (e.target === physicsModal) physicsModal.close();
+  });
+  phMode.addEventListener('change', () => {
+    world.setMode(phMode.value);
+    syncPhysicsUI();
+    syncPhysicsModal();
+  });
+  phThermal.addEventListener('input', () => {
+    world.physics.thermalScale = Number(phThermal.value);
+    phThermalVal.textContent = `${phThermal.value}×`;
+    world.wakeAll();
+  });
+  phVacuum.addEventListener('change', () => { world.physics.vacuum = phVacuum.checked; world.wakeAll(); });
+  phSelfGrav.addEventListener('change', () => { world.physics.selfGravity = phSelfGrav.checked; world.wakeAll(); });
+  phPressure.addEventListener('change', () => { world.physics.pressureEnabled = phPressure.checked; world.wakeAll(); });
+  phEM.addEventListener('change', () => { world.physics.emEnabled = phEM.checked; world.wakeAll(); });
+  root.getElementById('physicsReset').onclick = () => {
+    world.resetPhysics();
+    syncPhysicsUI();
+    syncPhysicsModal();
+  };
+
   root.getElementById('gravity').addEventListener('change', (e) => {
     world.gravity = Number(e.target.value);
     world.wakeAll();
@@ -1055,7 +1132,10 @@ export function mountPlayground(root = document) {
     try {
       const data = JSON.parse(await f.text());
       loadWorldData(world, data, (cm) => addToolButton(cm, root.getElementById('special'), false));
+      worldEpoch++;
+      workerPending = false;
       bannerDismissed = false;
+      syncPhysicsUI();
       syncLabBanner();
       renderFrame();
     } catch (err) {
@@ -1347,9 +1427,7 @@ export function mountPlayground(root = document) {
       decodeWorldShareHash(world, window.location.hash.slice(3), (cm) =>
         addToolButton(cm, root.getElementById('special'), false)
       );
-      root.getElementById('gravity').value = String(world.gravity);
-      root.getElementById('ambientTemp').value = String(world.ambientTemp);
-      root.getElementById('ambientVal').textContent = `${world.ambientTemp}°`;
+      syncPhysicsUI();
       syncLabBanner();
     } catch {
       // Ignore malformed share hash on startup.

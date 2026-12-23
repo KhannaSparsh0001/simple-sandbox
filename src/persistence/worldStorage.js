@@ -1,7 +1,7 @@
 import { AMBIENT_TEMP, EMPTY_ID, MAX_MATERIAL_ID } from '../materials/registry.js';
 
 export const SAVE_FORMAT = 'simple-sandbox';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function serializeWorld(world) {
   return {
@@ -15,6 +15,7 @@ export function serializeWorld(world) {
     heat: Array.from(world.heat),
     gravity: world.gravity,
     ambientTemp: world.ambientTemp,
+    physics: { ...world.physics },
     notes: world.notes || '',
     labels: world.labels.slice(),
     customMaterials: world.registry.customMaterials.slice(),
@@ -99,6 +100,9 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   } else {
     world.heat.fill(AMBIENT_TEMP);
   }
+  if (data.physics && typeof data.physics === 'object') {
+    Object.assign(world.physics, data.physics);
+  }
   if (data.gravity === 1 || data.gravity === 0 || data.gravity === -1) world.gravity = data.gravity;
   if (Number.isFinite(data.ambientTemp)) world.ambientTemp = data.ambientTemp;
   world.notes = typeof data.notes === 'string' ? data.notes : '';
@@ -133,6 +137,7 @@ export function encodeWorldShareHash(world) {
     h: world.height,
     g: world.gravity,
     a: world.ambientTemp,
+    p: world.physics,
     n: world.notes || '',
     l: world.labels,
     r: runs,
@@ -177,6 +182,7 @@ export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
       width: data.w,
       height: data.h,
       grid: expanded,
+      physics: data.p && typeof data.p === 'object' ? data.p : undefined,
       notes: typeof data.n === 'string' ? data.n : '',
       labels: Array.isArray(data.l) ? data.l : [],
       customMaterials: Array.isArray(data.c) ? data.c : [],
