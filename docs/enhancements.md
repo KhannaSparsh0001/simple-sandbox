@@ -76,3 +76,24 @@ To support these modes at 60 FPS in pure JavaScript without `O(N²)` lag, split 
 - **Electrolysis (`Water` + `Electricity`):** Current through `Water` splits it into rising `Hydrogen` and `Oxygen` fuel bubbles.
 - **Electromagnetic Induction:** Pulsing `Electricity` in a `Copper` coil induces current across an air gap into a nearby secondary `Copper` coil.
 
+---
+
+## Exotic Matter, Quantum & Relativistic Physics
+
+- **Gravitational Lensing & Time Dilation:** Bend `Laser` beams and warp visuals near `Black Hole`s / massive stars, and slow local simulation tick rates near event horizons.
+- **Antimatter & Pair Annihilation:** `Antimatter` mirrors normal matter until touching any normal particle, annihilating both into `Plasma`, gamma `Laser` bursts, and massive shockwaves.
+- **Superconductors & Quantum Levitation:** Cooling `Copper`/`Metal` below `-150°C` enables zero-resistance eternal current loops and magnetic levitation above `Magnet`s.
+- **Non-Newtonian Fluids (Oobleck):** Flows like `Water` at low speed, but behaves as a rigid solid under high-velocity impact (`vx/vy` or blast waves).
+- **Roche Limit & Planetary Rings (`Space Mode`):** Tidal shear rips orbiting planets/moons apart into spinning debris rings when they cross too close to a star or `Black Hole`.
+
+---
+
+## Evolution, Weather & Meta-Tools
+
+- **Evolvable Critter DNA:** Tiny mutable genomes (`speed`, `heatTolerance`, `diet`, `glow`, `aggression`) allowing populations to adapt to lava, deep water, or radiation.
+- **Crystal Nucleation & Geodes:** Saturated `Salt`/mineral pools grow faceted crystalline structures along cool walls and temperature gradients.
+- **Dynamic Weather & Lightning:** Rising `Steam` forms drifting `Cloud`s that build static charge and discharge **Lightning** down to tall `Metal`/`Copper` rods.
+- **Programmable Microchip (`CPU`) Block:** Bind compact conditional rules (`if sensorA && temp > 100 then pulse out`) to build smart reactors, displays, or calculators.
+- **Timeline Scrubber & Split-Screen Physics:** Ring-buffer scrubber to rewind/play back explosions frame-by-frame, plus split-screen comparison of two physics rulesets side by side.
+
+
