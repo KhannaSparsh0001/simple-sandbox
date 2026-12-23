@@ -21,6 +21,7 @@ export class MacroGrid {
     this.gy = new Float32Array(this.size);
     this.ex = new Float32Array(this.size);
     this.ey = new Float32Array(this.size);
+    this.attractors = [];
   }
 
   idx(cx, cy) {
@@ -94,6 +95,7 @@ export class MacroGrid {
     this.mass.fill(0);
     this.charge.fill(0);
     this.solidRatio.fill(0);
+    this.attractors = [];
 
     const reg = world.registry;
     const elecId = reg.idOf('electricity');
@@ -102,6 +104,8 @@ export class MacroGrid {
     const batId = reg.idOf('battery');
     const magId = reg.idOf('magnet');
     const nsId = reg.idOf('neutronstar');
+    const wdId = reg.idOf('whitedwarf');
+    const bhId = reg.idOf('blackhole');
     const invChunkArea = 1 / (this.chunkSize * this.chunkSize);
 
     for (let y = 0; y < world.height; y++) {
@@ -115,7 +119,11 @@ export class MacroGrid {
         const def = reg.get(m);
         if (!def) continue;
 
-        this.mass[c] += def.density;
+        const cellMass = m === bhId ? 20000 : def.density;
+        this.mass[c] += cellMass;
+        if ((m === bhId || m === nsId || m === wdId) && this.attractors.length < 32) {
+          this.attractors.push({ x, y, mass: cellMass });
+        }
         if (def.class === 'solid' || def.class === 'tool') {
           this.solidRatio[c] += invChunkArea;
         }

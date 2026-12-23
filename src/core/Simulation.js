@@ -57,6 +57,10 @@ export class Simulation {
           w.activeChunks[c] = 1;
         }
       }
+      for (let a = 0; a < this.macro.attractors.length; a++) {
+        const att = this.macro.attractors[a];
+        w.activeChunks[this.macro.cellToChunk(att.x, att.y)] = 1;
+      }
     }
     if (w.physics?.emEnabled) {
       this.macro.stepEM();
@@ -235,9 +239,22 @@ export class Simulation {
               w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + Math.sign(ey)));
             }
           }
-          if (w.physics?.selfGravity && cls && cls !== 'tool' && cls !== 'energy') {
-            const gx = this.macro.gx[c];
-            const gy = this.macro.gy[c];
+          if (w.physics?.selfGravity && cls && cls !== 'tool' && cls !== 'energy' && cls !== 'solid') {
+            let gx = this.macro.gx[c];
+            let gy = this.macro.gy[c];
+            for (let a = 0; a < this.macro.attractors.length; a++) {
+              const att = this.macro.attractors[a];
+              const dx = att.x - x;
+              const dy = att.y - y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 > 0 && d2 <= 400) {
+                const softD2 = d2 + 1.5;
+                const invD = 1 / Math.sqrt(softD2);
+                const f = (att.mass * 0.00018) / softD2;
+                gx += dx * invD * f;
+                gy += dy * invD * f;
+              }
+            }
             if (Math.abs(gx) > 0.01 && this.rng() < Math.min(1, Math.abs(gx))) {
               w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + Math.sign(gx)));
             }

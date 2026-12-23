@@ -1541,3 +1541,34 @@ test('v3-roadmap phase 5: calm Space chunk sleeps and cached IDs support custom 
   sim.step();
   assert.equal(world.grid[world.idx(6, 3)], custom.id, 'custom material should simulate with cached reaction IDs');
 });
+
+test('v3-roadmap phase 6: Black Hole mass > Sand, intra-chunk accretion, and solid immunity', () => {
+  // 1. Single Black Hole pixel has greater macro.mass than 10 pixels of Sand
+  const { registry, world, sim } = makeSim(32, 32, () => 0.1);
+  const bh = registry.idOf('blackhole');
+  const sand = registry.idOf('sand');
+  const ns = registry.idOf('neutronstar');
+  const stone = registry.idOf('stone');
+
+  world.setMode('space');
+  world.setCell(4, 4, bh);
+  for (let k = 0; k < 10; k++) world.setCell(20 + k, 4, sand);
+  sim.macro.aggregateFromWorld(world);
+  assert.ok(sim.macro.mass[0] > sim.macro.mass[1], 'single Black Hole pixel should outweigh 10 Sand pixels');
+
+  // 2. Intra-chunk pull: Sand 4 pixels from Neutron Star in same 16x16 chunk accelerates toward it
+  const intra = makeSim(32, 32, () => 0.01);
+  intra.world.setMode('space');
+  intra.world.setCell(8, 8, ns);
+  intra.world.setCell(4, 8, sand);
+  for (let t = 0; t < 4; t++) intra.sim.step();
+  assert.equal(intra.world.grid[intra.world.idx(4, 8)], EMPTY_ID, 'sand in same chunk should accelerate toward Neutron Star');
+
+  // 3. Solids (Stone, Neutron Star) do not slide apart under selfGravity
+  const sol = makeSim(32, 32, () => 0.1);
+  sol.world.setMode('space');
+  sol.world.setCell(25, 8, bh);
+  sol.world.setCell(5, 8, stone);
+  for (let t = 0; t < 5; t++) sol.sim.step();
+  assert.equal(sol.world.grid[sol.world.idx(5, 8)], stone, 'Stone solid should not slide apart under selfGravity');
+});
