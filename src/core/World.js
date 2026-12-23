@@ -184,6 +184,9 @@ export class World {
     this.grid[i] = materialId;
     this.life[i] = lifeValue;
     this.state[i] = stateValue;
+    this.vx[i] = 0;
+    this.vy[i] = 0;
+    this.heat[i] = this.ambientTemp;
     this.wake(x, y);
   }
 
@@ -214,7 +217,7 @@ export class World {
       this.state[i] = 0;
       this.vx[i] = 0;
       this.vy[i] = 0;
-      this.heat[i] = AMBIENT_TEMP;
+      this.heat[i] = this.ambientTemp;
       this.wake(x, y);
       return;
     }
@@ -228,6 +231,9 @@ export class World {
 
     if (canPaintOver) {
       this.grid[i] = materialId;
+      this.vx[i] = 0;
+      this.vy[i] = 0;
+      this.heat[i] = this.ambientTemp;
       if (
         materialId === this.registry.idOf('conveyor') ||
         materialId === this.registry.idOf('fan') ||
@@ -316,7 +322,9 @@ export class World {
         this.grid[i] = EMPTY_ID;
         this.life[i] = 0;
         this.state[i] = 0;
-        this.heat[i] = AMBIENT_TEMP;
+        this.vx[i] = 0;
+        this.vy[i] = 0;
+        this.heat[i] = this.ambientTemp;
         this.wake(x, y);
       } else {
         this.grid[i] = replacementId;
@@ -432,7 +440,7 @@ export class World {
     this.grid.fill(EMPTY_ID);
     this.life.fill(0);
     this.state.fill(0);
-    this.heat.fill(AMBIENT_TEMP);
+    this.heat.fill(this.ambientTemp);
     this.vx.fill(0);
     this.vy.fill(0);
     this.notes = '';
@@ -473,7 +481,9 @@ export class World {
           this.grid[i] = EMPTY_ID;
           this.life[i] = 0;
           this.state[i] = 0;
-          this.heat[i] = AMBIENT_TEMP;
+          this.vx[i] = 0;
+          this.vy[i] = 0;
+          this.heat[i] = this.ambientTemp;
           this.wake(x, y);
           removed++;
         }

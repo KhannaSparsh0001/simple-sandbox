@@ -765,11 +765,23 @@ export function mountPlayground(root = document) {
     labelModal.close();
   });
 
+  function resetTimelineUI() {
+    timeline.clear();
+    const scrub = root.getElementById('timelineScrub');
+    const tVal = root.getElementById('timelineVal');
+    if (scrub) {
+      scrub.max = '0';
+      scrub.value = '0';
+    }
+    if (tVal) tVal.textContent = '0/0';
+  }
+
   root.getElementById('clear').onclick = () => {
     worldEpoch++;
     workerPending = false;
     world.clear(true);
     sim.macro.resetFields();
+    resetTimelineUI();
     syncLabBanner();
     renderFrame();
   };
@@ -779,9 +791,10 @@ export function mountPlayground(root = document) {
     workerPending = false;
     speedAccum = 0;
     sim.tick = 0;
-    world.clear(true);
     world.resetPhysics();
+    world.clear(true);
     sim.macro.resetFields();
+    resetTimelineUI();
     paused = false;
     zoom = 1;
     panX = 0;
@@ -821,6 +834,7 @@ export function mountPlayground(root = document) {
     if (!presetSelect.value) return;
     lastPresetId = presetSelect.value;
     loadPreset(world, lastPresetId);
+    resetTimelineUI();
     bannerDismissed = false;
     syncLabBanner();
     replayPresetBtn.disabled = false;
@@ -831,6 +845,7 @@ export function mountPlayground(root = document) {
   replayPresetBtn.onclick = () => {
     if (!lastPresetId) return;
     loadPreset(world, lastPresetId);
+    resetTimelineUI();
     bannerDismissed = false;
     syncLabBanner();
     syncPhysicsUI();
@@ -1200,6 +1215,7 @@ export function mountPlayground(root = document) {
       loadWorldData(world, data, (cm) => addToolButton(cm, root.getElementById('special'), false));
       worldEpoch++;
       workerPending = false;
+      resetTimelineUI();
       bannerDismissed = false;
       syncPhysicsUI();
       syncLabBanner();

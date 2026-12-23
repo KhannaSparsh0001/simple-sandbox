@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createDefaultRegistry } from '../src/materials/definitions.js';
-import { AMBIENT_TEMP, EMPTY_ID } from '../src/materials/registry.js';
+import { AMBIENT_TEMP, EMPTY_ID, ERASER_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
 import { TimelineBuffer } from '../src/core/TimelineBuffer.js';
@@ -1391,4 +1391,33 @@ test('phase 10: timeline rewind, gravitational laser lensing, time dilation, and
   }
   assert.equal(earthW.grid[earthW.idx(10, 9)], sand, 'Earth mode sand falls under gravity');
   assert.equal(spaceW.grid[spaceW.idx(10, 9)], EMPTY_ID, 'Space mode sand does not fall under gravity');
+});
+
+test('v3-roadmap phase 1: ambientTemp erase/clear hygiene and setCell heat/velocity reset', () => {
+  const { registry, world } = makeSim(12, 12);
+  const sand = registry.idOf('sand');
+  const lava = registry.idOf('lava');
+
+  // 1. Space mode erase and clear preserve -200C ambientTemp
+  world.setMode('space');
+  world.setCell(4, 4, lava);
+  world.heat[world.idx(4, 4)] = 650;
+  world.paintBrush(4, 4, ERASER_ID, 1);
+  assert.equal(world.heat[world.idx(4, 4)], -200, 'erasing in Space mode should reset heat to -200C');
+
+  world.setCell(5, 5, sand);
+  world.heat[world.idx(5, 5)] = 500;
+  world.clear(false);
+  assert.equal(world.heat[world.idx(5, 5)], -200, 'clear() in Space mode should reset heat to -200C');
+
+  // 2. setCell resets stale heat and vx/vy
+  world.resetPhysics();
+  world.setCell(3, 3, lava);
+  world.heat[world.idx(3, 3)] = 650;
+  world.vx[world.idx(3, 3)] = 4;
+  world.vy[world.idx(3, 3)] = -2;
+  world.setCell(3, 3, sand);
+  assert.equal(world.heat[world.idx(3, 3)], AMBIENT_TEMP, 'setCell should reset stale heat to world.ambientTemp');
+  assert.equal(world.vx[world.idx(3, 3)], 0, 'setCell should reset vx');
+  assert.equal(world.vy[world.idx(3, 3)], 0, 'setCell should reset vy');
 });
