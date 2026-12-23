@@ -48,6 +48,8 @@
           <button id="save">Save PNG</button><button id="saveWorld">Save world</button>
           <button id="loadWorld">Load world</button><button id="fullscreen">Fullscreen</button>
           <button id="reset">Reset world</button><button id="share">Share link</button>
+          <button id="recordBtn" title="Record timelapse WebM video">Record</button>
+          <button id="workerBtn" title="Offload simulation to Web Worker">Worker: off</button>
           <select id="stampSelect" class="preset-select" aria-label="Load saved stamp">
             <option value="">Stamps...</option>
           </select>
@@ -100,7 +102,7 @@
             </label>
             <label class="tb-slider">
               <span>Temp <strong id="ambientVal">20°</strong></span>
-              <input id="ambientTemp" type="range" min="-30" max="150" value="20" step="5" aria-label="Ambient temperature">
+              <input id="ambientTemp" type="range" min="-30" max="600" value="20" step="10" aria-label="Ambient temperature">
             </label>
             <label class="tb-select">
               <span>View</span>

@@ -824,3 +824,19 @@ test('physics: U-tube water equalizes across connected columns', () => {
   for (let i = 0; i < 6; i++) sim.step();
   assert.equal(world.grid[world.idx(7, 8)], water, 'water should rise into right shaft');
 });
+
+test('environment: high ambientTemp (550C) melts sand into glass and 640x400 grid steps cleanly', () => {
+  const { registry, world, sim } = makeSim(10, 10);
+  const sand = registry.idOf('sand');
+  const glass = registry.idOf('glass');
+
+  world.setCell(5, 9, sand);
+  world.heat[world.idx(5, 9)] = 490;
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 9)], glass);
+
+  const big = makeSim(640, 400);
+  big.world.setCell(100, 100, big.registry.idOf('sand'));
+  big.sim.step();
+  assert.equal(big.world.grid[big.world.idx(100, 101)], big.registry.idOf('sand'));
+});

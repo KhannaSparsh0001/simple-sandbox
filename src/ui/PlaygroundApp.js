@@ -263,6 +263,20 @@ export function mountPlayground(root = document) {
     if (renderer.overlayMode === 'tags') renderTags();
   }
 
+  let simWorker = null;
+  let workerEnabled = false;
+  let workerPending = false;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+
+  function dispatchSoundFlags(flags) {
+    if (sound.enabled && flags) {
+      if (flags & 1) sound.playSpark();
+      if (flags & 2) sound.playSizzle();
+      if (flags & 4) sound.playPop();
+    }
+  }
+
   function loop(now = performance.now()) {
     fpsFrames++;
     if (now - fpsLastTime >= 500) {
@@ -272,16 +286,31 @@ export function mountPlayground(root = document) {
     }
     if (!paused && !hiddenPaused) {
       speedAccum += speed;
-      while (speedAccum >= 1) {
-        sim.step();
-        speedAccum -= 1;
+      const stepsToRun = Math.floor(speedAccum);
+      speedAccum -= stepsToRun;
+      if (stepsToRun > 0) {
+        if (workerEnabled && simWorker) {
+          if (!workerPending && !painting) {
+            workerPending = true;
+            simWorker.postMessage({
+              type: 'step',
+              steps: stepsToRun,
+              grid: world.grid,
+              life: world.life,
+              state: world.state,
+              heat: world.heat,
+              vx: world.vx,
+              vy: world.vy,
+              gravity: world.gravity,
+              ambientTemp: world.ambientTemp,
+            });
+          }
+        } else {
+          for (let n = 0; n < stepsToRun; n++) sim.step();
+          dispatchSoundFlags(world.soundFlags);
+          world.soundFlags = 0;
+        }
       }
-      if (sound.enabled && world.soundFlags) {
-        if (world.soundFlags & 1) sound.playSpark();
-        if (world.soundFlags & 2) sound.playSizzle();
-        if (world.soundFlags & 4) sound.playPop();
-      }
-      world.soundFlags = 0;
     }
     renderFrame();
     rafId = requestAnimationFrame(loop);
@@ -706,6 +735,82 @@ export function mountPlayground(root = document) {
       group.style.display = visible > 0 ? '' : 'none';
     });
   });
+
+  root.getElementById('recordBtn').onclick = (e) => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      e.target.textContent = 'Record';
+      return;
+    }
+    if (typeof canvas.captureStream !== 'function' || typeof globalThis.MediaRecorder !== 'function') {
+      inspectInfoEl.textContent = 'Video recording is not supported in this browser.';
+      return;
+    }
+    try {
+      recordedChunks = [];
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) recordedChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'simple-sandbox-timelapse.webm';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        inspectInfoEl.textContent = 'Saved simple-sandbox-timelapse.webm!';
+      };
+      mediaRecorder.start();
+      e.target.textContent = 'Stop rec';
+      inspectInfoEl.textContent = 'Recording timelapse... click Stop rec to download.';
+    } catch (err) {
+      inspectInfoEl.textContent = 'Could not start recording: ' + err.message;
+    }
+  };
+
+  root.getElementById('workerBtn').onclick = (e) => {
+    if (typeof globalThis.Worker !== 'function') {
+      inspectInfoEl.textContent = 'Web Workers are not supported in this browser.';
+      return;
+    }
+    workerEnabled = !workerEnabled;
+    if (workerEnabled) {
+      if (!simWorker) {
+        simWorker = new Worker('./src/core/sim.worker.js', { type: 'module' });
+        simWorker.onmessage = (ev) => {
+          const d = ev.data;
+          if (d?.type === 'frame') {
+            if (!painting) {
+              world.grid.set(d.grid);
+              world.life.set(d.life);
+              world.state.set(d.state);
+              world.heat.set(d.heat);
+              world.vx.set(d.vx);
+              world.vy.set(d.vy);
+              sim.tick = d.tick;
+              dispatchSoundFlags(d.soundFlags);
+            }
+            workerPending = false;
+          }
+        };
+      }
+      simWorker.postMessage({
+        type: 'init',
+        width: world.width,
+        height: world.height,
+        customMaterials: registry.customMaterials,
+      });
+      workerPending = false;
+      e.target.textContent = 'Worker: on';
+      inspectInfoEl.textContent = 'Simulation offloaded to Web Worker.';
+    } else {
+      e.target.textContent = 'Worker: off';
+      workerPending = false;
+      inspectInfoEl.textContent = 'Simulation running on main thread.';
+    }
+  };
 
   root.getElementById('share').onclick = async () => {
     try {
@@ -1137,6 +1242,7 @@ export function mountPlayground(root = document) {
     registry,
     destroy() {
       cancelAnimationFrame(rafId);
+      simWorker?.terminate();
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('visibilitychange', onVisibilityChange);
