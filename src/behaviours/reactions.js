@@ -85,10 +85,13 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     blackhole: reg.idOf('blackhole'),
     magnet: reg.idOf('magnet'),
     cloud: reg.idOf('cloud'),
+    helium: reg.idOf('helium'),
+    whitedwarf: reg.idOf('whitedwarf'),
+    neutronstar: reg.idOf('neutronstar'),
   };
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
-  if (def.conductivity > 0 && world.state[i] > 0) {
+  if (def.conductivity > 0 && world.state[i] > 0 && m !== ID.neutronstar) {
     if (world.state[i] >= 4) {
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
@@ -151,6 +154,115 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           return;
         }
       }
+    }
+  }
+
+  if (m === ID.neutronstar) {
+    world.heat[i] = 1900;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === ID.neutronstar) {
+          // Kilonova: two colliding Neutron Stars collapse into a Black Hole
+          world.grid[i] = ID.blackhole;
+          world.grid[j] = ID.radioactive;
+          world.heat[j] = 1800;
+          applyBlastShockwave(world, x, y, 6, 18, 6);
+          return;
+        }
+        if (v !== EMPTY_ID && v !== ID.wall && v !== ID.blackhole && v !== ID.whitedwarf) {
+          world.heat[j] = Math.min(2000, world.heat[j] + 120);
+        }
+      }
+    }
+    world.state[i] = (world.state[i] + 1) & 15;
+    if ((world.state[i] & 3) === 0) {
+      const theta = (world.state[i] / 16) * Math.PI * 2;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      for (const sign of [-1, 1]) {
+        for (let d = 2; d <= 5; d++) {
+          const jx = Math.round(x + cosT * d * sign);
+          const jy = Math.round(y + sinT * d * sign);
+          if (!world.inside(jx, jy)) break;
+          const jj = world.idx(jx, jy);
+          if (world.grid[jj] === EMPTY_ID) {
+            world.grid[jj] = ID.plasma;
+            world.life[jj] = 10;
+            world.heat[jj] = 1600;
+            world.wake(jx, jy);
+          } else {
+            break;
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === ID.whitedwarf) {
+    world.heat[i] = Math.max(world.heat[i], 1200);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        world.heat[j] = Math.min(2000, world.heat[j] + 25);
+      }
+    }
+    if (world.heat[i] > 1800 && rng() < 0.05) {
+      world.grid[i] = ID.iron;
+      applyBlastShockwave(world, x, y, 5, 14, 5);
+    }
+    return;
+  }
+
+  if (m === ID.iron && world.physics?.selfGravity && world.heat[i] > 1550) {
+    let coreCount = 0;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const v = world.grid[world.idx(xx, yy)];
+        if (v === ID.iron || v === ID.helium || v === ID.hydrogen || v === ID.plasma || v === ID.whitedwarf) coreCount++;
+      }
+    }
+    if (coreCount >= 14) {
+      const collapseToBH = coreCount >= 22 && world.heat[i] > 1750;
+      world.grid[i] = collapseToBH ? ID.blackhole : ID.neutronstar;
+      world.heat[i] = 1900;
+      world.state[i] = 0;
+      applyBlastShockwave(world, x, y, 6, 16, 6);
+      // Supernova nucleosynthesis seeding
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          if (Math.abs(dx) < 2 && Math.abs(dy) < 2) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] === EMPTY_ID && rng() < 0.35) {
+            const r = rng();
+            world.grid[j] = r < 0.4 ? ID.plasma : r < 0.7 ? ID.iron : ID.radioactive;
+            world.life[j] = world.grid[j] === ID.plasma ? 16 : 0;
+            world.heat[j] = 1400;
+            world.wake(xx, yy);
+          }
+        }
+      }
+      return;
+    } else if (coreCount >= 5 && world.heat[i] > 1650 && rng() < 0.05) {
+      world.grid[i] = ID.whitedwarf;
+      world.heat[i] = 1400;
+      return;
     }
   }
 
@@ -272,12 +384,12 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
-      // Stellar core fusion in Space mode when dense & superheated
+      // Stellar core fusion in Space mode: Hydrogen -> Helium
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
         world.heat[i] = Math.min(2000, world.heat[i] + 22);
-        if (world.heat[i] > 1750 && rng() < 0.008) {
-          world.grid[i] = ID.blackhole;
-          applyBlastShockwave(world, x, y, 8, 12, 5);
+        if (world.heat[i] > 700 && rng() < 0.04) {
+          world.grid[i] = ID.helium;
+          world.heat[i] = Math.min(2000, world.heat[i] + 80);
           return;
         }
         if (rng() < 0.08) {
@@ -295,6 +407,27 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
                 return;
               }
             }
+          }
+        }
+      }
+    } else if (m === ID.helium) {
+      if (world.physics?.selfGravity && world.heat[i] > 900) {
+        let starNeighbors = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            const yy = y + dy;
+            if (!world.inside(xx, yy)) continue;
+            const v = world.grid[world.idx(xx, yy)];
+            if (v === ID.helium || v === ID.hydrogen || v === ID.plasma) starNeighbors++;
+          }
+        }
+        if (starNeighbors >= 4) {
+          world.heat[i] = Math.min(2000, world.heat[i] + 35);
+          if (world.heat[i] > 1400 && rng() < 0.08) {
+            world.grid[i] = ID.iron;
+            world.heat[i] = Math.min(2000, world.heat[i] + 120);
+            return;
           }
         }
       }

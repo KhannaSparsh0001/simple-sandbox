@@ -20,6 +20,7 @@ export const PRESETS = [
   { id: 'allcircuits', label: 'Full Logic & Power Lab', description: 'Showcases Generator, Battery, Switch, NOT, AND, Delay, Mercury bus, Sensor, Piston & Door.' },
   { id: 'terrain', label: 'Procedural Terrain', description: 'Procedurally generated hills, underground caves, ore veins, lakes, trees, and critters.' },
   { id: 'accretion', label: 'Proto-Planet Accretion', description: 'Space Mode: self-gravity pulls a dispersed Sand, Iron, Snow, and Hydrogen cloud into molten proto-planets.' },
+  { id: 'pulsar', label: 'Pulsar & Magnetar', description: 'Space Mode: spinning Neutron Star sweeps Plasma pulsar jets, heats an accretion ring, and orbits a White Dwarf.' },
 ];
 
 function mulberry32(seed) {
@@ -690,6 +691,48 @@ export function loadPreset(world, presetId) {
       }
     }
     world.addLabel(165, 22, 'Space Mode: Self-Gravity Accretion');
+    return true;
+  }
+
+  if (presetId === 'pulsar') {
+    world.setMode('space');
+    const ns = id('neutronstar');
+    const wd = id('whitedwarf');
+    const sand = id('sand');
+    const iron = id('iron');
+    const hydrogen = id('hydrogen');
+    const rng = mulberry32(9001);
+    const cx = 165;
+    const cy = 100;
+
+    // Central spinning Neutron Star / Magnetar
+    world.setCell(cx, cy, ns);
+    world.heat[world.idx(cx, cy)] = 1900;
+
+    // Companion White Dwarf
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        world.setCell(cx + 55 + dx, cy - 22 + dy, wd);
+      }
+    }
+
+    // Orbiting accretion ring
+    for (let k = 0; k < 520; k++) {
+      const angle = rng() * Math.PI * 2;
+      const radius = 16 + rng() * 34;
+      const x = Math.round(cx + Math.cos(angle) * radius);
+      const y = Math.round(cy + Math.sin(angle) * (radius * 0.72));
+      if (!world.inside(x, y) || (x === cx && y === cy)) continue;
+      const r = rng();
+      const mat = r < 0.45 ? hydrogen : r < 0.78 ? sand : iron;
+      world.setCell(x, y, mat);
+      const idx = world.idx(x, y);
+      world.vx[idx] = Math.round(-Math.sin(angle) * 2);
+      world.vy[idx] = Math.round(Math.cos(angle) * 2);
+    }
+
+    world.addLabel(cx, 22, 'Pulsar (Neutron Star) & Accretion Disk');
+    world.addLabel(cx + 55, cy - 32, 'White Dwarf');
     return true;
   }
 

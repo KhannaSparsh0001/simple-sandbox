@@ -54,6 +54,8 @@ export class Renderer {
     const notGateId = reg.idOf('not_gate');
     const andGateId = reg.idOf('and_gate');
     const delayId = reg.idOf('delay');
+    const neutronStarId = reg.idOf('neutronstar');
+    const whiteDwarfId = reg.idOf('whitedwarf');
 
     const grainIds = new Set([
       reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
@@ -118,6 +120,16 @@ export class Renderer {
           d[p] = lit ? 255 : 72;
           d[p + 1] = lit ? 245 : 66;
           d[p + 2] = lit ? 165 : 45;
+        } else if (m === neutronStarId) {
+          const pulse = Math.sin(tick * 0.45) * 0.5 + 0.5;
+          d[p] = clampByte(115 + 140 * pulse);
+          d[p + 1] = clampByte(215 + 40 * pulse);
+          d[p + 2] = 255;
+        } else if (m === whiteDwarfId) {
+          const twinkle = ((x * 7 + y * 13 + tick) & 7) === 0 ? 25 : 0;
+          d[p] = clampByte(215 + twinkle);
+          d[p + 1] = clampByte(238 + twinkle);
+          d[p + 2] = 255;
         } else if (m !== EMPTY_ID && w.state[i] >= 4 && reg.get(m)?.conductivity > 0) {
           d[p] = 248;
           d[p + 1] = 232;

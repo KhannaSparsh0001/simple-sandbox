@@ -1078,3 +1078,82 @@ test('em & electrochemistry: electrolysis, superconductor levitation, coil induc
   cld.sim.step();
   assert.equal(cld.world.grid[cld.world.idx(8, 4)], cld.registry.idOf('electricity'), 'charged cloud should fire lightning toward metal rod');
 });
+
+test('astrophysics: stellar fusion chain, neutron star pulsar/accretion, and kilonova', () => {
+  // 1. Hydrogen -> Helium -> Iron fusion chain
+  const fus = makeSim(12, 12, () => 0.01);
+  const hydrogen = fus.registry.idOf('hydrogen');
+  const helium = fus.registry.idOf('helium');
+  const iron = fus.registry.idOf('iron');
+  fus.world.setMode('space');
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      fus.world.setCell(6 + dx, 6 + dy, hydrogen);
+      fus.world.heat[fus.world.idx(6 + dx, 6 + dy)] = 850;
+    }
+  }
+  fus.sim.step();
+  let heCount = 0;
+  for (let i = 0; i < fus.world.size; i++) if (fus.world.grid[i] === helium) heCount++;
+  assert.ok(heCount > 0, 'superheated dense hydrogen should fuse into helium');
+
+  const heSim = makeSim(12, 12, () => 0.01);
+  heSim.world.setMode('space');
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      heSim.world.setCell(6 + dx, 6 + dy, helium);
+      heSim.world.heat[heSim.world.idx(6 + dx, 6 + dy)] = 1500;
+    }
+  }
+  heSim.sim.step();
+  let feCount = 0;
+  for (let i = 0; i < heSim.world.size; i++) if (heSim.world.grid[i] === iron) feCount++;
+  assert.ok(feCount > 0, 'superheated dense helium should fuse into iron');
+
+  // 2. Iron core supernova collapse -> Neutron Star
+  const sn = makeSim(16, 16, () => 0.1);
+  const ns = sn.registry.idOf('neutronstar');
+  sn.world.setMode('space');
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (dx * dx + dy * dy <= 5) {
+        sn.world.setCell(8 + dx, 8 + dy, iron);
+        sn.world.heat[sn.world.idx(8 + dx, 8 + dy)] = 1700;
+      }
+    }
+  }
+  sn.sim.step();
+  let nsCount = 0;
+  for (let i = 0; i < sn.world.size; i++) if (sn.world.grid[i] === ns) nsCount++;
+  assert.ok(nsCount > 0, 'medium-mass iron core collapse should form a Neutron Star');
+
+  // 3. Neutron Star fires twin pulsar Plasma jets and heats adjacent matter
+  const pul = makeSim(16, 16);
+  const sand = pul.registry.idOf('sand');
+  const plasma = pul.registry.idOf('plasma');
+  pul.world.setMode('space');
+  pul.world.setCell(8, 8, ns, 0, 15); // increments to 0 -> fires jets on tick 1
+  pul.world.setCell(9, 8, sand);
+  pul.world.heat[pul.world.idx(9, 8)] = -200;
+  pul.sim.step();
+  assert.ok(pul.world.heat[pul.world.idx(9, 8)] > -200, 'neutron star should heat adjacent accretion matter');
+  let jetCount = 0;
+  for (let i = 0; i < pul.world.size; i++) if (pul.world.grid[i] === plasma) jetCount++;
+  assert.ok(jetCount > 0, 'spinning neutron star should fire plasma pulsar jets');
+
+  // 4. Kilonova: two colliding Neutron Stars collapse into a Black Hole
+  const kilo = makeSim(16, 16);
+  const bh = kilo.registry.idOf('blackhole');
+  kilo.world.setMode('space');
+  kilo.world.setCell(7, 8, ns);
+  kilo.world.setCell(8, 8, ns);
+  kilo.sim.step();
+  let bhCount = 0;
+  for (let i = 0; i < kilo.world.size; i++) if (kilo.world.grid[i] === bh) bhCount++;
+  assert.ok(bhCount > 0, 'colliding neutron stars should trigger kilonova into a Black Hole');
+
+  // 5. Pulsar preset loads cleanly
+  const pre = makeSim(330, 200);
+  loadPreset(pre.world, 'pulsar');
+  assert.equal(pre.world.physics.mode, 'space');
+});
