@@ -1,6 +1,29 @@
 import { EMPTY_ID } from '../materials/registry.js';
 import { moveGas, moveLiquid, movePowder } from './movement.js';
 
+export function applyBlastShockwave(world, cx, cy, innerR, outerR, force) {
+  const r2Min = innerR * innerR;
+  const r2Max = outerR * outerR;
+  for (let dy = -outerR; dy <= outerR; dy++) {
+    for (let dx = -outerR; dx <= outerR; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 < r2Min || d2 > r2Max || d2 === 0) continue;
+      const tx = cx + dx;
+      const ty = cy + dy;
+      if (!world.inside(tx, ty)) continue;
+      const j = world.idx(tx, ty);
+      const m = world.grid[j];
+      if (m === EMPTY_ID) continue;
+      const def = world.registry.get(m);
+      if (!def || def.class === 'tool' || def.class === 'solid') continue;
+      const dist = Math.sqrt(d2);
+      world.vx[j] = Math.max(-6, Math.min(6, Math.round((dx / dist) * force)));
+      world.vy[j] = Math.max(-6, Math.min(6, Math.round((dy / dist) * force) - 1));
+      world.wake(tx, ty);
+    }
+  }
+}
+
 export function igniteCell(world, j, rng = Math.random) {
   const m = world.grid[j];
   const def = world.registry.get(m);
@@ -317,6 +340,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
+      applyBlastShockwave(world, x, y, 4, 8, 3);
       return;
     }
     movePowder(world, x, y, i, rng);
@@ -356,6 +380,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
+      applyBlastShockwave(world, x, y, 8, 14, 5);
     }
     return;
   }

@@ -778,3 +778,49 @@ test('critters: ant turns away from fire 2 cells ahead', () => {
   // Ant detected fire at x=6 and flipped direction to left (bit 1 set)
   assert.equal(world.state[world.idx(4, 8)] & 1, 1);
 });
+
+test('physics: explosive imparts radial shockwave velocity to nearby sand', () => {
+  const { registry, world, sim } = makeSim(30, 30);
+  const explosive = registry.idOf('explosive');
+  const fire = registry.idOf('fire');
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+
+  for (let x = 0; x < 30; x++) world.setCell(x, 29, wall);
+  world.setCell(15, 20, explosive);
+  world.setCell(15, 19, fire, 20);
+  world.setCell(23, 21, wall);
+  world.setCell(24, 21, wall);
+  world.setCell(25, 21, wall);
+  world.setCell(24, 20, sand); // 9 cells away in outer shockwave ring (r=8..14)
+
+  sim.step();
+  assert.ok(world.vx[world.idx(24, 20)] > 0, 'sand should receive positive outward vx');
+  sim.step();
+  assert.equal(world.grid[world.idx(25, 19)] === sand || world.grid[world.idx(25, 20)] === sand, true);
+});
+
+test('physics: U-tube water equalizes across connected columns', () => {
+  const { registry, world, sim } = makeSim(14, 12);
+  const wall = registry.idOf('wall');
+  const water = registry.idOf('water');
+
+  // Build U-tube: left shaft x=3, right shaft x=7, barrier x=4..6 down to y=8, floor y=10
+  for (let y = 3; y <= 10; y++) {
+    world.setCell(2, y, wall);
+    world.setCell(8, y, wall);
+  }
+  for (let x = 2; x <= 8; x++) world.setCell(x, 10, wall);
+  for (let y = 3; y <= 8; y++) {
+    world.setCell(4, y, wall);
+    world.setCell(5, y, wall);
+    world.setCell(6, y, wall);
+  }
+
+  // Fill bottom pipe y=9 and left shaft y=5..8, leaving right shaft y=5..8 empty
+  for (let x = 3; x <= 7; x++) world.setCell(x, 9, water);
+  for (let y = 5; y <= 8; y++) world.setCell(3, y, water);
+
+  for (let i = 0; i < 6; i++) sim.step();
+  assert.equal(world.grid[world.idx(7, 8)], water, 'water should rise into right shaft');
+});

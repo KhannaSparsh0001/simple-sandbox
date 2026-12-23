@@ -17,6 +17,8 @@ export class World {
     this.life = new Uint8Array(this.size);
     this.state = new Uint8Array(this.size);
     this.heat = new Float32Array(this.size);
+    this.vx = new Int8Array(this.size);
+    this.vy = new Int8Array(this.size);
     this.updated = new Uint8Array(this.size);
 
     this.chunkSize = 16;
@@ -76,6 +78,14 @@ export class World {
     t = this.heat[a];
     this.heat[a] = this.heat[b];
     this.heat[b] = t;
+
+    t = this.vx[a];
+    this.vx[a] = this.vx[b];
+    this.vx[b] = t;
+
+    t = this.vy[a];
+    this.vy[a] = this.vy[b];
+    this.vy[b] = t;
 
     this.updated[a] = 1;
     this.updated[b] = 1;
@@ -326,6 +336,8 @@ export class World {
     this.life.fill(0);
     this.state.fill(0);
     this.heat.fill(AMBIENT_TEMP);
+    this.vx.fill(0);
+    this.vy.fill(0);
     this.activeChunks.fill(0);
     this.nextActiveChunks.fill(0);
   }

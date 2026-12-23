@@ -103,6 +103,23 @@ export function moveLiquid(world, x, y, i, rng = Math.random) {
       return true;
     }
   }
+
+  // Fluid pressure / U-tube equalization: if liquid is above this cell, push into a lower connected column.
+  if (g === 1 && y > 0 && world.registry.get(world.grid[i - world.width])?.class === 'liquid') {
+    for (let s = 0; s < 2; s++) {
+      const step = s === 0 ? dir : -dir;
+      for (let k = 1; k <= 12; k++) {
+        const xx = x + step * k;
+        if (!world.inside(xx, y)) break;
+        const cellId = world.grid[world.idx(xx, y)];
+        if (world.registry.get(cellId)?.class !== 'liquid') break;
+        if (world.grid[world.idx(xx, y - 1)] === EMPTY_ID) {
+          world.swap(i - world.width, world.idx(xx, y - 1));
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 

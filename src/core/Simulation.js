@@ -134,6 +134,20 @@ export class Simulation {
         const i = w.idx(x, y);
         const m = w.grid[i];
         if (m !== EMPTY_ID && !w.updated[i]) {
+          if (w.vx[i] !== 0 || w.vy[i] !== 0) {
+            const tx = x + Math.sign(w.vx[i]);
+            const ty = y + Math.sign(w.vy[i]);
+            if (w.inside(tx, ty) && w.grid[w.idx(tx, ty)] === EMPTY_ID) {
+              const dest = w.idx(tx, ty);
+              w.swap(i, dest);
+              w.vx[dest] -= Math.sign(w.vx[dest]);
+              w.vy[dest] -= Math.sign(w.vy[dest]);
+              w.nextActiveChunks[c] = 1;
+              continue;
+            }
+            w.vx[i] = 0;
+            w.vy[i] = 0;
+          }
           const cls = reg.get(m)?.class;
           if (cls === 'critter') {
             updateCritterCell(w, x, y, this.tick, this.rng);
