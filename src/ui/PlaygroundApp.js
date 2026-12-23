@@ -502,7 +502,7 @@ export function mountPlayground(root = document) {
         if (nextRule !== null && nextRule.trim()) existing.rule = nextRule.trim();
       } else {
         world.pushUndo();
-        world.machines.addMachine(world, 'cpu', hoverCell.x, hoverCell.y, { dir: 0 });
+        world.machines.addMachine(world, 'cpu', hoverCell.x, hoverCell.y, { dir: placeDir });
         renderFrame();
       }
       return;

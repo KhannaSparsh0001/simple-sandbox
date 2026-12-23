@@ -1497,3 +1497,32 @@ test('v3-roadmap phase 3: lossless share links preserve life, state, heat, vx, m
   decodeWorldShareHash(leg.world, legacyToken);
   assert.equal(leg.world.machines.machines.length, 0);
 });
+
+test('v3-roadmap phase 4: owned piston arm retraction and eraser removes machine entities', () => {
+  const { registry, world, sim } = makeSim(20, 20);
+  const copper = registry.idOf('copper');
+  const steel = registry.idOf('steel');
+
+  // 1. Retracting piston does not delete manually placed Steel beside or ahead of arm
+  const piston = world.machines.addMachine(world, 'piston', 4, 6, { dir: 0, width: 2, height: 2, armLength: 3 });
+  world.setCell(3, 6, copper, 0, 6);
+  sim.step(); // extends to x=6
+  assert.equal(piston.extended, 1);
+  // Place manual Steel at x=7 (1 cell ahead of extended arm, not owned by piston)
+  world.setCell(7, 6, steel);
+  world.setCell(7, 7, steel);
+  world.setCell(3, 6, EMPTY_ID);
+  sim.step(); // retracts x=6
+  assert.equal(piston.extended, 0);
+  assert.equal(world.grid[world.idx(6, 6)], EMPTY_ID, 'owned arm steel should retract');
+  assert.equal(world.grid[world.idx(7, 6)], steel, 'manual steel should NOT be deleted by piston retract');
+
+  // 2. Erasing a Door/CPU machine removes it from MachineManager so it never re-stamps
+  const doorId = registry.idOf('door');
+  world.machines.addMachine(world, 'door', 12, 8, { width: 2, height: 2 });
+  assert.equal(world.machines.machines.length, 2);
+  world.paintBrush(12, 8, ERASER_ID, 1);
+  for (let k = 0; k < 5; k++) sim.step();
+  assert.equal(world.machines.machines.length, 1, 'erased door machine should be removed');
+  assert.notEqual(world.grid[world.idx(12, 8)], doorId, 'erased door should not re-stamp');
+});

@@ -212,6 +212,7 @@ export class World {
     const def = materialId > 0 ? this.registry.get(materialId) : null;
     const existingDef = existingId > 0 ? this.registry.get(existingId) : null;
     if (materialId === ERASER_ID) {
+      this.machines?.removeAt(this, x, y);
       this.grid[i] = EMPTY_ID;
       this.life[i] = 0;
       this.state[i] = 0;

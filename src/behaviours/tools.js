@@ -2,7 +2,7 @@ import { EMPTY_ID } from '../materials/registry.js';
 import { igniteCell } from './reactions.js';
 
 const BFS_QUEUE = new Int32Array(256);
-const DIRS_4 = [
+export const DIRS_4 = [
   [1, 0],  // 0: Right
   [0, 1],  // 1: Down
   [-1, 0], // 2: Left

@@ -1,7 +1,5 @@
 import { EMPTY_ID } from '../materials/registry.js';
-
-const DIR_DX = [1, 0, -1, 0];
-const DIR_DY = [0, 1, 0, -1];
+import { DIRS_4 } from '../behaviours/tools.js';
 
 /**
  * Safely evaluate a simple conditional rule string like "A && temp > 100"
@@ -68,6 +66,7 @@ export class MachineManager {
       dir: (opts.dir ?? 0) & 3,
       armLength: opts.armLength ?? 4,
       extended: 0,
+      armCells: Array.isArray(opts.armCells) ? opts.armCells.slice() : [],
       powered: false,
       rule: opts.rule ?? 'A && temp > 100',
     };
@@ -83,6 +82,12 @@ export class MachineManager {
     this.clearFootprint(world, m);
     this.machines.splice(idx, 1);
     return true;
+  }
+
+  removeAt(world, x, y) {
+    const m = this.findAt(x, y);
+    if (!m) return false;
+    return this.removeMachine(world, m.id);
   }
 
   rotateMachine(world, id) {
@@ -129,21 +134,14 @@ export class MachineManager {
 
   retractPiston(world, m) {
     if (m.type !== 'piston' || m.extended <= 0) return;
-    const dx = DIR_DX[m.dir];
-    const dy = DIR_DY[m.dir];
     const steelId = world.registry.idOf('steel');
-    const frontX = dx > 0 ? m.x + m.width - 1 : m.x;
-    const frontY = dy > 0 ? m.y + m.height - 1 : m.y;
-    const span = dx !== 0 ? m.height : m.width;
-    for (let step = 1; step <= m.extended; step++) {
-      for (let s = 0; s < span; s++) {
-        const ax = frontX + dx * step + (dx === 0 ? s : 0);
-        const ay = frontY + dy * step + (dy === 0 ? s : 0);
-        if (world.inside(ax, ay) && world.grid[world.idx(ax, ay)] === steelId) {
-          world.setCell(ax, ay, EMPTY_ID);
-        }
+    const owned = new Set(m.armCells || []);
+    for (const idx of owned) {
+      if (idx >= 0 && idx < world.size && world.grid[idx] === steelId) {
+        world.setCell(idx % world.width, (idx / world.width) | 0, EMPTY_ID);
       }
     }
+    m.armCells = [];
     m.extended = 0;
   }
 
@@ -174,8 +172,7 @@ export class MachineManager {
   }
 
   emitOutputPower(world, m) {
-    const dx = DIR_DX[m.dir];
-    const dy = DIR_DY[m.dir];
+    const [dx, dy] = DIRS_4[m.dir] || DIRS_4[0];
     const ox = m.x + (dx > 0 ? m.width : dx < 0 ? -1 : 0);
     const oy = m.y + (dy > 0 ? m.height : dy < 0 ? -1 : 0);
     for (let s = 0; s < Math.max(1, dx === 0 ? m.width : m.height); s++) {
@@ -211,8 +208,8 @@ export class MachineManager {
         if (m.powered) this.emitOutputPower(world, m);
       } else if (m.type === 'piston') {
         m.powered = input.A;
-        const dx = DIR_DX[m.dir];
-        const dy = DIR_DY[m.dir];
+        if (!Array.isArray(m.armCells)) m.armCells = [];
+        const [dx, dy] = DIRS_4[m.dir] || DIRS_4[0];
         const frontX = dx > 0 ? m.x + m.width - 1 : m.x;
         const frontY = dy > 0 ? m.y + m.height - 1 : m.y;
         const span = dx !== 0 ? m.height : m.width;
@@ -245,21 +242,28 @@ export class MachineManager {
               const ax = frontX + dx * nextStep + (dx === 0 ? s : 0);
               const ay = frontY + dy * nextStep + (dy === 0 ? s : 0);
               if (world.inside(ax, ay)) {
+                const aIdx = world.idx(ax, ay);
                 world.setCell(ax, ay, steelId);
+                m.armCells.push(aIdx);
               }
             }
             m.extended = nextStep;
           }
         } else if (!m.powered && m.extended > 0) {
-          // Retract 1 cell per tick
+          // Retract 1 cell per tick, clearing only owned arm cells
           const step = m.extended;
+          const owned = new Set(m.armCells);
           for (let s = 0; s < span; s++) {
             const ax = frontX + dx * step + (dx === 0 ? s : 0);
             const ay = frontY + dy * step + (dy === 0 ? s : 0);
-            if (world.inside(ax, ay) && world.grid[world.idx(ax, ay)] === steelId) {
+            if (!world.inside(ax, ay)) continue;
+            const aIdx = world.idx(ax, ay);
+            if (owned.has(aIdx) && world.grid[aIdx] === steelId) {
               world.setCell(ax, ay, EMPTY_ID);
+              owned.delete(aIdx);
             }
           }
+          m.armCells = Array.from(owned);
           m.extended--;
         }
       } else if (m.type === 'door') {
@@ -278,7 +282,7 @@ export class MachineManager {
           }
         }
       } else if (m.type === 'conveyor' && tick % 2 === 0) {
-        const dx = DIR_DX[m.dir] || 1;
+        const dx = (DIRS_4[m.dir]?.[0]) || 1;
         for (let ox = 0; ox < m.width; ox++) {
           const cx = dx > 0 ? m.x + m.width - 1 - ox : m.x + ox;
           const cy = m.y - 1;
