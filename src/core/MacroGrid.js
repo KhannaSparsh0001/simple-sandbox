@@ -125,4 +125,44 @@ export class MacroGrid {
       }
     }
   }
+
+  /**
+   * Compute inverse-square self-gravity acceleration (gx, gy) per chunk
+   * from chunk masses, with softening and subtle orbital swirl.
+   */
+  stepSelfGravity(strength = 1) {
+    this.gx.fill(0);
+    this.gy.fill(0);
+    const scale = 0.00022 * strength;
+
+    for (let cy = 0; cy < this.chunksY; cy++) {
+      for (let cx = 0; cx < this.chunksX; cx++) {
+        const c = cy * this.chunksX + cx;
+        let ax = 0;
+        let ay = 0;
+
+        for (let oy = 0; oy < this.chunksY; oy++) {
+          for (let ox = 0; ox < this.chunksX; ox++) {
+            const o = oy * this.chunksX + ox;
+            if (o === c) continue;
+            const m = this.mass[o];
+            if (m <= 0) continue;
+
+            const dx = ox - cx;
+            const dy = oy - cy;
+            const d2 = dx * dx + dy * dy + 1.5;
+            const invD = 1 / Math.sqrt(d2);
+            const f = (m * scale) / d2;
+
+            // Radial attraction + slight tangential curl for accretion swirl
+            ax += (dx * invD - dy * invD * 0.14) * f;
+            ay += (dy * invD + dx * invD * 0.14) * f;
+          }
+        }
+
+        this.gx[c] = ax;
+        this.gy[c] = ay;
+      }
+    }
+  }
 }

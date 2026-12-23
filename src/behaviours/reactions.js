@@ -80,6 +80,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     steel: reg.idOf('steel'),
     wood: reg.idOf('wood'),
     brick: reg.idOf('brick'),
+    gravel: reg.idOf('gravel'),
+    wall: reg.idOf('wall'),
+    blackhole: reg.idOf('blackhole'),
   };
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
@@ -101,6 +104,22 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
     }
     world.state[i]--;
+  }
+
+  // Roche-limit tidal tearing near Black Holes in Space mode
+  if (world.physics?.selfGravity && def.class === 'solid' && m !== ID.wall) {
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        if (world.grid[world.idx(xx, yy)] === ID.blackhole && rng() < 0.12) {
+          world.grid[i] = ID.gravel;
+          world.wake(x, y);
+          return;
+        }
+      }
+    }
   }
 
   if (m === ID.salt) {
@@ -197,18 +216,47 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 
   if (def.class === 'gas') {
     if (m === ID.hydrogen) {
+      let starNeighbors = 0;
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx;
           const yy = y + dy;
           if (!world.inside(xx, yy)) continue;
           const v = world.grid[world.idx(xx, yy)];
+          if (v === ID.hydrogen || v === ID.plasma) starNeighbors++;
           if (v === ID.fire || v === ID.plasma || v === ID.electricity) {
+            if (world.physics?.selfGravity && world.heat[i] > 400) continue;
             world.grid[i] = ID.fire;
             world.life[i] = 16;
             world.heat[i] = 320;
             world.soundFlags |= 4;
             return;
+          }
+        }
+      }
+      // Stellar core fusion in Space mode when dense & superheated
+      if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
+        world.heat[i] = Math.min(2000, world.heat[i] + 22);
+        if (world.heat[i] > 1750 && rng() < 0.008) {
+          world.grid[i] = ID.blackhole;
+          applyBlastShockwave(world, x, y, 8, 12, 5);
+          return;
+        }
+        if (rng() < 0.08) {
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx;
+              const yy = y + dy;
+              if (!world.inside(xx, yy)) continue;
+              const j = world.idx(xx, yy);
+              world.heat[j] = Math.min(2000, world.heat[j] + 20);
+              if (world.grid[j] === EMPTY_ID && rng() < 0.3) {
+                world.grid[j] = ID.plasma;
+                world.life[j] = 14;
+                world.heat[j] = 1200;
+                return;
+              }
+            }
           }
         }
       }

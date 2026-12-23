@@ -792,7 +792,7 @@ export function mountPlayground(root = document) {
     bannerDismissed = false;
     syncLabBanner();
     replayPresetBtn.disabled = false;
-    root.getElementById('gravity').value = String(world.gravity);
+    syncPhysicsUI();
     renderFrame();
     presetSelect.value = '';
   });
@@ -801,7 +801,7 @@ export function mountPlayground(root = document) {
     loadPreset(world, lastPresetId);
     bannerDismissed = false;
     syncLabBanner();
-    root.getElementById('gravity').value = String(world.gravity);
+    syncPhysicsUI();
     renderFrame();
   };
 

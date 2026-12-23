@@ -75,6 +75,53 @@ export function moveLiquid(world, x, y, i, rng = Math.random) {
   const spread = Math.max(1, def?.viscosity || 4);
   const g = world.gravity ?? 1;
 
+  if (g === 0) {
+    // Zero-G surface tension: coalesce droplets toward neighboring liquid cells.
+    let curNeighbors = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === m) {
+          curNeighbors++;
+        }
+      }
+    }
+    if (curNeighbors < 4) {
+      let bestIdx = -1;
+      let bestScore = curNeighbors;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!world.inside(nx, ny)) continue;
+          const nj = world.idx(nx, ny);
+          if (world.grid[nj] !== EMPTY_ID) continue;
+          let nCount = 0;
+          for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+              const cx = nx + ox;
+              const cy = ny + oy;
+              if ((cx === x && cy === y) || !world.inside(cx, cy)) continue;
+              if (world.grid[world.idx(cx, cy)] === m) nCount++;
+            }
+          }
+          if (nCount > bestScore || (nCount === bestScore && rng() < 0.15)) {
+            bestScore = nCount;
+            bestIdx = nj;
+          }
+        }
+      }
+      if (bestIdx !== -1 && bestScore > curNeighbors) {
+        world.swap(i, bestIdx);
+        return true;
+      }
+    }
+    return false;
+  }
+
   if (g !== 0) {
     const ny = y + g;
     if (world.inside(x, ny) && tryDisplace(world, i, world.idx(x, ny))) return true;

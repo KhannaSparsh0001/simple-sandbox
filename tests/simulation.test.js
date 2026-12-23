@@ -976,3 +976,55 @@ test('macroGrid: aggregates chunk mass, solidRatio, and charge accurately', () =
   assert.ok(sim.macro.solidRatio[0] > 0);
   assert.equal(sim.macro.charge[1], 1);
 });
+
+test('space mode: self-gravity accretion, impact heating, and zero-g surface tension', () => {
+  // 1. Self-gravity pulls light sand toward a heavy iron cluster
+  const { registry, world, sim } = makeSim(64, 32, () => 0.1);
+  const sand = registry.idOf('sand');
+  const iron = registry.idOf('iron');
+  world.setMode('space');
+  for (let y = 10; y <= 20; y++) {
+    for (let x = 34; x <= 44; x++) {
+      world.setCell(x, y, iron);
+    }
+  }
+  world.setCell(4, 15, sand);
+  for (let k = 0; k < 25; k++) sim.step();
+  let sandX = -1;
+  for (let i = 0; i < world.size; i++) {
+    if (world.grid[i] === sand) sandX = i % world.width;
+  }
+  assert.ok(sandX > 4, `expected sand to move right toward iron core, got x=${sandX}`);
+
+  // 2. Impact heating on ballistic collision
+  const imp = makeSim(16, 16);
+  const wall = imp.registry.idOf('wall');
+  const sId = imp.registry.idOf('sand');
+  imp.world.setMode('space');
+  imp.world.setCell(8, 8, wall);
+  imp.world.setCell(7, 8, sId);
+  imp.world.vx[imp.world.idx(7, 8)] = 3;
+  imp.sim.step();
+  assert.ok(imp.world.heat[imp.world.idx(7, 8)] > 20, 'impact heating should raise cell temperature');
+
+  // 3. Zero-G water surface tension pulls a nearby droplet into a cluster
+  const zg = makeSim(12, 12, () => 0.05);
+  const water = zg.registry.idOf('water');
+  zg.world.gravity = 0;
+  zg.world.setCell(5, 5, water);
+  zg.world.setCell(6, 5, water);
+  zg.world.setCell(5, 6, water);
+  zg.world.setCell(6, 6, water);
+  zg.world.setCell(3, 5, water); // 1 empty cell away from (5,5)
+  zg.sim.step();
+  assert.ok(
+    zg.world.grid[zg.world.idx(4, 5)] === water || zg.world.grid[zg.world.idx(4, 6)] === water,
+    'droplet should coalesce toward cluster',
+  );
+
+  // 4. Accretion preset loads in Space mode
+  const acc = makeSim(330, 200);
+  loadPreset(acc.world, 'accretion');
+  assert.equal(acc.world.physics.mode, 'space');
+  assert.equal(acc.world.physics.selfGravity, true);
+});

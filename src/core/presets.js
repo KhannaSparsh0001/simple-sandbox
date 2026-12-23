@@ -19,6 +19,7 @@ export const PRESETS = [
   { id: 'reactor', label: 'Radioactive Reactor', description: 'Radioactive core heats Water to Steam (cooled by Cooler) with a >60C SCRAM Snow valve.' },
   { id: 'allcircuits', label: 'Full Logic & Power Lab', description: 'Showcases Generator, Battery, Switch, NOT, AND, Delay, Mercury bus, Sensor, Piston & Door.' },
   { id: 'terrain', label: 'Procedural Terrain', description: 'Procedurally generated hills, underground caves, ore veins, lakes, trees, and critters.' },
+  { id: 'accretion', label: 'Proto-Planet Accretion', description: 'Space Mode: self-gravity pulls a dispersed Sand, Iron, Snow, and Hydrogen cloud into molten proto-planets.' },
 ];
 
 function mulberry32(seed) {
@@ -651,6 +652,44 @@ export function loadPreset(world, presetId) {
     world.addLabel(123, 24, '2. AND + Delay -> Door');
     world.addLabel(72, 95, '3. Mercury + Sensor');
     world.addLabel(205, 104, '4. Timer Spark');
+    return true;
+  }
+
+  if (presetId === 'accretion') {
+    world.setMode('space');
+    const sand = id('sand');
+    const iron = id('iron');
+    const snow = id('snow');
+    const hydrogen = id('hydrogen');
+    const rng = mulberry32(4242);
+    const cx = 165;
+    const cy = 100;
+
+    for (let k = 0; k < 950; k++) {
+      const angle = rng() * Math.PI * 2;
+      const radius = 14 + Math.sqrt(rng()) * 64;
+      const x = Math.round(cx + Math.cos(angle) * radius);
+      const y = Math.round(cy + Math.sin(angle) * (radius * 0.75));
+      if (!world.inside(x, y)) continue;
+      const r = rng();
+      const mat = r < 0.5 ? sand : r < 0.72 ? iron : r < 0.88 ? snow : hydrogen;
+      world.setCell(x, y, mat);
+      const idx = world.idx(x, y);
+      world.heat[idx] = -20;
+      world.vx[idx] = Math.round(-Math.sin(angle) * 2);
+      world.vy[idx] = Math.round(Math.cos(angle) * 2);
+    }
+
+    // Small hot hydrogen proto-star core
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (dx * dx + dy * dy <= 9) {
+          world.setCell(cx + dx, cy + dy, hydrogen);
+          world.heat[world.idx(cx + dx, cy + dy)] = 650;
+        }
+      }
+    }
+    world.addLabel(165, 22, 'Space Mode: Self-Gravity Accretion');
     return true;
   }
 
