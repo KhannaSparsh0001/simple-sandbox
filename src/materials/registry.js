@@ -112,6 +112,49 @@ export class MaterialRegistry {
     });
   }
 
+  updateCustom(id, spec) {
+    const existing = this.byId.get(id);
+    if (!existing || !existing.isCustom) return null;
+    const cls = spec.class ?? existing.class;
+    existing.name = spec.name ?? existing.name;
+    existing.color = spec.color ?? existing.color;
+    existing.class = cls;
+    existing.density = spec.density ?? existing.density;
+    existing.flammability = spec.flammability ?? 0;
+    existing.conductivity = spec.conductivity ?? 0;
+    existing.thermalConductivity = spec.thermalConductivity ?? existing.thermalConductivity;
+    existing.viscosity = cls === 'liquid' ? (spec.viscosity ?? existing.viscosity) : 0;
+    existing.phaseChange = spec.phaseChange ?? null;
+    this._setColorRGB(id, existing.color);
+
+    const cm = this.customMaterials.find((c) => c.id === id);
+    if (cm) {
+      Object.assign(cm, {
+        name: existing.name,
+        color: existing.color,
+        class: existing.class,
+        density: existing.density,
+        flammability: existing.flammability,
+        conductivity: existing.conductivity,
+        thermalConductivity: existing.thermalConductivity,
+        viscosity: existing.viscosity,
+        phaseChange: existing.phaseChange,
+      });
+    }
+    return existing;
+  }
+
+  removeCustom(id) {
+    const existing = this.byId.get(id);
+    if (!existing || !existing.isCustom) return false;
+    this.byId.delete(id);
+    this.byKey.delete(existing.key);
+    this.ordered = this.ordered.filter((m) => m.id !== id);
+    this.customMaterials = this.customMaterials.filter((c) => c.id !== id);
+    this._setColorRGB(id, '#0b0e12');
+    return true;
+  }
+
   get(id) {
     return this.byId.get(id);
   }

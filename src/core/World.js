@@ -311,6 +311,24 @@ export class World {
     this.nextActiveChunks.fill(0);
   }
 
+  purgeMaterial(materialId) {
+    let removed = 0;
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        const i = this.idx(x, y);
+        if (this.grid[i] === materialId) {
+          this.grid[i] = EMPTY_ID;
+          this.life[i] = 0;
+          this.state[i] = 0;
+          this.heat[i] = AMBIENT_TEMP;
+          this.wake(x, y);
+          removed++;
+        }
+      }
+    }
+    return removed;
+  }
+
   countActiveCells() {
     let count = 0;
     for (let i = 0; i < this.size; i++) {

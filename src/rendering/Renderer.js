@@ -89,6 +89,11 @@ export class Renderer {
             d[p + 1] = 42;
             d[p + 2] = 52;
           }
+        } else if (m === lampId) {
+          const lit = w.state[i] >= 4;
+          d[p] = lit ? 255 : 72;
+          d[p + 1] = lit ? 245 : 66;
+          d[p + 2] = lit ? 165 : 45;
         } else if (m !== EMPTY_ID && w.state[i] >= 4 && reg.get(m)?.conductivity > 0) {
           d[p] = 248;
           d[p + 1] = 232;
@@ -151,11 +156,6 @@ export class Renderer {
           d[p] = cap ? 190 : 110;
           d[p + 1] = cap ? 210 : 125;
           d[p + 2] = cap ? 230 : 145;
-        } else if (m === lampId) {
-          const lit = w.state[i] >= 4;
-          d[p] = lit ? 255 : 72;
-          d[p + 1] = lit ? 245 : 66;
-          d[p + 2] = lit ? 165 : 45;
         } else if (m === notGateId) {
           d[p] = 155;
           d[p + 1] = 107;

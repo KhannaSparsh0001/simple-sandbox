@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createDefaultRegistry } from '../src/materials/definitions.js';
+import { EMPTY_ID } from '../src/materials/registry.js';
+import { World } from '../src/core/World.js';
+import { Renderer } from '../src/rendering/Renderer.js';
+
+function createMockCanvas(width, height) {
+  let lastImageData = null;
+  const ctx = {
+    createImageData(w, h) {
+      return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+    },
+    putImageData(img) {
+      lastImageData = img;
+    },
+  };
+  return {
+    width,
+    height,
+    getContext() {
+      return ctx;
+    },
+    getLastImageData() {
+      return lastImageData;
+    },
+  };
+}
+
+function pixelAt(img, w, x, y) {
+  const o = (y * w + x) * 4;
+  return [img.data[o], img.data[o + 1], img.data[o + 2], img.data[o + 3]];
+}
+
+test('renderer: renders material, temperature, density, and electric views cleanly', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 16, 16);
+  const canvas = createMockCanvas(16, 16);
+  const renderer = new Renderer(canvas, world);
+
+  const lamp = registry.idOf('lamp');
+  const copper = registry.idOf('copper');
+  world.setCell(4, 4, lamp, 0, 0);
+  world.setCell(8, 8, copper, 0, 6);
+  world.heat[world.idx(8, 8)] = 350;
+
+  // Material mode: unlit lamp is dim, energized copper is electric yellow
+  renderer.overlayMode = 'material';
+  renderer.render(1);
+  const unlitLamp = pixelAt(canvas.getLastImageData(), 16, 4, 4);
+  const poweredCopper = pixelAt(canvas.getLastImageData(), 16, 8, 8);
+  assert.deepEqual(unlitLamp, [72, 66, 45, 255]);
+  assert.deepEqual(poweredCopper, [248, 232, 108, 255]);
+
+  // Lit lamp renders bright warm yellow
+  world.state[world.idx(4, 4)] = 6;
+  renderer.render(2);
+  const litLamp = pixelAt(canvas.getLastImageData(), 16, 4, 4);
+  assert.deepEqual(litLamp, [255, 245, 165, 255]);
+
+  // Temperature mode: hot copper has high red channel
+  renderer.overlayMode = 'temperature';
+  renderer.render(2);
+  const hotPx = pixelAt(canvas.getLastImageData(), 16, 8, 8);
+  assert.ok(hotPx[0] > 200);
+
+  // Density & Electric modes run without error and color cells distinctly
+  renderer.overlayMode = 'density';
+  renderer.render(2);
+  const densPx = pixelAt(canvas.getLastImageData(), 16, 8, 8);
+  assert.ok(densPx[0] > 200);
+
+  renderer.overlayMode = 'electric';
+  renderer.render(2);
+  const elecPx = pixelAt(canvas.getLastImageData(), 16, 8, 8);
+  assert.deepEqual(elecPx, [250, 235, 95, 255]);
+});
+
+test('custom materials: updateCustom and removeCustom + purgeMaterial work cleanly', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 10, 10);
+
+  const cm = registry.registerCustom({ name: 'Gel', color: '#112233', class: 'liquid', density: 90 });
+  world.setCell(3, 3, cm.id);
+
+  const updated = registry.updateCustom(cm.id, { name: 'SuperGel', color: '#ff00aa', density: 140 });
+  assert.equal(updated.name, 'SuperGel');
+  assert.equal(updated.density, 140);
+  assert.equal(registry.colorRGB[cm.id * 3], 255);
+
+  const purged = world.purgeMaterial(cm.id);
+  assert.equal(purged, 1);
+  assert.equal(world.grid[world.idx(3, 3)], EMPTY_ID);
+
+  assert.equal(registry.removeCustom(cm.id), true);
+  assert.equal(registry.get(cm.id), undefined);
+});

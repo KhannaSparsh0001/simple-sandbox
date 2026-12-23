@@ -340,6 +340,15 @@ canvas {
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-primary { border-color: var(--accent); background: #263e53; color: #fff; }
 .btn-primary:hover { background: #2f4d67; }
+.btn-danger { border-color: #c95252; background: #4a2024; color: #ffd6d6; margin-right: auto; }
+.btn-danger:hover { background: #63282e; }
+.edit-custom {
+  float: right;
+  opacity: 0.65;
+  padding: 0 3px;
+  font-size: 11px;
+}
+.edit-custom:hover { opacity: 1; color: var(--accent); }
 @media (max-width: 760px) {
   .app { padding: 10px; }
   .layout { grid-template-columns: 1fr; }

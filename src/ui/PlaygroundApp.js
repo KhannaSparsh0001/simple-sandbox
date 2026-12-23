@@ -316,11 +316,24 @@ export function mountPlayground(root = document) {
     }
   }
 
+  function renderButtonLabel(b, def) {
+    const safeName = def.name.replace(/[<>&"]/g, '');
+    const editBadge = def.isCustom ? '<span class="edit-custom" title="Edit custom material">✎</span>' : '';
+    b.innerHTML = `<i class="swatch" style="background:${def.color}"></i>${safeName}${editBadge}`;
+    if (def.isCustom) {
+      b.querySelector('.edit-custom').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openCustomModal(def);
+      });
+    }
+  }
+
   function addToolButton(def, host, selectIt = false) {
     const b = document.createElement('button');
     b.dataset.m = def.key;
     b.dataset.name = def.name.toLowerCase();
-    b.innerHTML = `<i class="swatch" style="background:${def.color}"></i>${def.name.replace(/[<>&"]/g, '')}`;
+    b.dataset.matId = String(def.id);
+    renderButtonLabel(b, def);
     if (def.key === 'sand') b.classList.add('active');
     b.addEventListener('mouseenter', () => {
       materialHintEl.textContent = describeMaterial(def);
@@ -737,6 +750,9 @@ export function mountPlayground(root = document) {
 
   const customModal = root.getElementById('customModal');
   const customForm = root.getElementById('customForm');
+  const customModalTitle = root.getElementById('customModalTitle');
+  const cmSubmit = root.getElementById('cmSubmit');
+  const cmDelete = root.getElementById('cmDelete');
   const cmName = root.getElementById('cmName');
   const cmSwatch = root.getElementById('cmSwatch');
   const cmHexInput = root.getElementById('cmHexInput');
@@ -828,14 +844,57 @@ export function mountPlayground(root = document) {
   cmViscosity.addEventListener('input', syncCustomFormUI);
   cmHasPhase.addEventListener('change', syncCustomFormUI);
 
-  root.getElementById('custom').onclick = () => {
+  let editingCustomId = null;
+
+  function openCustomModal(existingDef = null) {
     cmError.textContent = '';
-    cmName.value = '';
-    setCustomColor(selectedCustomColor);
+    if (existingDef) {
+      editingCustomId = existingDef.id;
+      customModalTitle.textContent = 'Edit Custom Material';
+      cmSubmit.textContent = 'Save changes';
+      cmDelete.hidden = false;
+      cmName.value = existingDef.name;
+      setCustomColor(existingDef.color);
+      cmClass.value = existingDef.class;
+      cmDensity.value = String(existingDef.density);
+      cmViscosity.value = String(existingDef.viscosity || 4);
+      cmThermal.value = existingDef.thermalConductivity >= 0.3 ? '0.45' : existingDef.thermalConductivity <= 0.05 ? '0.03' : '0.10';
+      cmFlammable.checked = existingDef.flammability > 0;
+      cmConductive.checked = existingDef.conductivity > 0;
+      const pc = existingDef.phaseChange;
+      cmHasPhase.checked = Boolean(pc);
+      if (pc) {
+        if (pc.meltTemp !== undefined) {
+          cmPhaseType.value = 'melt';
+          cmPhaseTemp.value = String(pc.meltTemp);
+          cmPhaseInto.value = pc.meltInto;
+        } else if (pc.boilTemp !== undefined) {
+          cmPhaseType.value = 'boil';
+          cmPhaseTemp.value = String(pc.boilTemp);
+          cmPhaseInto.value = pc.boilInto;
+        } else if (pc.freezeTemp !== undefined) {
+          cmPhaseType.value = 'freeze';
+          cmPhaseTemp.value = String(pc.freezeTemp);
+          cmPhaseInto.value = pc.freezeInto;
+        }
+      }
+    } else {
+      editingCustomId = null;
+      customModalTitle.textContent = 'Create Custom Material';
+      cmSubmit.textContent = 'Create material';
+      cmDelete.hidden = true;
+      cmName.value = '';
+      setCustomColor(selectedCustomColor);
+      cmFlammable.checked = false;
+      cmConductive.checked = false;
+      cmHasPhase.checked = false;
+    }
     syncCustomFormUI();
     customModal.showModal();
     cmName.focus();
-  };
+  }
+
+  root.getElementById('custom').onclick = () => openCustomModal(null);
 
   const closeCustomModal = () => customModal.close();
   root.getElementById('cmClose').onclick = closeCustomModal;
@@ -843,6 +902,20 @@ export function mountPlayground(root = document) {
   customModal.addEventListener('click', (e) => {
     if (e.target === customModal) closeCustomModal();
   });
+
+  cmDelete.onclick = () => {
+    if (editingCustomId === null) return;
+    world.pushUndo();
+    world.purgeMaterial(editingCustomId);
+    registry.removeCustom(editingCustomId);
+    const btn = root.querySelector(`.tools button[data-mat-id="${editingCustomId}"]`);
+    btn?.remove();
+    if (selected === editingCustomId) {
+      root.querySelector('.tools button[data-m="sand"]')?.click();
+    }
+    renderFrame();
+    closeCustomModal();
+  };
 
   customForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -872,7 +945,7 @@ export function mountPlayground(root = document) {
       else phaseChange = { freezeTemp: temp, freezeInto: into };
     }
     try {
-      const def = registry.registerCustom({
+      const spec = {
         name: label,
         color: hex,
         class: cmClass.value,
@@ -882,8 +955,23 @@ export function mountPlayground(root = document) {
         flammability: cmFlammable.checked ? 0.25 : 0,
         conductivity: cmConductive.checked ? 1 : 0,
         phaseChange,
-      });
-      addToolButton(def, root.getElementById('special'), true);
+      };
+      if (editingCustomId !== null) {
+        const updated = registry.updateCustom(editingCustomId, spec);
+        const btn = root.querySelector(`.tools button[data-mat-id="${editingCustomId}"]`);
+        if (btn && updated) {
+          btn.dataset.name = updated.name.toLowerCase();
+          renderButtonLabel(btn, updated);
+          if (selected === updated.id) {
+            selectedLabelEl.textContent = `Selected: ${updated.name} · click or drag to place`;
+            materialHintEl.textContent = describeMaterial(updated);
+          }
+        }
+        renderFrame();
+      } else {
+        const def = registry.registerCustom(spec);
+        addToolButton(def, root.getElementById('special'), true);
+      }
       filterPalette();
       closeCustomModal();
     } catch (err) {
