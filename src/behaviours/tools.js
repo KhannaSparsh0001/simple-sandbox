@@ -485,7 +485,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
           if (!world.inside(xx, yy)) continue;
           const j = world.idx(xx, yy);
           const nDef = reg.get(world.grid[j]);
-          if ((nDef && nDef.class !== 'tool' && nDef.conductivity === 0) || world.heat[j] > 60) {
+          if ((nDef && nDef.class !== 'tool' && nDef.conductivity === 0) || world.heat[j] > 60 || (nDef?.conductivity === 0 && world.state[j] > 0)) {
             triggered = true;
             break;
           }

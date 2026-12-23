@@ -1194,3 +1194,53 @@ test('optics & fission: laser mirror reflection and neutron moderation/fission/a
   for (let i = 0; i < abs.world.size; i++) if (abs.world.grid[i] === neutron) nCount++;
   assert.equal(nCount, 0, 'wall control rod should absorb adjacent neutron');
 });
+
+test('phase 7: oobleck impact hardening, antimatter annihilation, crystal growth, and solid islands', () => {
+  // 1. Oobleck hardens under high velocity impact instead of spreading
+  const oob = makeSim(12, 12);
+  const oobleck = oob.registry.idOf('oobleck');
+  const wall = oob.registry.idOf('wall');
+  oob.world.setCell(5, 5, oobleck);
+  oob.world.setCell(6, 5, wall); // blocks vx so impact triggers hardening
+  oob.world.vx[oob.world.idx(5, 5)] = 3;
+  oob.sim.step();
+  assert.ok(oob.world.state[oob.world.idx(5, 5)] > 0, 'oobleck should harden under impact');
+  assert.equal(oob.world.grid[oob.world.idx(5, 5)], oobleck, 'hardened oobleck should resist falling');
+
+  // 2. Antimatter annihilates adjacent matter into Plasma + heat
+  const anti = makeSim(12, 12);
+  const antimatter = anti.registry.idOf('antimatter');
+  const stone = anti.registry.idOf('stone');
+  const plasma = anti.registry.idOf('plasma');
+  anti.world.setCell(5, 5, antimatter);
+  anti.world.setCell(6, 5, stone);
+  anti.sim.step();
+  assert.equal(anti.world.grid[anti.world.idx(5, 5)], plasma, 'antimatter should annihilate into plasma');
+  assert.equal(anti.world.grid[anti.world.idx(6, 5)], plasma, 'struck stone should annihilate into plasma');
+  assert.ok(anti.world.heat[anti.world.idx(5, 5)] >= 1000, 'annihilation should release extreme heat');
+
+  // 3. Crystal grows along Water when cool
+  const crys = makeSim(12, 12, () => 0.01);
+  const crystal = crys.registry.idOf('crystal');
+  const water = crys.registry.idOf('water');
+  crys.world.setCell(5, 8, wall);
+  crys.world.setCell(5, 7, crystal);
+  crys.world.setCell(6, 7, water);
+  crys.sim.step();
+  let crystalCount = 0;
+  for (let i = 0; i < crys.world.size; i++) if (crys.world.grid[i] === crystal) crystalCount++;
+  assert.ok(crystalCount >= 2, 'crystal should nucleate and grow along cool water');
+
+  // 4. Wood floats on Water and unanchored 3-cell Metal island falls
+  const isl = makeSim(12, 12);
+  const wood = isl.registry.idOf('wood');
+  const metal = isl.registry.idOf('metal');
+  isl.world.setCell(2, 8, wall);
+  isl.world.setCell(2, 7, water);
+  isl.world.setCell(2, 6, wood);
+  isl.world.setCell(6, 3, metal);
+  isl.world.setCell(7, 3, metal);
+  isl.world.setCell(8, 3, metal);
+  isl.sim.step();
+  assert.equal(isl.world.grid[isl.world.idx(6, 4)], metal, 'unanchored 3-cell metal island should fall');
+});

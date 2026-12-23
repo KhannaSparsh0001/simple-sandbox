@@ -256,7 +256,14 @@ export class Simulation {
               const hit = w.idx(tx, ty);
               w.heat[i] = Math.min(2000, w.heat[i] + ke);
               w.heat[hit] = Math.min(2000, w.heat[hit] + ke * 0.5);
+              const hitDef = reg.get(w.grid[hit]);
+              if (ke >= 50 && hitDef?.class === 'solid' && hitDef.conductivity === 0) {
+                w.state[hit] = 4;
+              }
               w.nextActiveChunks[c] = 1;
+            }
+            if (m === reg.idOf('oobleck') && Math.abs(w.vx[i]) + Math.abs(w.vy[i]) >= 2) {
+              w.state[i] = 8;
             }
             w.vx[i] = 0;
             w.vy[i] = 0;

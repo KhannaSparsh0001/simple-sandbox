@@ -89,6 +89,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     whitedwarf: reg.idOf('whitedwarf'),
     neutronstar: reg.idOf('neutronstar'),
     neutron: reg.idOf('neutron'),
+    crystal: reg.idOf('crystal'),
+    oobleck: reg.idOf('oobleck'),
+    antimatter: reg.idOf('antimatter'),
   };
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
@@ -267,6 +270,130 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     }
   }
 
+  // Seismic vibration waves through non-conductive solids
+  if (def.class === 'solid' && def.conductivity === 0 && world.state[i] > 0 && m !== ID.whitedwarf && m !== ID.neutronstar) {
+    const pulse = world.state[i];
+    if (pulse >= 2) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          const v = world.grid[j];
+          const nDef = reg.get(v);
+          if (nDef?.class === 'solid' && nDef.conductivity === 0 && world.state[j] === 0) {
+            world.state[j] = pulse - 1;
+            world.wake(xx, yy);
+          } else if (v === ID.sand) {
+            world.vy[j] = -1;
+            world.wake(xx, yy);
+          }
+        }
+      }
+    }
+    world.state[i]--;
+  }
+
+  if (m === ID.crystal) {
+    if (world.heat[i] < 40 && rng() < 0.025) {
+      let hasWater = false;
+      for (let dy = -1; dy <= 1 && !hasWater; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water) {
+            hasWater = true;
+            break;
+          }
+        }
+      }
+      if (hasWater) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const xx = x + dx;
+            const yy = y + dy;
+            if (!world.inside(xx, yy)) continue;
+            const j = world.idx(xx, yy);
+            if (world.grid[j] === ID.water || world.grid[j] === EMPTY_ID) {
+              world.grid[j] = ID.crystal;
+              world.wake(xx, yy);
+              return;
+            }
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  // Solid islands: Wood rafts float on Water; small unanchored Wood/Metal islands (3..16 cells) fall
+  if ((m === ID.wood || m === ID.metal) && (world.gravity ?? 1) === 1 && y + 1 < world.height) {
+    if (m === ID.wood && world.grid[world.idx(x, y + 1)] === ID.water && y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
+      world.swap(i, world.idx(x, y - 1));
+      world.wake(x, y - 1);
+      return;
+    }
+    if (world.grid[world.idx(x, y + 1)] === EMPTY_ID && !world.updated[i]) {
+      const cluster = [i];
+      const seen = new Set([i]);
+      let anchored = false;
+      for (let q = 0; q < cluster.length && cluster.length <= 16 && !anchored; q++) {
+        const ci = cluster[q];
+        const cx = ci % world.width;
+        const cy = (ci / world.width) | 0;
+        for (let dy = -1; dy <= 1 && !anchored; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (!world.inside(nx, ny)) {
+              anchored = true;
+              break;
+            }
+            const nj = world.idx(nx, ny);
+            const nv = world.grid[nj];
+            if (nv === ID.wall || nv === ID.stone || nv === ID.brick) {
+              anchored = true;
+              break;
+            }
+            if ((nv === ID.wood || nv === ID.metal) && !seen.has(nj)) {
+              seen.add(nj);
+              cluster.push(nj);
+            }
+          }
+        }
+      }
+      if (!anchored && cluster.length >= 3 && cluster.length <= 16) {
+        let canDrop = true;
+        for (const ci of cluster) {
+          const cx = ci % world.width;
+          const cy = (ci / world.width) | 0;
+          if (cy + 1 >= world.height) {
+            canDrop = false;
+            break;
+          }
+          const below = world.idx(cx, cy + 1);
+          if (!seen.has(below) && world.grid[below] !== EMPTY_ID) {
+            canDrop = false;
+            break;
+          }
+        }
+        if (canDrop) {
+          cluster.sort((a, b) => b - a);
+          for (const ci of cluster) {
+            const below = ci + world.width;
+            world.swap(ci, below);
+            world.updated[below] = 1;
+          }
+          return;
+        }
+      }
+    }
+  }
+
   if (m === ID.salt) {
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
@@ -357,8 +484,30 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
             world.life[i] = 0;
             world.wake(x, y);
             return;
+          } else if ((v === ID.dirt || v === ID.stone) && (Math.abs(world.vx[i]) + Math.abs(world.vy[i]) > 0 || (world.physics?.pressureEnabled && world._macro && (Math.abs(world._macro.airVx[world._macro.cellToChunk(x, y)]) > 0.4 || Math.abs(world._macro.airVy[world._macro.cellToChunk(x, y)]) > 0.4))) && rng() < 0.03) {
+            world.grid[j] = v === ID.dirt ? ID.sand : ID.gravel;
+            world.wake(xx, yy);
           }
         }
+      }
+    } else if (m === ID.oobleck) {
+      let highShear = Math.abs(world.vx[i]) + Math.abs(world.vy[i]) >= 2;
+      for (let dy = -1; dy <= 1 && !highShear; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (Math.abs(world.vx[j]) + Math.abs(world.vy[j]) >= 2) {
+            highShear = true;
+            break;
+          }
+        }
+      }
+      if (highShear) world.state[i] = 8;
+      if (world.state[i] > 0) {
+        world.state[i]--;
+        return; // Shear-thickened solid: skip fluid spread
       }
     }
     moveLiquid(world, x, y, i, rng);
@@ -664,6 +813,43 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       applyBlastShockwave(world, x, y, 8, 14, 5);
       if (world.physics?.pressureEnabled && world._macro) {
         world._macro.injectPressure(x, y, 18);
+      }
+    }
+    return;
+  }
+
+  if (m === ID.antimatter) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v !== EMPTY_ID && v !== ID.antimatter) {
+          world.grid[i] = ID.plasma;
+          world.life[i] = 20;
+          world.heat[i] = 2000;
+          world.grid[j] = ID.plasma;
+          world.life[j] = 20;
+          world.heat[j] = 2000;
+          world.soundFlags |= 4;
+          applyBlastShockwave(world, x, y, 5, 12, 6);
+          if (world.physics?.pressureEnabled && world._macro) {
+            world._macro.injectPressure(x, y, 16);
+          }
+          return;
+        }
+      }
+    }
+    if (rng() < 0.5) {
+      const dx = rng() < 0.5 ? -1 : 1;
+      const dy = rng() < 0.5 ? -1 : 1;
+      const nx = x + dx;
+      const ny = y + dy;
+      if (world.inside(nx, ny) && world.grid[world.idx(nx, ny)] === EMPTY_ID) {
+        world.swap(i, world.idx(nx, ny));
       }
     }
     return;

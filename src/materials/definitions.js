@@ -15,6 +15,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'concrete', name: 'Concrete', color: '#a0a2a5', category: 'solids', class: 'solid', density: 240, thermalConductivity: 0.14 },
   { key: 'glass', name: 'Glass', color: '#8bd8df', category: 'solids', class: 'solid', density: 220, thermalConductivity: 0.06 },
   { key: 'mirror', name: 'Mirror', color: '#dbeafe', category: 'solids', class: 'solid', density: 260, thermalConductivity: 0.35 },
+  { key: 'crystal', name: 'Crystal', color: '#67e8f9', category: 'solids', class: 'solid', density: 230, thermalConductivity: 0.25 },
   { key: 'wood', name: 'Wood', color: '#98633e', category: 'solids', class: 'solid', density: 110, flammability: 0.09, thermalConductivity: 0.04, phaseChange: { igniteTemp: 150 } },
   { key: 'metal', name: 'Metal', color: '#9aa9b8', category: 'solids', class: 'solid', density: 300, conductivity: 1, thermalConductivity: 0.45 },
   { key: 'copper', name: 'Copper', color: '#bd744c', category: 'solids', class: 'solid', density: 310, conductivity: 1, thermalConductivity: 0.6 },
@@ -31,6 +32,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'oil', name: 'Oil', color: '#b7a33d', category: 'liquids', class: 'liquid', density: 80, viscosity: 3, flammability: 0.22, thermalConductivity: 0.08, phaseChange: { igniteTemp: 180 } },
   { key: 'lava', name: 'Lava', color: '#f05b25', category: 'liquids', class: 'liquid', density: 220, viscosity: 1, thermalConductivity: 0.25, phaseChange: { freezeTemp: 350, freezeInto: 'stone' } },
   { key: 'acid', name: 'Acid', color: '#9bd34b', category: 'liquids', class: 'liquid', density: 105, viscosity: 4, thermalConductivity: 0.15 },
+  { key: 'oobleck', name: 'Oobleck', color: '#f5d0fe', category: 'liquids', class: 'liquid', density: 135, viscosity: 2, thermalConductivity: 0.1 },
   { key: 'mercury', name: 'Mercury', color: '#b7c4cc', category: 'liquids', class: 'liquid', density: 290, viscosity: 5, conductivity: 1, thermalConductivity: 0.35 },
   { key: 'alcohol', name: 'Alcohol', color: '#a9d9ed', category: 'liquids', class: 'liquid', density: 78, viscosity: 5, flammability: 0.35, thermalConductivity: 0.1, phaseChange: { igniteTemp: 110 } },
 
@@ -60,6 +62,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'explosive', name: 'Explosive', color: '#d94b42', category: 'reactive', class: 'solid', density: 200 },
   { key: 'radioactive', name: 'Radioactive', color: '#9ad64b', category: 'reactive', class: 'solid', density: 280 },
   { key: 'neutron', name: 'Neutron', color: '#a5f3fc', category: 'reactive', class: 'energy', density: 1, emissive: true },
+  { key: 'antimatter', name: 'Antimatter', color: '#f43f5e', category: 'reactive', class: 'energy', density: 1, emissive: true },
 
   // Special tools
   { key: 'wall', name: 'Wall', color: '#566171', category: 'special', class: 'tool', density: 999 },

@@ -57,6 +57,9 @@ export class Renderer {
     const neutronStarId = reg.idOf('neutronstar');
     const whiteDwarfId = reg.idOf('whitedwarf');
     const neutronId = reg.idOf('neutron');
+    const crystalId = reg.idOf('crystal');
+    const oobleckId = reg.idOf('oobleck');
+    const antimatterId = reg.idOf('antimatter');
 
     const blackbodyIds = new Set([
       reg.idOf('iron'), reg.idOf('stone'), reg.idOf('glass'),
@@ -161,6 +164,21 @@ export class Renderer {
           d[p] = 175;
           d[p + 1] = 248;
           d[p + 2] = 255;
+        } else if (m === antimatterId) {
+          const pulse = 0.5 + 0.5 * Math.sin(tick * 0.5);
+          d[p] = 255;
+          d[p + 1] = clampByte(55 + 140 * pulse);
+          d[p + 2] = clampByte(95 + 140 * pulse);
+        } else if (m === crystalId) {
+          const facet = ((x * 5 + y * 3) & 3) * 18;
+          d[p] = clampByte(85 + facet);
+          d[p + 1] = clampByte(210 + (facet >> 1));
+          d[p + 2] = 255;
+        } else if (m === oobleckId) {
+          const rigid = w.state[i] > 0 ? 25 : 0;
+          d[p] = clampByte(235 + rigid);
+          d[p + 1] = clampByte(195 + rigid);
+          d[p + 2] = 254;
         } else if (m === plasmaId) {
           const t = Math.min(1, w.life[i] / 36);
           d[p] = clampByte(150 + 100 * t);
