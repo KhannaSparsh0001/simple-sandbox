@@ -1462,3 +1462,38 @@ test('v3-roadmap phase 2: undo/redo and TimelineBuffer preserve vx/vy, machines,
   assert.equal(world.machines.machines.length, 1, 'timeline restore should restore machines');
   assert.equal(world.critters.agents.length, 1, 'timeline restore should restore critters');
 });
+
+test('v3-roadmap phase 3: lossless share links preserve life, state, heat, vx, machines, and critters', () => {
+  const { registry, world } = makeSim(16, 16);
+  const sw = registry.idOf('switch');
+  const iron = registry.idOf('iron');
+  const fire = registry.idOf('fire');
+
+  world.setCell(2, 2, sw, 0, 128);
+  world.setCell(3, 2, iron);
+  world.heat[world.idx(3, 2)] = 500;
+  world.vx[world.idx(3, 2)] = 2;
+  world.setCell(4, 2, fire, 22, 0);
+  world.machines.addMachine(world, 'cpu', 8, 8, { rule: 'A && temp > 100' });
+  world.critters.spawn('fish', 6, 10, { energy: 135, genome: 0x1a2b });
+
+  const token = encodeWorldShareHash(world);
+  const restored = makeSim(16, 16);
+  decodeWorldShareHash(restored.world, token);
+
+  assert.equal(restored.world.state[restored.world.idx(2, 2)], 128, 'switch state should survive share link');
+  assert.equal(restored.world.heat[restored.world.idx(3, 2)], 500, 'heat should survive share link');
+  assert.equal(restored.world.vx[restored.world.idx(3, 2)], 2, 'vx should survive share link');
+  assert.equal(restored.world.life[restored.world.idx(4, 2)], 22, 'fire life should survive share link');
+  assert.equal(restored.world.machines.machines.length, 1, 'machines should survive share link');
+  assert.equal(restored.world.machines.machines[0].rule, 'A && temp > 100');
+  assert.equal(restored.world.critters.agents.length, 1, 'critters should survive share link');
+  assert.equal(restored.world.critters.agents[0].genome, 0x1a2b);
+
+  // Legacy share token without lf/st/ht/m/cr still decodes cleanly
+  const legacyToken = btoa(JSON.stringify({ v: 2, w: 16, h: 16, r: [0, 256] }))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const leg = makeSim(16, 16);
+  decodeWorldShareHash(leg.world, legacyToken);
+  assert.equal(leg.world.machines.machines.length, 0);
+});

@@ -110,8 +110,8 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   world.notes = typeof data.notes === 'string' ? data.notes : '';
   world.labels = Array.isArray(data.labels)
     ? data.labels
-        .filter((l) => l && Number.isInteger(l.x) && Number.isInteger(l.y) && typeof l.text === 'string')
-        .map((l) => ({ x: l.x, y: l.y, text: l.text.slice(0, 32) }))
+      .filter((l) => l && Number.isInteger(l.x) && Number.isInteger(l.y) && typeof l.text === 'string')
+      .map((l) => ({ x: l.x, y: l.y, text: l.text.slice(0, 32) }))
     : [];
   if (world.machines) {
     world.machines.deserialize(data.machines);
@@ -121,24 +121,50 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   }
 }
 
-/**
- * Encode a world's grid (run-length encoded) and custom materials into a URL-safe base64 string.
- */
-export function encodeWorldShareHash(world) {
+function rleEncode(arr, mapFn = null) {
   const runs = [];
-  let current = world.grid[0];
+  if (!arr || arr.length === 0) return runs;
+  let current = mapFn ? mapFn(arr[0]) : arr[0];
   let count = 1;
-  for (let i = 1; i < world.size; i++) {
-    if (world.grid[i] === current) {
+  for (let i = 1; i < arr.length; i++) {
+    const val = mapFn ? mapFn(arr[i]) : arr[i];
+    if (val === current) {
       count++;
     } else {
       runs.push(current, count);
-      current = world.grid[i];
+      current = val;
       count = 1;
     }
   }
   runs.push(current, count);
+  return runs;
+}
 
+function rleDecode(runs, size, fallback = 0) {
+  const out = new Array(size).fill(fallback);
+  if (!Array.isArray(runs)) return out;
+  let ptr = 0;
+  for (let i = 0; i + 1 < runs.length && ptr < size; i += 2) {
+    const val = runs[i];
+    const len = runs[i + 1];
+    if (!Number.isInteger(len) || len < 1) continue;
+    const end = Math.min(size, ptr + len);
+    for (; ptr < end; ptr++) out[ptr] = val;
+  }
+  return out;
+}
+
+function hasNonZero(arr) {
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] !== 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Encode a world's grid (run-length encoded), fields, entities, and custom materials into a URL-safe base64 string.
+ */
+export function encodeWorldShareHash(world) {
   const payload = {
     v: SAVE_VERSION,
     w: world.width,
@@ -148,9 +174,17 @@ export function encodeWorldShareHash(world) {
     p: world.physics,
     n: world.notes || '',
     l: world.labels,
-    r: runs,
+    r: rleEncode(world.grid),
+    lf: rleEncode(world.life),
+    st: rleEncode(world.state),
+    ht: rleEncode(world.heat, (v) => Math.round(v)),
+    m: world.machines ? world.machines.serialize() : [],
+    cr: world.critters ? world.critters.serialize() : [],
     c: world.registry.customMaterials,
   };
+  if (hasNonZero(world.vx)) payload.vxr = rleEncode(world.vx);
+  if (hasNonZero(world.vy)) payload.vyr = rleEncode(world.vy);
+
   const json = JSON.stringify(payload);
   const bytes = new TextEncoder().encode(json);
   let bin = '';
@@ -172,15 +206,10 @@ export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
     throw new Error('Invalid share link data.');
   }
 
-  const expanded = new Array(world.size).fill(EMPTY_ID);
-  let ptr = 0;
-  for (let i = 0; i + 1 < data.r.length && ptr < world.size; i += 2) {
-    const mat = data.r[i];
-    const len = data.r[i + 1];
-    if (!Number.isInteger(len) || len < 1) continue;
-    const end = Math.min(world.size, ptr + len);
-    for (; ptr < end; ptr++) expanded[ptr] = mat;
-  }
+  const expanded = rleDecode(data.r, world.size, EMPTY_ID);
+  const life = Array.isArray(data.lf) ? rleDecode(data.lf, world.size, 0) : undefined;
+  const state = Array.isArray(data.st) ? rleDecode(data.st, world.size, 0) : undefined;
+  const heat = Array.isArray(data.ht) ? rleDecode(data.ht, world.size, Number.isFinite(data.a) ? data.a : AMBIENT_TEMP) : undefined;
 
   loadWorldData(
     world,
@@ -190,15 +219,24 @@ export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
       width: data.w,
       height: data.h,
       grid: expanded,
+      life,
+      state,
+      heat,
       physics: data.p && typeof data.p === 'object' ? data.p : undefined,
       notes: typeof data.n === 'string' ? data.n : '',
       labels: Array.isArray(data.l) ? data.l : [],
+      machines: Array.isArray(data.m) ? data.m : [],
+      critters: Array.isArray(data.cr) ? data.cr : [],
       customMaterials: Array.isArray(data.c) ? data.c : [],
     },
     onCustomMaterial
   );
   if (data.g === 1 || data.g === 0 || data.g === -1) world.gravity = data.g;
   if (Number.isFinite(data.a)) world.ambientTemp = data.a;
+  if (Array.isArray(data.vxr)) world.vx.set(rleDecode(data.vxr, world.size, 0));
+  else world.vx.fill(0);
+  if (Array.isArray(data.vyr)) world.vy.set(rleDecode(data.vyr, world.size, 0));
+  else world.vy.fill(0);
 }
 
 export function serializeStamp(name, clip) {
