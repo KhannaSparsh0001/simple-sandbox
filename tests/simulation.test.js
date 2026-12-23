@@ -1526,3 +1526,18 @@ test('v3-roadmap phase 4: owned piston arm retraction and eraser removes machine
   assert.equal(world.machines.machines.length, 1, 'erased door machine should be removed');
   assert.notEqual(world.grid[world.idx(12, 8)], doorId, 'erased door should not re-stamp');
 });
+
+test('v3-roadmap phase 5: calm Space chunk sleeps and cached IDs support custom materials', () => {
+  const { registry, world, sim } = makeSim(32, 32, () => 0.99);
+  const stone = registry.idOf('stone');
+  world.setMode('space');
+  world.setCell(4, 4, stone);
+  for (let k = 0; k < 5; k++) sim.step();
+  assert.equal(world.activeChunks[0], 0, 'isolated calm Space chunk should go to sleep');
+
+  const custom = registry.registerCustom({ name: 'NeonGel', color: '#00ffaa', class: 'liquid', density: 95 });
+  world.resetPhysics();
+  world.setCell(6, 2, custom.id);
+  sim.step();
+  assert.equal(world.grid[world.idx(6, 3)], custom.id, 'custom material should simulate with cached reaction IDs');
+});

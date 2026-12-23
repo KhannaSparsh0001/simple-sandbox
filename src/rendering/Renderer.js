@@ -10,6 +10,63 @@ function clampByte(v) {
   return v < 0 ? 0 : v > 255 ? 255 : v | 0;
 }
 
+const RENDERER_ID_CACHE = new WeakMap();
+
+function getRendererIds(reg) {
+  let cached = RENDERER_ID_CACHE.get(reg);
+  if (cached) return cached;
+  cached = {
+    doorId: reg.idOf('door'),
+    elecId: reg.idOf('electricity'),
+    fireflyId: reg.idOf('firefly'),
+    antId: reg.idOf('ant'),
+    brickId: reg.idOf('brick'),
+    woodId: reg.idOf('wood'),
+    glassId: reg.idOf('glass'),
+    steelId: reg.idOf('steel'),
+    fireId: reg.idOf('fire'),
+    plasmaId: reg.idOf('plasma'),
+    lavaId: reg.idOf('lava'),
+    waterId: reg.idOf('water'),
+    acidId: reg.idOf('acid'),
+    smokeId: reg.idOf('smoke'),
+    steamId: reg.idOf('steam'),
+    fogId: reg.idOf('fog'),
+    toxicId: reg.idOf('toxic'),
+    cloudId: reg.idOf('cloud'),
+    conveyorId: reg.idOf('conveyor'),
+    fanId: reg.idOf('fan'),
+    pistonId: reg.idOf('piston'),
+    switchId: reg.idOf('switch'),
+    plateId: reg.idOf('pressure_plate'),
+    sensorId: reg.idOf('sensor'),
+    timerId: reg.idOf('timer'),
+    lampId: reg.idOf('lamp'),
+    notGateId: reg.idOf('not_gate'),
+    andGateId: reg.idOf('and_gate'),
+    delayId: reg.idOf('delay'),
+    cpuId: reg.idOf('cpu'),
+    neutronStarId: reg.idOf('neutronstar'),
+    whiteDwarfId: reg.idOf('whitedwarf'),
+    neutronId: reg.idOf('neutron'),
+    crystalId: reg.idOf('crystal'),
+    oobleckId: reg.idOf('oobleck'),
+    antimatterId: reg.idOf('antimatter'),
+    blackbodyIds: new Set([
+      reg.idOf('iron'), reg.idOf('stone'), reg.idOf('glass'),
+      reg.idOf('metal'), reg.idOf('steel'), reg.idOf('copper'), reg.idOf('brick'),
+    ]),
+    grainIds: new Set([
+      reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
+      reg.idOf('clay'), reg.idOf('concrete'), reg.idOf('snow'), reg.idOf('ash'),
+      reg.idOf('salt'), reg.idOf('plant'), reg.idOf('leaf'), reg.idOf('seed'),
+      reg.idOf('gunpowder'), reg.idOf('algae'),
+    ]),
+  };
+  RENDERER_ID_CACHE.set(reg, cached);
+  return cached;
+}
+
 export class Renderer {
   constructor(canvas, world) {
     this.canvas = canvas;
@@ -25,54 +82,13 @@ export class Renderer {
     const d = this.imgData.data;
     const reg = w.registry;
     const rgb = reg.colorRGB;
-    const doorId = reg.idOf('door');
-    const elecId = reg.idOf('electricity');
-    const fireflyId = reg.idOf('firefly');
-    const antId = reg.idOf('ant');
-    const brickId = reg.idOf('brick');
-    const woodId = reg.idOf('wood');
-    const glassId = reg.idOf('glass');
-    const steelId = reg.idOf('steel');
-    const fireId = reg.idOf('fire');
-    const plasmaId = reg.idOf('plasma');
-    const lavaId = reg.idOf('lava');
-    const waterId = reg.idOf('water');
-    const acidId = reg.idOf('acid');
-    const smokeId = reg.idOf('smoke');
-    const steamId = reg.idOf('steam');
-    const fogId = reg.idOf('fog');
-    const toxicId = reg.idOf('toxic');
-    const cloudId = reg.idOf('cloud');
-    const conveyorId = reg.idOf('conveyor');
-    const fanId = reg.idOf('fan');
-    const pistonId = reg.idOf('piston');
-    const switchId = reg.idOf('switch');
-    const plateId = reg.idOf('pressure_plate');
-    const sensorId = reg.idOf('sensor');
-    const timerId = reg.idOf('timer');
-    const lampId = reg.idOf('lamp');
-    const notGateId = reg.idOf('not_gate');
-    const andGateId = reg.idOf('and_gate');
-    const delayId = reg.idOf('delay');
-    const cpuId = reg.idOf('cpu');
-    const neutronStarId = reg.idOf('neutronstar');
-    const whiteDwarfId = reg.idOf('whitedwarf');
-    const neutronId = reg.idOf('neutron');
-    const crystalId = reg.idOf('crystal');
-    const oobleckId = reg.idOf('oobleck');
-    const antimatterId = reg.idOf('antimatter');
-
-    const blackbodyIds = new Set([
-      reg.idOf('iron'), reg.idOf('stone'), reg.idOf('glass'),
-      reg.idOf('metal'), reg.idOf('steel'), reg.idOf('copper'), reg.idOf('brick'),
-    ]);
-
-    const grainIds = new Set([
-      reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
-      reg.idOf('clay'), reg.idOf('concrete'), reg.idOf('snow'), reg.idOf('ash'),
-      reg.idOf('salt'), reg.idOf('plant'), reg.idOf('leaf'), reg.idOf('seed'),
-      reg.idOf('gunpowder'), reg.idOf('algae'),
-    ]);
+    const {
+      doorId, elecId, fireflyId, antId, brickId, woodId, glassId, steelId,
+      fireId, plasmaId, lavaId, waterId, acidId, smokeId, steamId, fogId, toxicId,
+      cloudId, conveyorId, fanId, pistonId, switchId, plateId, sensorId, timerId,
+      lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId,
+      neutronId, crystalId, oobleckId, antimatterId, blackbodyIds, grainIds,
+    } = getRendererIds(reg);
 
     for (let y = 0; y < w.height; y++) {
       for (let x = 0; x < w.width; x++) {

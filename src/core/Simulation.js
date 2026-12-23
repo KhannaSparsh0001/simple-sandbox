@@ -53,7 +53,7 @@ export class Simulation {
     if (w.physics?.selfGravity) {
       this.macro.stepSelfGravity();
       for (let c = 0; c < this.macro.size; c++) {
-        if (this.macro.mass[c] > 0) {
+        if (Math.abs(this.macro.gx[c]) > 0.02 || Math.abs(this.macro.gy[c]) > 0.02) {
           w.activeChunks[c] = 1;
         }
       }
@@ -61,7 +61,7 @@ export class Simulation {
     if (w.physics?.emEnabled) {
       this.macro.stepEM();
       for (let c = 0; c < this.macro.size; c++) {
-        if (this.macro.charge[c] > 0 || Math.abs(this.macro.ex[c]) > 0.04 || Math.abs(this.macro.ey[c]) > 0.04) {
+        if (Math.abs(this.macro.ex[c]) > 0.04 || Math.abs(this.macro.ey[c]) > 0.04) {
           w.activeChunks[c] = 1;
         }
       }
@@ -166,12 +166,10 @@ export class Simulation {
     const plasmaId = reg.idOf('plasma');
     const portalId = reg.idOf('portal');
     const portals = [];
-    for (let y = 0; y < w.height; y++) {
-      for (let x = 0; x < w.width; x++) {
-        if (w.grid[w.idx(x, y)] === portalId) {
-          portals.push({ x, y });
-        }
-      }
+    let pIdx = w.grid.indexOf(portalId);
+    while (pIdx !== -1) {
+      portals.push({ x: pIdx % w.width, y: (pIdx / w.width) | 0 });
+      pIdx = w.grid.indexOf(portalId, pIdx + 1);
     }
 
     // 3. Update special tools and devices.
@@ -212,7 +210,10 @@ export class Simulation {
               const ax = x + Math.sign(cAirVx);
               const ay = y + Math.sign(cAirVy);
               if (w.inside(ax, ay) && w.grid[w.idx(ax, ay)] === EMPTY_ID) {
-                w.swap(i, w.idx(ax, ay));
+                const dest = w.idx(ax, ay);
+                w.swap(i, dest);
+                w.updated[dest] = 1;
+                w.wake(ax, ay);
                 w.nextActiveChunks[c] = 1;
                 continue;
               }

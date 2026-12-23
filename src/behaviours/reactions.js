@@ -1,51 +1,12 @@
 import { EMPTY_ID } from '../materials/registry.js';
 import { moveGas, moveLiquid, movePowder } from './movement.js';
 
-export function applyBlastShockwave(world, cx, cy, innerR, outerR, force) {
-  const r2Min = innerR * innerR;
-  const r2Max = outerR * outerR;
-  for (let dy = -outerR; dy <= outerR; dy++) {
-    for (let dx = -outerR; dx <= outerR; dx++) {
-      const d2 = dx * dx + dy * dy;
-      if (d2 < r2Min || d2 > r2Max || d2 === 0) continue;
-      const tx = cx + dx;
-      const ty = cy + dy;
-      if (!world.inside(tx, ty)) continue;
-      const j = world.idx(tx, ty);
-      const m = world.grid[j];
-      if (m === EMPTY_ID) continue;
-      const def = world.registry.get(m);
-      if (!def || def.class === 'tool' || def.class === 'solid') continue;
-      const dist = Math.sqrt(d2);
-      world.vx[j] = Math.max(-6, Math.min(6, Math.round((dx / dist) * force)));
-      world.vy[j] = Math.max(-6, Math.min(6, Math.round((dy / dist) * force) - 1));
-      world.wake(tx, ty);
-    }
-  }
-}
+const REACTION_ID_CACHE = new WeakMap();
 
-export function igniteCell(world, j, rng = Math.random) {
-  const m = world.grid[j];
-  const def = world.registry.get(m);
-  if (def && def.flammability > 0 && rng() < def.flammability) {
-    world.grid[j] = world.registry.idOf('fire');
-    world.life[j] = 24 + rng() * 24;
-    world.heat[j] = 180;
-    return true;
-  }
-  return false;
-}
-
-export function updateMaterialCell(world, x, y, rng = Math.random) {
-  const i = world.idx(x, y);
-  const m = world.grid[i];
-  if (m === EMPTY_ID) return;
-
-  const reg = world.registry;
-  const def = reg.get(m);
-  if (!def || def.class === 'tool') return;
-
-  const ID = {
+function getReactionIds(reg) {
+  let ids = REACTION_ID_CACHE.get(reg);
+  if (ids) return ids;
+  ids = {
     snow: reg.idOf('snow'),
     water: reg.idOf('water'),
     lava: reg.idOf('lava'),
@@ -93,6 +54,55 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     oobleck: reg.idOf('oobleck'),
     antimatter: reg.idOf('antimatter'),
   };
+  REACTION_ID_CACHE.set(reg, ids);
+  return ids;
+}
+
+export function applyBlastShockwave(world, cx, cy, innerR, outerR, force) {
+  const r2Min = innerR * innerR;
+  const r2Max = outerR * outerR;
+  for (let dy = -outerR; dy <= outerR; dy++) {
+    for (let dx = -outerR; dx <= outerR; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 < r2Min || d2 > r2Max || d2 === 0) continue;
+      const tx = cx + dx;
+      const ty = cy + dy;
+      if (!world.inside(tx, ty)) continue;
+      const j = world.idx(tx, ty);
+      const m = world.grid[j];
+      if (m === EMPTY_ID) continue;
+      const def = world.registry.get(m);
+      if (!def || def.class === 'tool' || def.class === 'solid') continue;
+      const dist = Math.sqrt(d2);
+      world.vx[j] = Math.max(-6, Math.min(6, Math.round((dx / dist) * force)));
+      world.vy[j] = Math.max(-6, Math.min(6, Math.round((dy / dist) * force) - 1));
+      world.wake(tx, ty);
+    }
+  }
+}
+
+export function igniteCell(world, j, rng = Math.random) {
+  const m = world.grid[j];
+  const def = world.registry.get(m);
+  if (def && def.flammability > 0 && rng() < def.flammability) {
+    world.grid[j] = world.registry.idOf('fire');
+    world.life[j] = 24 + rng() * 24;
+    world.heat[j] = 180;
+    return true;
+  }
+  return false;
+}
+
+export function updateMaterialCell(world, x, y, rng = Math.random) {
+  const i = world.idx(x, y);
+  const m = world.grid[i];
+  if (m === EMPTY_ID) return;
+
+  const reg = world.registry;
+  const def = reg.get(m);
+  if (!def || def.class === 'tool') return;
+
+  const ID = getReactionIds(reg);
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
   if (def.conductivity > 0 && world.state[i] > 0 && m !== ID.neutronstar) {
