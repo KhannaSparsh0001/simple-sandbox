@@ -239,6 +239,17 @@ input[type="range"] { width: 88px; accent-color: var(--accent); margin: 0; }
   height: min(100cqh, calc(100cqw * 200 / 330));
   transform-origin: 0 0;
 }
+.canvas-wrap:has(#worldB:not([hidden])) {
+  gap: 8px;
+  padding: 0 6px;
+}
+.canvas-wrap:has(#worldB:not([hidden])) .canvas-stage,
+#worldB:not([hidden]) {
+  width: min(49cqw, calc(100cqh * 330 / 200));
+  height: min(100cqh, calc(49cqw * 200 / 330));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
 canvas {
   width: 100%;
   height: 100%;

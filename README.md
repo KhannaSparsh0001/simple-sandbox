@@ -26,18 +26,19 @@ Requires Node.js (tested on `v24.20.0`) with zero external packages:
 npm test
 ```
 
-Runs `node --test tests/*.test.js` (**45 unit tests** covering movement, density, fluid pressure, blast shockwaves, thermal conduction, reactions, circuits, critters, renderer views, copy/paste, stamps, share links, and presets).
+Runs `node --test tests/*.test.js` (**60 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, stellar fusion/neutron stars, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, evolvable critter agents, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
 
 ---
 
 ## Highlights
 
-- **60+ Materials & Custom Material Studio:** Built-in solids, powders, liquids, gases, organics, energy, tools, and critters—plus an in-app **Custom Material** modal to create, edit, or delete custom materials with inline color picker, class (`Powder`, `Liquid`, `Gas`, `Solid`), density, viscosity, thermal transfer, flammability, conductivity, and phase-change rules.
-- **Physics & Thermodynamics:** Density-based displacement (`sand` sinks in `water`, `oil` floats), fluid viscosity & U-tube pressure equalization, radial blast shockwaves (`vx/vy` knockback), heavy `CO₂` sinking, air-resistance flutter (`leaf`, `snow`, `ash`), 4-neighbor heat conduction, and phase transitions (`snow ↔ water ↔ steam`, `sand → glass`, `lava ↔ stone`, `plastic → oil`).
-- **Electricity & Mechanical Contraptions:** Instant bounded-BFS wire propagation (`copper`, `metal`, `iron`, `steel`, `mercury`), clickable `Switch`, `Lamp`, `NOT Gate`, `AND Gate`, `Delay`, `Pressure Plate`, `Sensor`, `Timer`, `Door`, universal `Pump`, and directional `Conveyor`, `Fan`, and multi-cell `Piston`.
-- **Cellular Critters:** `Ant` (walks, climbs 1-cell ledges, avoids hazards, carries `seed`/`leaf`, reproduces), `Fish` (swims in `water`, seeks & eats `algae`, reproduces), `Firefly` (hovers and pulses), and `Worm` (burrows in `dirt`/`clay`), all obeying gravity and hazards.
-- **15 Built-in Presets + Procedural Terrain:** *Volcano & Ocean*, *Density Tower*, *Factory & Logic Door*, *Acid & Spark Lab*, *Living Terrarium*, *Portal & Magnet Chaos*, *Electrical Circuits*, *Logic Clock & Lamps*, *Ant Colony & Caves*, *Zero-G Space Station*, *Fireworks & Chain Reaction*, *Closed-Loop Water Cycle*, *Magnetic Ore Sorter*, *Radioactive Reactor*, and *Procedural Terrain*.
-- **Visuals, Audio, Video & Sharing:** Per-pixel grain & patterns, animated `fire`/`lava`/`water`, `Night` mode with soft energy glow, 5 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Tags` X-Ray), searchable `?` Reaction & Circuit Guide, `localStorage` contraption stamps, Web Worker simulation offload, `.webm` timelapse recording, procedural WebAudio SFX, and RLE `#w=` shareable URL links.
+- **70+ Materials & Custom Material Studio:** Built-in solids, powders, liquids, gases, organics, energy, tools, and critters—including `Mirror`, `Crystal`, `Oobleck`, `Antimatter`, `Neutron`, `Helium`, `Cloud`, `White Dwarf`, `Neutron Star`, and `CPU Block`—plus an in-app **Custom Material** modal.
+- **Multi-Mode Physics Engine (`Earth`, `Space`, `EM / Plasma`, `Pressure Lab`):** Tune gravity, vacuum (`-200°C` background & radiative cooling), `MacroGrid` (`21×13`) self-gravity accretion, inverse-square EM fields, and 4-neighbor compressible air pressure/shockwaves (`Glass → Sand`, pressure-dependent boiling).
+- **Astrophysics, Optics & Nuclear Fission:** `Hydrogen → Helium → Iron` stellar fusion, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar/magnetar jets, `Black Hole`, and `Kilonova` mergers), gravitational lensing & time dilation, directional `Laser` reflection/refraction, and `Neutron` moderation/fission/absorption.
+- **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
+- **Hybrid Entities (`MachineManager` & `CritterAgent`):** Multi-cell rigid `Piston`, `Door`, and `Conveyor` machines, programmable `CPU Block` conditional rules (`if A && temp > 100`), plus continuous evolvable `CritterAgent`s with energy, aging, reproduction, and mutable 16-bit genomes.
+- **18 Built-in Presets + Procedural Terrain:** Includes *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Volcano & Ocean*, *Living Terrarium*, *Procedural Terrain*, and more.
+- **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 7 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`, `Tags`), **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---
 
@@ -47,7 +48,9 @@ Runs `node --test tests/*.test.js` (**45 unit tests** covering movement, density
 | :--- | :--- |
 | **Click / Drag** | Paint selected material/tool (or toggle `Switch` cells) |
 | **Tool** dropdown | `Circle`, `Square`, `Spray`, `Line`, `Rectangle`, `Fill`, `Select`, `Paste` |
-| **View** dropdown | `Material`, `Temperature`, `Density`, `Electric`, `Tags` (cursor X-Ray) |
+| **View** dropdown | `Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`, `Tags` |
+| **Mode / Physics / Split** | Switch `Earth / Space / EM / Pressure`, tune laws, or toggle Split-Screen |
+| **Timeline** slider | Scrub back/forward frame-by-frame through recent snapshots |
 | **Speed** slider | `0.25×`, `0.5×`, `0.75×`, `1×`, `2×`, `3×`, `4×`, `5×` |
 | **Gravity / Temp** | `Normal / Zero-G / Inverted` gravity and `-30°C..600°C` ambient temp |
 | **`R` / `↻ Dir`** | Rotate direction for `Conveyor`, `Fan`, and `Piston` (or auto-orient by drag) |
@@ -73,10 +76,16 @@ Runs `node --test tests/*.test.js` (**45 unit tests** covering movement, density
 │   ├── audio/
 │   │   └── soundEngine.js      # Rate-limited procedural WebAudio synthesizer
 │   ├── core/
-│   │   ├── World.js            # Typed-array grid, vx/vy, 16×16 chunk sleep/wake, clipboard, undo
-│   │   ├── Simulation.js       # 6-step deterministic tick pipeline & heat diffusion
+│   │   ├── World.js            # Typed-array grid, physics config, 16×16 chunks, undo
+│   │   ├── MacroGrid.js        # 21×13 coarse pressure, self-gravity, and EM field solver
+│   │   ├── Simulation.js       # 6-step tick pipeline, time dilation, vacuum cooling
+│   │   ├── TimelineBuffer.js   # 120-frame ring buffer for timeline scrubbing
 │   │   ├── sim.worker.js       # Web Worker simulation offload
-│   │   └── presets.js          # 15 curated presets & procedural terrain generator
+│   │   └── presets.js          # 18 curated presets & procedural terrain generator
+│   ├── entities/
+│   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
+│   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome
+│   │   └── CritterManager.js   # Agent lifecycle, reproduction & mutation manager
 │   ├── materials/
 │   │   ├── registry.js         # MaterialRegistry + RGB lookup table
 │   │   └── definitions.js      # Built-in material, device, and critter definitions
@@ -97,25 +106,30 @@ Runs `node --test tests/*.test.js` (**45 unit tests** covering movement, density
 │   └── renderer.test.js        # Renderer view modes, nightMode & custom material tests
 └── docs/
     ├── suggestions.md          # Completed v1 enhancement checklist
-    └── roadmap-v2.md           # Multi-phase v2 enhancement plan
+    ├── roadmap-v2.md           # Multi-phase v2 enhancement plan
+    ├── enhancements.md         # Long-term physics & simulation vision
+    └── roadmap-v3.md           # Multi-mode physics & hybrid engine roadmap (Phases 1–10)
 ```
 
 ---
 
 ## World Save Format
 
-Worlds export as versioned JSON (`version: 2`, backwards-compatible with `version: 1`):
+Worlds export as versioned JSON (`version: 3`, backwards-compatible with `version: 1` and `2`):
 
 ```json
 {
   "format": "simple-sandbox",
-  "version": 2,
+  "version": 3,
   "width": 330,
   "height": 200,
   "grid": [],
   "life": [],
   "state": [],
   "heat": [],
+  "physics": {},
+  "machines": [],
+  "critters": [],
   "customMaterials": []
 }
 ```
