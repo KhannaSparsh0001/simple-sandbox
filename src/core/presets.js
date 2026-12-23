@@ -491,19 +491,20 @@ export function loadPreset(world, presetId) {
     const water = id('water');
 
     fillBox(world, 0, 194, 329, 199, wall);
-    // Mixed ore hopper
+    // Hopper with sand + salt (no static metal plug)
     fillBox(world, 30, 30, 32, 85, wall);
     fillBox(world, 70, 30, 72, 85, wall);
-    fillBox(world, 34, 32, 68, 46, sand);
-    fillBox(world, 34, 47, 68, 58, iron);
-    fillBox(world, 34, 59, 68, 70, steel);
-    fillBox(world, 34, 71, 68, 82, salt);
-    // Main conveyor + overhead magnet + salt-dissolving water basin + sand bin
+    fillBox(world, 34, 42, 68, 62, sand);
+    fillBox(world, 34, 63, 68, 82, salt);
+    // Loose iron & steel nuggets positioned above conveyor for magnet pull
+    fillBox(world, 95, 96, 102, 100, iron);
+    fillBox(world, 132, 96, 138, 100, steel);
+    // Main conveyor + overhead magnet + water basin right under conveyor drop
     fillBox(world, 30, 102, 180, 104, conveyor);
     fillBox(world, 115, 84, 130, 88, magnet);
-    fillBox(world, 195, 160, 245, 193, water);
-    fillBox(world, 190, 155, 193, 193, wall);
-    fillBox(world, 247, 155, 250, 193, wall);
+    fillBox(world, 175, 160, 225, 193, water);
+    fillBox(world, 170, 155, 173, 193, wall);
+    fillBox(world, 227, 155, 230, 193, wall);
     return true;
   }
 

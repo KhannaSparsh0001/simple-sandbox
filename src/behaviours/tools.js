@@ -22,6 +22,7 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
   const reg = world.registry;
   const switchId = reg.idOf('switch');
   const pistonId = reg.idOf('piston');
+  const doorId = reg.idOf('door');
   let head = 0;
   let tail = 0;
 
@@ -39,6 +40,11 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
       if (m === pistonId) {
         if (!(world.state[j] & 4)) {
           world.state[j] = (world.state[j] & 3) | 4;
+          world.wake(nx, ny);
+        }
+      } else if (m === doorId) {
+        if (world.state[j] < 18) {
+          world.state[j] = 18;
           world.wake(nx, ny);
         }
       } else if (world.state[j] < 6) {
@@ -66,6 +72,11 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
       if (m === pistonId) {
         if (!(world.state[j] & 4)) {
           world.state[j] = (world.state[j] & 3) | 4;
+          world.wake(nx, ny);
+        }
+      } else if (m === doorId) {
+        if (world.state[j] < 18) {
+          world.state[j] = 18;
           world.wake(nx, ny);
         }
       } else if (world.state[j] < 6) {
