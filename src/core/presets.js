@@ -21,6 +21,11 @@ export const PRESETS = [
   { id: 'terrain', label: 'Procedural Terrain', description: 'Procedurally generated hills, underground caves, ore veins, lakes, trees, and critters.' },
   { id: 'accretion', label: 'Proto-Planet Accretion', description: 'Space Mode: self-gravity pulls a dispersed Sand, Iron, Snow, and Hydrogen cloud into molten proto-planets.' },
   { id: 'pulsar', label: 'Pulsar & Magnetar', description: 'Space Mode: spinning Neutron Star sweeps Plasma pulsar jets, heats an accretion ring, and orbits a White Dwarf.' },
+  { id: 'kilonova', label: 'Kilonova & Gravitational Lensing', description: 'Space Mode: binary Neutron Stars merge into a Black Hole while a Laser bends near the massive core.' },
+  { id: 'maglev', label: 'Superconductor & EM Lab', description: 'EM Mode: cryocooled Copper levitates above Magnets, coils induce across air gaps, and Water electrolyzes.' },
+  { id: 'opticsfission', label: 'Optics, Fission & CPU Lab', description: 'Mirror-bounced Laser, Water-moderated Neutron fission, and a programmable CPU Block controlling a Door.' },
+  { id: 'exotic', label: 'Exotic Matter & Shockwaves', description: 'Pressure Mode: Crystal growth, shear-hardening Oobleck, floating Wood raft, and Antimatter annihilation.' },
+  { id: 'evolution', label: 'Evolving Critter Biome', description: 'Continuous CritterAgents forage, reproduce, and mutate 16-bit genomes near Radioactive ore + CPU gate.' },
 ];
 
 function mulberry32(seed) {
@@ -733,6 +738,173 @@ export function loadPreset(world, presetId) {
 
     world.addLabel(cx, 22, 'Pulsar (Neutron Star) & Accretion Disk');
     world.addLabel(cx + 55, cy - 32, 'White Dwarf');
+    return true;
+  }
+
+  if (presetId === 'kilonova') {
+    world.setMode('space');
+    const ns = id('neutronstar');
+    const laser = id('laser');
+    const hydrogen = id('hydrogen');
+    world.setCell(163, 100, ns);
+    world.setCell(164, 100, ns);
+    world.heat[world.idx(163, 100)] = 1900;
+    world.heat[world.idx(164, 100)] = 1900;
+    fillBox(world, 154, 92, 174, 94, hydrogen);
+    world.setCell(40, 104, laser);
+    world.addLabel(164, 78, 'Binary Neutron Stars -> Kilonova');
+    world.addLabel(80, 114, 'Gravitationally Lensed Laser');
+    return true;
+  }
+
+  if (presetId === 'maglev') {
+    world.setMode('em');
+    const wall = id('wall');
+    const magnet = id('magnet');
+    const copper = id('copper');
+    const cooler = id('cooler');
+    const gen = id('generator');
+    const lamp = id('lamp');
+    const water = id('water');
+    const glass = id('glass');
+
+    // 1. Superconductor levitation above Magnet
+    fillBox(world, 30, 150, 90, 154, wall);
+    fillBox(world, 45, 145, 75, 149, magnet);
+    fillBox(world, 50, 142, 70, 143, copper);
+    for (let x = 50; x <= 70; x++) {
+      for (let y = 142; y <= 143; y++) {
+        world.heat[world.idx(x, y)] = -175;
+        world.state[world.idx(x, y)] = 6;
+      }
+    }
+    world.setCell(48, 142, cooler);
+
+    // 2. Coil-to-coil EM induction across air gap
+    world.setCell(120, 80, gen);
+    fillBox(world, 121, 80, 150, 80, copper);
+    fillBox(world, 152, 80, 185, 80, copper);
+    fillBox(world, 186, 78, 190, 82, lamp);
+
+    // 3. Water electrolysis cell
+    fillBox(world, 220, 120, 222, 160, glass);
+    fillBox(world, 280, 120, 282, 160, glass);
+    fillBox(world, 220, 160, 282, 163, wall);
+    fillBox(world, 223, 132, 279, 159, water);
+    world.setCell(250, 145, gen);
+    fillBox(world, 250, 146, 250, 156, copper);
+
+    world.addLabel(60, 128, 'Superconductor Maglev');
+    world.addLabel(152, 68, 'Air-Gap EM Induction');
+    world.addLabel(251, 112, 'Water Electrolysis');
+    return true;
+  }
+
+  if (presetId === 'opticsfission') {
+    const laser = id('laser');
+    const mirror = id('mirror');
+    const wall = id('wall');
+    const water = id('water');
+    const rad = id('radioactive');
+    const glass = id('glass');
+    const copper = id('copper');
+    const door = id('door');
+
+    // 1. Mirror-reflected Laser
+    world.setCell(25, 60, laser);
+    world.setCell(110, 60, mirror);
+    world.setCell(111, 59, mirror);
+    world.setCell(110, 25, wall);
+
+    // 2. Water-moderated Radioactive Fission Reactor + CPU-controlled Door
+    fillBox(world, 155, 70, 157, 155, wall);
+    fillBox(world, 255, 70, 257, 155, wall);
+    fillBox(world, 155, 155, 257, 158, wall);
+    fillBox(world, 165, 110, 245, 154, water);
+    fillBox(world, 185, 125, 195, 145, rad);
+    fillBox(world, 215, 125, 225, 145, rad);
+    fillBox(world, 158, 70, 164, 72, glass);
+
+    world.machines.addMachine(world, 'cpu', 150, 124, { dir: 2, rule: 'temp > 80' });
+    fillBox(world, 130, 124, 149, 124, copper);
+    world.machines.addMachine(world, 'door', 124, 118, { width: 2, height: 6 });
+
+    world.addLabel(70, 48, 'Mirror Laser Optics');
+    world.addLabel(206, 62, 'Neutron Fission Core');
+    world.addLabel(138, 112, 'CPU Temp Gate');
+    return true;
+  }
+
+  if (presetId === 'exotic') {
+    world.setMode('pressure');
+    const wall = id('wall');
+    const crystal = id('crystal');
+    const water = id('water');
+    const oobleck = id('oobleck');
+    const sand = id('sand');
+    const wood = id('wood');
+    const antimatter = id('antimatter');
+    const stone = id('stone');
+
+    // 1. Crystal growth & floating Wood raft in Water
+    fillBox(world, 20, 120, 22, 175, wall);
+    fillBox(world, 100, 120, 102, 175, wall);
+    fillBox(world, 20, 175, 102, 178, wall);
+    fillBox(world, 23, 142, 99, 174, water);
+    fillBox(world, 23, 165, 32, 174, crystal);
+    fillBox(world, 55, 138, 72, 141, wood);
+
+    // 2. Oobleck impact basin
+    fillBox(world, 125, 135, 127, 175, wall);
+    fillBox(world, 195, 135, 197, 175, wall);
+    fillBox(world, 125, 175, 197, 178, wall);
+    fillBox(world, 128, 152, 194, 174, oobleck);
+    fillBox(world, 152, 55, 168, 70, sand);
+
+    // 3. Antimatter annihilation chamber
+    fillBox(world, 235, 110, 237, 155, wall);
+    fillBox(world, 295, 110, 297, 155, wall);
+    fillBox(world, 235, 155, 297, 158, wall);
+    fillBox(world, 255, 142, 275, 154, stone);
+    fillBox(world, 263, 125, 267, 128, antimatter);
+
+    world.addLabel(61, 112, 'Crystal & Wood Raft');
+    world.addLabel(161, 126, 'Oobleck Impact');
+    world.addLabel(266, 100, 'Antimatter Chamber');
+    return true;
+  }
+
+  if (presetId === 'evolution') {
+    const wall = id('wall');
+    const dirt = id('dirt');
+    const water = id('water');
+    const plant = id('plant');
+    const algae = id('algae');
+    const rad = id('radioactive');
+    const copper = id('copper');
+
+    fillBox(world, 20, 170, 310, 178, wall);
+    fillBox(world, 20, 150, 195, 169, dirt);
+    fillBox(world, 196, 140, 310, 169, water);
+    fillBox(world, 30, 135, 34, 149, plant);
+    fillBox(world, 85, 130, 90, 149, plant);
+    fillBox(world, 140, 135, 144, 149, plant);
+    fillBox(world, 220, 158, 280, 168, algae);
+    fillBox(world, 155, 146, 162, 149, rad);
+
+    for (let k = 0; k < 5; k++) {
+      world.critters.spawn('ant', 45 + k * 25, 145, { energy: 130 });
+      world.critters.spawn('fish', 215 + k * 15, 150, { energy: 130 });
+      world.critters.spawn('firefly', 70 + k * 35, 95, { energy: 140 });
+      world.critters.spawn('worm', 60 + k * 25, 160, { energy: 130 });
+    }
+
+    world.machines.addMachine(world, 'cpu', 170, 120, { dir: 0, rule: 'temp > 25' });
+    fillBox(world, 172, 120, 182, 120, copper);
+    world.machines.addMachine(world, 'piston', 183, 119, { dir: 0, width: 2, height: 2 });
+
+    world.addLabel(105, 80, 'Evolvable CritterAgents + Radiation');
+    world.addLabel(250, 128, 'Fish & Algae Pond');
     return true;
   }
 
