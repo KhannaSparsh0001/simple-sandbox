@@ -14,6 +14,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'brick', name: 'Brick', color: '#a94f42', category: 'solids', class: 'solid', density: 230, thermalConductivity: 0.12 },
   { key: 'concrete', name: 'Concrete', color: '#a0a2a5', category: 'solids', class: 'solid', density: 240, thermalConductivity: 0.14 },
   { key: 'glass', name: 'Glass', color: '#8bd8df', category: 'solids', class: 'solid', density: 220, thermalConductivity: 0.06 },
+  { key: 'mirror', name: 'Mirror', color: '#dbeafe', category: 'solids', class: 'solid', density: 260, thermalConductivity: 0.35 },
   { key: 'wood', name: 'Wood', color: '#98633e', category: 'solids', class: 'solid', density: 110, flammability: 0.09, thermalConductivity: 0.04, phaseChange: { igniteTemp: 150 } },
   { key: 'metal', name: 'Metal', color: '#9aa9b8', category: 'solids', class: 'solid', density: 300, conductivity: 1, thermalConductivity: 0.45 },
   { key: 'copper', name: 'Copper', color: '#bd744c', category: 'solids', class: 'solid', density: 310, conductivity: 1, thermalConductivity: 0.6 },
@@ -58,6 +59,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'gunpowder', name: 'Gunpowder', color: '#665d58', category: 'reactive', class: 'powder', density: 145, flammability: 0.09 },
   { key: 'explosive', name: 'Explosive', color: '#d94b42', category: 'reactive', class: 'solid', density: 200 },
   { key: 'radioactive', name: 'Radioactive', color: '#9ad64b', category: 'reactive', class: 'solid', density: 280 },
+  { key: 'neutron', name: 'Neutron', color: '#a5f3fc', category: 'reactive', class: 'energy', density: 1, emissive: true },
 
   // Special tools
   { key: 'wall', name: 'Wall', color: '#566171', category: 'special', class: 'tool', density: 999 },

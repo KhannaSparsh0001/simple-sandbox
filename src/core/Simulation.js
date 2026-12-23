@@ -151,6 +151,9 @@ export class Simulation {
             for (let x = x0; x < x1; x++) {
               const i = w.idx(x, y);
               if (w.grid[i] === EMPTY_ID) w.heat[i] = amb;
+              else if (w.heat[i] > 200) {
+                w.heat[i] -= (w.heat[i] - 200) * 0.004;
+              }
             }
           }
         }

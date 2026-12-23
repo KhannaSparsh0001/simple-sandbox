@@ -143,3 +143,27 @@ test('renderer: pressure and fields views render macro-grid data cleanly', () =>
   const fPx = pixelAt(canvas.getLastImageData(), 32, 2, 2);
   assert.ok(fPx[0] > 120 && fPx[2] > 80);
 });
+
+test('renderer: blackbody radiation shifts hot solids from red to white-hot', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 16, 16);
+  const canvas = createMockCanvas(16, 16);
+  const renderer = new Renderer(canvas, world);
+  const iron = registry.idOf('iron');
+
+  world.setCell(2, 2, iron);
+  world.setCell(4, 2, iron);
+  world.setCell(6, 2, iron);
+  world.heat[world.idx(2, 2)] = 20;
+  world.heat[world.idx(4, 2)] = 900;
+  world.heat[world.idx(6, 2)] = 1700;
+
+  renderer.overlayMode = 'material';
+  renderer.render(1);
+  const coolPx = pixelAt(canvas.getLastImageData(), 16, 2, 2);
+  const redHotPx = pixelAt(canvas.getLastImageData(), 16, 4, 2);
+  const whiteHotPx = pixelAt(canvas.getLastImageData(), 16, 6, 2);
+
+  assert.ok(redHotPx[0] > coolPx[0] + 60, '900C iron should glow red/orange');
+  assert.ok(whiteHotPx[2] > redHotPx[2] + 80, '1700C iron should glow white-hot');
+});

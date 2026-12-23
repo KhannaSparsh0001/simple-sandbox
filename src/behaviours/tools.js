@@ -196,13 +196,63 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     const wallId = reg.idOf('wall');
     const brickId = reg.idOf('brick');
     const glassId = reg.idOf('glass');
-    for (let xx = x + 1; xx < Math.min(world.width, x + 120); xx++) {
-      const j = world.idx(xx, y);
+    const mirrorId = reg.idOf('mirror');
+    const steelId = reg.idOf('steel');
+    const waterId = reg.idOf('water');
+
+    let cx = x;
+    let cy = y;
+    const dirCode = world.state[i] & 3;
+    let dx = dirCode === 2 ? -1 : dirCode === 1 || dirCode === 3 ? 0 : 1;
+    let dy = dirCode === 1 ? 1 : dirCode === 3 ? -1 : 0;
+    let bounces = 0;
+
+    for (let step = 0; step < 140; step++) {
+      cx += dx;
+      cy += dy;
+      if (!world.inside(cx, cy)) break;
+      const j = world.idx(cx, cy);
       const cell = world.grid[j];
-      if (cell === glassId) continue; // Laser passes through transparent glass
+
+      if (cell === glassId) continue; // Laser passes straight through transparent glass
+      if (cell === waterId) {
+        // Refract slightly in Water
+        world.heat[j] = Math.min(2000, world.heat[j] + 25);
+        if (dy === 0 && (step & 3) === 0 && world.inside(cx, cy + 1)) cy += 1;
+        continue;
+      }
+
+      if (cell === mirrorId || cell === steelId) {
+        if (++bounces > 4) break;
+        world.heat[j] = Math.min(2000, world.heat[j] + 15);
+        world.wake(cx, cy);
+        if (dx !== 0) {
+          if (world.inside(cx + dx, cy - 1) && world.grid[world.idx(cx + dx, cy - 1)] === cell) {
+            dy = -dx;
+            dx = 0;
+          } else if (world.inside(cx + dx, cy + 1) && world.grid[world.idx(cx + dx, cy + 1)] === cell) {
+            dy = dx;
+            dx = 0;
+          } else {
+            dx = -dx;
+          }
+        } else {
+          if (world.inside(cx - 1, cy + dy) && world.grid[world.idx(cx - 1, cy + dy)] === cell) {
+            dx = -dy;
+            dy = 0;
+          } else if (world.inside(cx + 1, cy + dy) && world.grid[world.idx(cx + 1, cy + dy)] === cell) {
+            dx = dy;
+            dy = 0;
+          } else {
+            dy = -dy;
+          }
+        }
+        continue;
+      }
+
       world.heat[j] = Math.min(2000, world.heat[j] + 65);
       igniteCell(world, j, rng);
-      if (cell !== EMPTY_ID) world.wake(xx, y);
+      if (cell !== EMPTY_ID) world.wake(cx, cy);
       if (cell === stoneId || cell === metalId || cell === wallId || cell === brickId) break;
     }
     return;

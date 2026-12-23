@@ -56,6 +56,12 @@ export class Renderer {
     const delayId = reg.idOf('delay');
     const neutronStarId = reg.idOf('neutronstar');
     const whiteDwarfId = reg.idOf('whitedwarf');
+    const neutronId = reg.idOf('neutron');
+
+    const blackbodyIds = new Set([
+      reg.idOf('iron'), reg.idOf('stone'), reg.idOf('glass'),
+      reg.idOf('metal'), reg.idOf('steel'), reg.idOf('copper'), reg.idOf('brick'),
+    ]);
 
     const grainIds = new Set([
       reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
@@ -151,6 +157,10 @@ export class Renderer {
           d[p] = 255;
           d[p + 1] = clampByte(70 + 175 * t);
           d[p + 2] = clampByte(25 + 140 * Math.max(0, t - 0.55));
+        } else if (m === neutronId) {
+          d[p] = 175;
+          d[p + 1] = 248;
+          d[p + 2] = 255;
         } else if (m === plasmaId) {
           const t = Math.min(1, w.life[i] / 36);
           d[p] = clampByte(150 + 100 * t);
@@ -258,6 +268,16 @@ export class Renderer {
           d[p] = rgb[c];
           d[p + 1] = rgb[c + 1];
           d[p + 2] = rgb[c + 2];
+        }
+        if (this.overlayMode === 'material' && m !== EMPTY_ID && w.heat[i] > 350 && blackbodyIds.has(m)) {
+          const glow = Math.min(1, (w.heat[i] - 350) / 1350);
+          const bbR = 255;
+          const bbG = glow < 0.5 ? glow * 2 * 150 : 150 + (glow - 0.5) * 2 * 105;
+          const bbB = glow < 0.65 ? 0 : ((glow - 0.65) / 0.35) * 245;
+          const blend = Math.min(0.92, Math.sqrt(glow));
+          d[p] = clampByte(d[p] * (1 - blend) + bbR * blend);
+          d[p + 1] = clampByte(d[p + 1] * (1 - blend) + bbG * blend);
+          d[p + 2] = clampByte(d[p + 2] * (1 - blend) + bbB * blend);
         }
         if (
           this.nightMode &&

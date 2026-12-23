@@ -88,6 +88,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     helium: reg.idOf('helium'),
     whitedwarf: reg.idOf('whitedwarf'),
     neutronstar: reg.idOf('neutronstar'),
+    neutron: reg.idOf('neutron'),
   };
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
@@ -668,6 +669,60 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     return;
   }
 
+  if (m === ID.neutron) {
+    if (world.life[i] > 0 && --world.life[i] === 0) {
+      world.grid[i] = EMPTY_ID;
+      return;
+    }
+    if (world.vx[i] === 0 && world.vy[i] === 0) {
+      world.vx[i] = rng() < 0.5 ? 2 : -2;
+      world.vy[i] = rng() < 0.5 ? 1 : -1;
+    }
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === ID.wall) {
+          world.grid[i] = EMPTY_ID;
+          world.life[i] = 0;
+          return;
+        }
+        if (v === ID.water) {
+          world.state[i] = 1;
+          world.vx[i] = Math.sign(world.vx[i]) || 1;
+          world.vy[i] = Math.sign(world.vy[i]);
+        } else if (v === ID.radioactive) {
+          world.heat[j] = Math.min(2000, world.heat[j] + (world.state[i] ? 450 : 220));
+          world.wake(xx, yy);
+          let spawned = 0;
+          for (let sy = -1; sy <= 1 && spawned < 2; sy++) {
+            for (let sx = -1; sx <= 1 && spawned < 2; sx++) {
+              const nx = xx + sx;
+              const ny = yy + sy;
+              if (world.inside(nx, ny) && world.grid[world.idx(nx, ny)] === EMPTY_ID) {
+                const nj = world.idx(nx, ny);
+                world.grid[nj] = ID.neutron;
+                world.life[nj] = 55;
+                world.vx[nj] = sx !== 0 ? sx * 2 : 1;
+                world.vy[nj] = sy !== 0 ? sy * 2 : -1;
+                world.wake(nx, ny);
+                spawned++;
+              }
+            }
+          }
+          world.grid[i] = EMPTY_ID;
+          world.life[i] = 0;
+          return;
+        }
+      }
+    }
+    return;
+  }
+
   if (m === ID.radioactive) {
     world.heat[i] = Math.min(2000, world.heat[i] + 1.5);
     for (let dy = -1; dy <= 1; dy++) {
@@ -678,7 +733,13 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const j = world.idx(xx, yy);
         const v = world.grid[j];
         const neighborDef = reg.get(v);
-        if (neighborDef && neighborDef.conductivity > 0 && world.state[j] === 0 && rng() < 0.04) {
+        if (v === EMPTY_ID && rng() < 0.04) {
+          world.grid[j] = ID.neutron;
+          world.life[j] = 55;
+          world.vx[j] = dx !== 0 ? dx * 2 : 1;
+          world.vy[j] = dy !== 0 ? dy * 2 : -1;
+          world.wake(xx, yy);
+        } else if (neighborDef && neighborDef.conductivity > 0 && world.state[j] === 0 && rng() < 0.04) {
           world.state[j] = 6;
           world.soundFlags |= 1;
         } else if ((v === ID.seed || v === ID.plant) && rng() < 0.02) {

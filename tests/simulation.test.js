@@ -1157,3 +1157,40 @@ test('astrophysics: stellar fusion chain, neutron star pulsar/accretion, and kil
   loadPreset(pre.world, 'pulsar');
   assert.equal(pre.world.physics.mode, 'space');
 });
+
+test('optics & fission: laser mirror reflection and neutron moderation/fission/absorption', () => {
+  // 1. Laser reflects 90 degrees off a diagonal Mirror to ignite Gunpowder
+  const opt = makeSim(20, 20);
+  const laser = opt.registry.idOf('laser');
+  const mirror = opt.registry.idOf('mirror');
+  const gunpowder = opt.registry.idOf('gunpowder');
+  const wall = opt.registry.idOf('wall');
+  opt.world.setCell(2, 10, laser);
+  opt.world.setCell(10, 10, mirror);
+  opt.world.setCell(11, 9, mirror); // '/' diagonal mirror turns right-beam upward
+  opt.world.setCell(10, 5, wall);
+  opt.world.setCell(10, 4, gunpowder);
+  for (let t = 0; t < 6; t++) opt.sim.step();
+  assert.ok(opt.world.heat[opt.world.idx(10, 5)] > 40, 'reflected laser should heat target above mirror');
+
+  // 2. Neutron moderation in Water and fission spike on Radioactive
+  const nuc = makeSim(16, 16, () => 0.1);
+  const neutron = nuc.registry.idOf('neutron');
+  const water = nuc.registry.idOf('water');
+  const rad = nuc.registry.idOf('radioactive');
+  nuc.world.setCell(5, 5, neutron, 40);
+  nuc.world.vx[nuc.world.idx(5, 5)] = 2;
+  nuc.world.setCell(6, 6, water);
+  nuc.world.setCell(6, 5, rad);
+  nuc.sim.step();
+  assert.ok(nuc.world.heat[nuc.world.idx(6, 5)] > 200, 'neutron hitting radioactive fuel should cause fission heat spike');
+
+  // 3. Wall absorbs Neutrons
+  const abs = makeSim(12, 12);
+  abs.world.setCell(5, 5, neutron, 40);
+  abs.world.setCell(6, 5, wall);
+  abs.sim.step();
+  let nCount = 0;
+  for (let i = 0; i < abs.world.size; i++) if (abs.world.grid[i] === neutron) nCount++;
+  assert.equal(nCount, 0, 'wall control rod should absorb adjacent neutron');
+});
