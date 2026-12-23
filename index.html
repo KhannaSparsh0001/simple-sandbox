@@ -76,6 +76,7 @@
               <select id="shape" aria-label="Drawing tool">
                 <option value="circle" selected>Circle</option>
                 <option value="square">Square</option>
+                <option value="spray">Spray</option>
                 <option value="line">Line</option>
                 <option value="rect">Rectangle</option>
                 <option value="fill">Fill</option>
@@ -108,8 +109,10 @@
               </select>
             </label>
             <button id="inspect">Inspect: off</button>
+            <button id="nightBtn">Night: off</button>
             <button id="sound">Sound: off</button>
             <button id="resetView">Reset view</button>
+            <button id="guideBtn" title="Reaction &amp; Circuit Guide">?</button>
           </div>
         </div>
         <div class="canvas-wrap">
@@ -203,6 +206,44 @@
         <button type="submit" id="cmSubmit" class="btn-primary">Create material</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="guideModal" class="modal modal-wide" aria-labelledby="guideModalTitle">
+    <div class="guide-box">
+      <div class="modal-head">
+        <h2 id="guideModalTitle">Reaction &amp; Circuit Guide</h2>
+        <button type="button" id="guideClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <input id="guideSearch" class="search" type="search" placeholder="Search reactions, circuits, shortcuts..." aria-label="Search guide">
+      <div class="guide-list" id="guideList">
+        <div class="guide-group">
+          <h3>Reactions &amp; Phase Changes</h3>
+          <div class="guide-item"><strong>Lava + Water → Stone</strong><span>Solidifies immediately on contact with steam &amp; sizzle.</span></div>
+          <div class="guide-item"><strong>Sand &gt; 480°C → Glass</strong><span>Heat Sand with Lava or Laser to fuse into Glass.</span></div>
+          <div class="guide-item"><strong>Water &gt; 100°C ↔ Steam &lt; 85°C</strong><span>Water boils into rising Steam; Cooler condenses it back to Water.</span></div>
+          <div class="guide-item"><strong>Snow &gt; 2°C ↔ Water &lt; -5°C</strong><span>Snow melts to Water and freezes back below -5°C.</span></div>
+          <div class="guide-item"><strong>Plastic &gt; 165°C → Oil</strong><span>Melts into flammable Oil when overheated.</span></div>
+          <div class="guide-item"><strong>Oxygen + Fire → Boost</strong><span>Consumes Oxygen to extend Fire life and heat.</span></div>
+          <div class="guide-item"><strong>CO₂ + Fire → Extinguish</strong><span>Heavy CO₂ sinks and smothers Fire into Smoke.</span></div>
+          <div class="guide-item"><strong>Salt + Water → Dissolves</strong><span>Salt dissolves cleanly on contact with Water.</span></div>
+          <div class="guide-item"><strong>Radioactive + Seed/Plant → Mutation</strong><span>Emits heat, sparks wires, and mutates plants into Mushroom/Toxic gas.</span></div>
+          <div class="guide-item"><strong>Acid + Metal/Stone/Wood → Smoke</strong><span>Corrodes up to 6 cells per drop; Glass resists Acid.</span></div>
+        </div>
+        <div class="guide-group">
+          <h3>Circuits &amp; Devices</h3>
+          <div class="guide-item"><strong>Switch</strong><span>Click an existing Switch cell to toggle ON/OFF permanently.</span></div>
+          <div class="guide-item"><strong>NOT Gate</strong><span>Outputs power to the right when left/top/bottom inputs are OFF.</span></div>
+          <div class="guide-item"><strong>Pressure Plate &amp; Sensor</strong><span>Plate triggers on resting matter; Sensor triggers on &gt;60°C or nearby matter.</span></div>
+          <div class="guide-item"><strong>Door &amp; Lamp</strong><span>Powered Doors pass matter through; powered Lamps glow bright yellow.</span></div>
+          <div class="guide-item"><strong>Conveyor, Fan &amp; Piston</strong><span>Press <code>R</code> or <code>↻ Dir</code> (or drag) to orient direction.</span></div>
+        </div>
+        <div class="guide-group">
+          <h3>Critters &amp; Shortcuts</h3>
+          <div class="guide-item"><strong>Ant &amp; Worm</strong><span>Ants carry Seeds/Leaves &amp; climb ledges; Worms burrow in Dirt/Clay.</span></div>
+          <div class="guide-item"><strong>Fish &amp; Firefly</strong><span>Fish swim in Water &amp; reproduce on Algae; Fireflies hover &amp; glow.</span></div>
+          <div class="guide-item"><strong>Navigation</strong><span>Wheel to zoom (1×–8×), <code>Space+Drag</code> to pan, <code>Ctrl+Z/Y</code> undo/redo, <code>Ctrl+C/V</code> copy/paste.</span></div>
+        </div>
+      </div>
+    </div>
   </dialog>
   <script type="module" src="./src/main.js"></script>
 </body>

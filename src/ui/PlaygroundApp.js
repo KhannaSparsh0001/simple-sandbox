@@ -298,6 +298,11 @@ export function mountPlayground(root = document) {
   function paint(e) {
     const p = point(e);
     const key = world.idx(p.x, p.y);
+    if (shapeMode === 'spray') {
+      world.paintSpray(p.x, p.y, selected, brush, 0.15);
+      last = key;
+      return;
+    }
     if (key !== last) {
       let dir = placeDir;
       if (last >= 0 && directionalKeys.has(registry.get(selected)?.key)) {
@@ -667,6 +672,39 @@ export function mountPlayground(root = document) {
       sound.playSwitch();
     }
   };
+
+  root.getElementById('nightBtn').onclick = (e) => {
+    renderer.nightMode = !renderer.nightMode;
+    e.target.textContent = 'Night: ' + (renderer.nightMode ? 'on' : 'off');
+    renderFrame();
+  };
+
+  const guideModal = root.getElementById('guideModal');
+  const guideSearch = root.getElementById('guideSearch');
+  root.getElementById('guideBtn').onclick = () => {
+    guideSearch.value = '';
+    root.querySelectorAll('#guideList .guide-item, #guideList .guide-group').forEach((el) => {
+      el.style.display = '';
+    });
+    guideModal.showModal();
+    guideSearch.focus();
+  };
+  root.getElementById('guideClose').onclick = () => guideModal.close();
+  guideModal.addEventListener('click', (e) => {
+    if (e.target === guideModal) guideModal.close();
+  });
+  guideSearch.addEventListener('input', () => {
+    const q = guideSearch.value.trim().toLowerCase();
+    root.querySelectorAll('#guideList .guide-group').forEach((group) => {
+      let visible = 0;
+      group.querySelectorAll('.guide-item').forEach((item) => {
+        const match = !q || item.textContent.toLowerCase().includes(q);
+        item.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      group.style.display = visible > 0 ? '' : 'none';
+    });
+  });
 
   root.getElementById('share').onclick = async () => {
     try {

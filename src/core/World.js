@@ -168,6 +168,25 @@ export class World {
     }
   }
 
+  paintSpray(x, y, materialId, radius = 5, density = 0.15, rng = Math.random) {
+    if (!this.inside(x, y)) return 0;
+    const r = Math.max(1, radius);
+    let placed = 0;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        if (rng() > density) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (this.inside(xx, yy)) {
+          this._applyCellBrush(xx, yy, materialId, rng);
+          placed++;
+        }
+      }
+    }
+    return placed;
+  }
+
   floodFill(startX, startY, materialId, rng = Math.random) {
     if (!this.inside(startX, startY)) return 0;
     const targetId = this.grid[this.idx(startX, startY)];

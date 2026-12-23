@@ -16,7 +16,8 @@ export class Renderer {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.world = world;
     this.imgData = this.ctx.createImageData(world.width, world.height);
-    this.overlayMode = 'material'; // 'material' | 'temperature' | 'density' | 'electric'
+    this.overlayMode = 'material'; // 'material' | 'temperature' | 'density' | 'electric' | 'tags'
+    this.nightMode = false;
   }
 
   render(tick = 0) {
@@ -208,19 +209,38 @@ export class Renderer {
           d[p + 1] = rgb[c + 1];
           d[p + 2] = rgb[c + 2];
         }
+        if (
+          this.nightMode &&
+          (this.overlayMode === 'material' || this.overlayMode === 'tags') &&
+          m !== EMPTY_ID &&
+          m !== fireId &&
+          m !== lavaId &&
+          m !== plasmaId &&
+          m !== elecId &&
+          !(m === lampId && w.state[i] >= 4) &&
+          !(m === fireflyId && (w.state[i] & 4)) &&
+          !(w.state[i] >= 4 && reg.get(m)?.conductivity > 0)
+        ) {
+          d[p] = (d[p] * 0.42) | 0;
+          d[p + 1] = (d[p + 1] * 0.42) | 0;
+          d[p + 2] = (d[p + 2] * 0.42) | 0;
+        }
         d[p + 3] = 255;
       }
     }
 
-    if (this.overlayMode === 'material') {
+    if (this.overlayMode === 'material' || this.overlayMode === 'tags') {
+      const boost = this.nightMode ? 1.5 : 1;
       for (let y = 1; y < w.height - 1; y++) {
         for (let x = 1; x < w.width - 1; x++) {
           const i = w.idx(x, y);
           const m = w.grid[i];
-          if (m !== fireId && m !== lavaId && m !== plasmaId && m !== elecId) continue;
-          const gr = m === plasmaId || m === elecId ? 14 : 26;
-          const gg = m === plasmaId || m === elecId ? 18 : 13;
-          const gb = m === plasmaId || m === elecId ? 28 : 4;
+          if (m !== fireId && m !== lavaId && m !== plasmaId && m !== elecId && !(m === lampId && w.state[i] >= 4)) continue;
+          const isCool = m === plasmaId || m === elecId;
+          const isLamp = m === lampId;
+          const gr = Math.round((isCool ? 14 : isLamp ? 24 : 26) * boost);
+          const gg = Math.round((isCool ? 18 : isLamp ? 22 : 13) * boost);
+          const gb = Math.round((isCool ? 28 : isLamp ? 10 : 4) * boost);
           const n1 = (i - 1) * 4;
           const n2 = (i + 1) * 4;
           const n3 = (i - w.width) * 4;

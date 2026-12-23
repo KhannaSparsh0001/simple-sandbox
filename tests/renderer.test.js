@@ -96,3 +96,27 @@ test('custom materials: updateCustom and removeCustom + purgeMaterial work clean
   assert.equal(registry.removeCustom(cm.id), true);
   assert.equal(registry.get(cm.id), undefined);
 });
+
+test('renderer: nightMode dims non-emissive cells while keeping lit lamps bright', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 16, 16);
+  const canvas = createMockCanvas(16, 16);
+  const renderer = new Renderer(canvas, world);
+
+  const wall = registry.idOf('wall');
+  const lamp = registry.idOf('lamp');
+  world.setCell(2, 2, wall);
+  world.setCell(6, 6, lamp, 0, 6);
+
+  renderer.nightMode = false;
+  renderer.render(1);
+  const dayWall = pixelAt(canvas.getLastImageData(), 16, 2, 2);
+
+  renderer.nightMode = true;
+  renderer.render(1);
+  const nightWall = pixelAt(canvas.getLastImageData(), 16, 2, 2);
+  const nightLamp = pixelAt(canvas.getLastImageData(), 16, 6, 6);
+
+  assert.ok(nightWall[0] < dayWall[0]);
+  assert.deepEqual(nightLamp, [255, 245, 165, 255]);
+});

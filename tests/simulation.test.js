@@ -703,3 +703,12 @@ test('critters: fish reproduces when eating algae above threshold', () => {
   for (let i = 0; i < world.size; i++) if (world.grid[i] === fish) fishCount++;
   assert.equal(fishCount, 2);
 });
+
+test('drawing tools: paintSpray scatters cells sparsely inside radius', () => {
+  const { registry, world } = makeSim(20, 20);
+  const seed = registry.idOf('seed');
+  let n = 0;
+  const rng = () => ((n++ % 5) === 0 ? 0.05 : 0.9);
+  const placed = world.paintSpray(10, 10, seed, 4, 0.2, rng);
+  assert.ok(placed > 0 && placed < 49);
+});
