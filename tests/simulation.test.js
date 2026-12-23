@@ -840,3 +840,32 @@ test('environment: high ambientTemp (550C) melts sand into glass and 640x400 gri
   big.sim.step();
   assert.equal(big.world.grid[big.world.idx(100, 101)], big.registry.idOf('sand'));
 });
+
+test('brush: allows painting fish/algae/sand into water, worm into dirt, and materials over gas', () => {
+  const { registry, world } = makeSim(22, 10);
+  const water = registry.idOf('water');
+  const fish = registry.idOf('fish');
+  const algae = registry.idOf('algae');
+  const sand = registry.idOf('sand');
+  const dirt = registry.idOf('dirt');
+  const worm = registry.idOf('worm');
+  const smoke = registry.idOf('smoke');
+
+  world.setCell(2, 2, water);
+  world.setCell(6, 2, water);
+  world.setCell(10, 2, water);
+  world.setCell(14, 2, dirt);
+  world.setCell(18, 2, smoke, 30);
+
+  world.paintBrush(2, 2, fish, 1, 'square');
+  world.paintBrush(6, 2, algae, 1, 'square');
+  world.paintBrush(10, 2, sand, 1, 'square');
+  world.paintBrush(14, 2, worm, 1, 'square');
+  world.paintBrush(18, 2, sand, 1, 'square');
+
+  assert.equal(world.grid[world.idx(2, 2)], fish);
+  assert.equal(world.grid[world.idx(6, 2)], algae);
+  assert.equal(world.grid[world.idx(10, 2)], sand);
+  assert.equal(world.grid[world.idx(14, 2)], worm);
+  assert.equal(world.grid[world.idx(18, 2)], sand);
+});

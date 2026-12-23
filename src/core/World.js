@@ -120,16 +120,28 @@ export class World {
 
   _applyCellBrush(x, y, materialId, rng = Math.random, dir = 0) {
     const i = this.idx(x, y);
+    const existingId = this.grid[i];
     const def = materialId > 0 ? this.registry.get(materialId) : null;
+    const existingDef = existingId > 0 ? this.registry.get(existingId) : null;
     if (materialId === ERASER_ID) {
       this.grid[i] = EMPTY_ID;
       this.life[i] = 0;
       this.state[i] = 0;
+      this.vx[i] = 0;
+      this.vy[i] = 0;
       this.heat[i] = AMBIENT_TEMP;
       this.wake(x, y);
       return;
     }
-    if (this.grid[i] === EMPTY_ID || def?.class === 'energy' || def?.class === 'tool') {
+    const canPaintOver =
+      existingId === EMPTY_ID ||
+      def?.class === 'energy' ||
+      def?.class === 'tool' ||
+      existingDef?.class === 'gas' ||
+      (existingDef?.class === 'liquid' && (def?.class === 'critter' || def?.class === 'powder' || def?.class === 'liquid' || materialId === this.registry.idOf('algae'))) ||
+      (materialId === this.registry.idOf('worm') && (existingId === this.registry.idOf('dirt') || existingId === this.registry.idOf('clay')));
+
+    if (canPaintOver) {
       this.grid[i] = materialId;
       if (
         materialId === this.registry.idOf('conveyor') ||
