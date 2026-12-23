@@ -219,7 +219,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     }
-    if (m === ID.smoke || m === ID.steam || m === ID.fog || m === ID.toxic) {
+    if (m === ID.smoke || m === ID.fog || m === ID.toxic) {
       if (world.life[i] > 0 && --world.life[i] === 0) {
         world.grid[i] = EMPTY_ID;
         return;
