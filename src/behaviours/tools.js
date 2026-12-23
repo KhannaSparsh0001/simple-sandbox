@@ -23,6 +23,7 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
   const switchId = reg.idOf('switch');
   const pistonId = reg.idOf('piston');
   const doorId = reg.idOf('door');
+  const delayId = reg.idOf('delay');
   let head = 0;
   let tail = 0;
 
@@ -45,6 +46,12 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
       } else if (m === doorId) {
         if (world.state[j] < 18) {
           world.state[j] = 18;
+          world.wake(nx, ny);
+        }
+      } else if (m === delayId) {
+        if (world.life[j] === 0 && world.state[j] === 0) {
+          world.life[j] = 10;
+          world.state[j] = 1;
           world.wake(nx, ny);
         }
       } else if (world.state[j] < 6) {
@@ -77,6 +84,12 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
       } else if (m === doorId) {
         if (world.state[j] < 18) {
           world.state[j] = 18;
+          world.wake(nx, ny);
+        }
+      } else if (m === delayId) {
+        if (world.life[j] === 0 && world.state[j] === 0) {
+          world.life[j] = 10;
+          world.state[j] = 1;
           world.wake(nx, ny);
         }
       } else if (world.state[j] < 6) {
@@ -114,6 +127,8 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   const pistonId = reg.idOf('piston');
   const lampId = reg.idOf('lamp');
   const notGateId = reg.idOf('not_gate');
+  const andGateId = reg.idOf('and_gate');
+  const delayId = reg.idOf('delay');
 
   if (m === heaterId || m === coolerId) {
     const delta = m === heaterId ? 4.5 : -4.5;
@@ -332,6 +347,43 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
       const outDef = reg.get(world.grid[outIdx]);
       if (outDef && outDef.conductivity > 0) {
         propagatePower(world, x, y);
+      }
+    }
+    return;
+  }
+
+  if (m === andGateId) {
+    const topPowered = y > 0 && (world.state[world.idx(x, y - 1)] >= 4 || (world.grid[world.idx(x, y - 1)] === switchId && (world.state[world.idx(x, y - 1)] & 128)));
+    const botPowered = y + 1 < world.height && (world.state[world.idx(x, y + 1)] >= 4 || (world.grid[world.idx(x, y + 1)] === switchId && (world.state[world.idx(x, y + 1)] & 128)));
+    if (topPowered && botPowered && x + 1 < world.width) {
+      const outIdx = world.idx(x + 1, y);
+      const outDef = reg.get(world.grid[outIdx]);
+      if (outDef && outDef.conductivity > 0) {
+        world.state[outIdx] = 6;
+        world.soundFlags |= 1;
+        propagatePower(world, x + 1, y);
+      }
+    }
+    return;
+  }
+
+  if (m === delayId) {
+    if (world.state[i] === 1) {
+      if (world.life[i] > 1) {
+        world.life[i]--;
+        world.wake(x, y);
+      } else {
+        world.life[i] = 0;
+        world.state[i] = 0;
+        if (x + 1 < world.width) {
+          const outIdx = world.idx(x + 1, y);
+          const outDef = reg.get(world.grid[outIdx]);
+          if (outDef && outDef.conductivity > 0 && world.grid[outIdx] !== delayId) {
+            world.state[outIdx] = 6;
+            world.soundFlags |= 1;
+            propagatePower(world, x + 1, y);
+          }
+        }
       }
     }
     return;

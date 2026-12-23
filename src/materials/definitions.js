@@ -80,6 +80,8 @@ export const BUILTIN_MATERIALS = [
   { key: 'piston', name: 'Piston', color: '#9ab0c4', category: 'special', class: 'tool', density: 999, conductivity: 1 },
   { key: 'lamp', name: 'Lamp', color: '#706848', category: 'special', class: 'tool', density: 999, conductivity: 1 },
   { key: 'not_gate', name: 'NOT Gate', color: '#9b6bb5', category: 'special', class: 'tool', density: 999, conductivity: 0 },
+  { key: 'and_gate', name: 'AND Gate', color: '#4d94b8', category: 'special', class: 'tool', density: 999, conductivity: 0 },
+  { key: 'delay', name: 'Delay', color: '#c77c3c', category: 'special', class: 'tool', density: 999, conductivity: 1 },
 
   // Critters
   { key: 'ant', name: 'Ant', color: '#c4523b', category: 'critters', class: 'critter', density: 120, thermalConductivity: 0.05 },

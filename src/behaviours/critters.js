@@ -80,6 +80,17 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
     }
 
     const dir = (world.state[i] & 1) ? -1 : 1;
+    // Lookahead 2 cells for hazards (fire, lava, acid) and turn around before walking into them.
+    for (let step = 1; step <= 2; step++) {
+      const hx = x + dir * step;
+      if (world.inside(hx, y)) {
+        const hv = world.grid[world.idx(hx, y)];
+        if (hv === fireId || hv === lavaId || hv === acidId) {
+          world.state[i] ^= 1;
+          return;
+        }
+      }
+    }
     const nx = x + dir;
     if (world.inside(nx, y)) {
       const ahead = world.idx(nx, y);
@@ -153,8 +164,25 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
     }
 
     const dir = (world.state[i] & 1) ? -1 : 1;
-    const preferred = waterNeighbors.find((n) => n.x === x + dir && n.y === y);
-    const chosen = preferred && rng() < 0.7 ? preferred : waterNeighbors[Math.floor(rng() * waterNeighbors.length)];
+    // Lookahead up to 3 cells for algae to steer toward food.
+    let foodBias = dir;
+    let bestFoodD2 = Infinity;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const fx = x + dx;
+        const fy = y + dy;
+        if (!world.inside(fx, fy)) continue;
+        if (world.grid[world.idx(fx, fy)] === algaeId) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestFoodD2) {
+            bestFoodD2 = d2;
+            foodBias = Math.sign(dx) || dir;
+          }
+        }
+      }
+    }
+    const preferred = waterNeighbors.find((n) => n.x === x + foodBias && n.y === y) || waterNeighbors.find((n) => n.x === x + dir && n.y === y);
+    const chosen = preferred && rng() < 0.75 ? preferred : waterNeighbors[Math.floor(rng() * waterNeighbors.length)];
     if (chosen) {
       if (chosen.x < x) world.state[i] |= 1;
       else if (chosen.x > x) world.state[i] &= ~1;

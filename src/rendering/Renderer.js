@@ -51,6 +51,8 @@ export class Renderer {
     const timerId = reg.idOf('timer');
     const lampId = reg.idOf('lamp');
     const notGateId = reg.idOf('not_gate');
+    const andGateId = reg.idOf('and_gate');
+    const delayId = reg.idOf('delay');
 
     const grainIds = new Set([
       reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
@@ -161,6 +163,15 @@ export class Renderer {
           d[p] = 155;
           d[p + 1] = 107;
           d[p + 2] = 181;
+        } else if (m === andGateId) {
+          d[p] = 77;
+          d[p + 1] = 148;
+          d[p + 2] = 184;
+        } else if (m === delayId) {
+          const armed = w.state[i] === 1 && w.life[i] > 0;
+          d[p] = armed ? 245 : 175;
+          d[p + 1] = armed ? 185 : 115;
+          d[p + 2] = armed ? 75 : 55;
         } else if (m === switchId || m === plateId || m === sensorId || m === timerId) {
           const active = (m === switchId ? (w.state[i] & 128) !== 0 : w.state[i] >= 4) || (m === timerId && tick % 20 < 4);
           if (((x + y) & 1) === 0) {

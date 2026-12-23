@@ -48,6 +48,9 @@
           <button id="save">Save PNG</button><button id="saveWorld">Save world</button>
           <button id="loadWorld">Load world</button><button id="fullscreen">Fullscreen</button>
           <button id="reset">Reset world</button><button id="share">Share link</button>
+          <select id="stampSelect" class="preset-select" aria-label="Load saved stamp">
+            <option value="">Stamps...</option>
+          </select>
           <input id="worldFile" type="file" accept="application/json" hidden>
         </div>
       </aside>
@@ -86,6 +89,7 @@
             </label>
             <button id="rotateBtn" title="Rotate directional tool (R)">↻ Dir</button>
             <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled>Copy</button>
+            <button id="saveStampBtn" title="Save selection as reusable stamp" disabled>Save stamp</button>
             <label class="tb-select">
               <span>Gravity</span>
               <select id="gravity" aria-label="Gravity mode">

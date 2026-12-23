@@ -5,7 +5,7 @@ import { createDefaultRegistry } from '../src/materials/definitions.js';
 import { AMBIENT_TEMP, EMPTY_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
-import { decodeWorldShareHash, encodeWorldShareHash, loadWorldData, serializeWorld } from '../src/persistence/worldStorage.js';
+import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../src/persistence/worldStorage.js';
 import { SoundEngine } from '../src/audio/soundEngine.js';
 import { collectCursorTags } from '../src/rendering/tagLabels.js';
 import { PRESETS, loadPreset } from '../src/core/presets.js';
@@ -711,4 +711,70 @@ test('drawing tools: paintSpray scatters cells sparsely inside radius', () => {
   const rng = () => ((n++ % 5) === 0 ? 0.05 : 0.9);
   const placed = world.paintSpray(10, 10, seed, 4, 0.2, rng);
   assert.ok(placed > 0 && placed < 49);
+});
+
+test('logic: AND gate requires both inputs and Delay buffers pulse by 10 ticks', () => {
+  const { registry, world, sim } = makeSim(16, 12);
+  const sw = registry.idOf('switch');
+  const andGate = registry.idOf('and_gate');
+  const delay = registry.idOf('delay');
+  const copper = registry.idOf('copper');
+  const lamp = registry.idOf('lamp');
+
+  // AND gate at (5,4) with top wire ON (5,2->5,3), bottom wire OFF (5,6->5,5) -> lamp (7,4) stays OFF
+  world.setCell(5, 2, sw, 0, 128);
+  world.setCell(5, 3, copper);
+  world.setCell(5, 6, sw, 0, 0);
+  world.setCell(5, 5, copper);
+  world.setCell(5, 4, andGate);
+  world.setCell(6, 4, copper);
+  world.setCell(7, 4, lamp);
+
+  sim.step();
+  assert.ok(world.state[world.idx(7, 4)] < 4);
+
+  // Turn bottom switch ON -> lamp lights up
+  world.state[world.idx(5, 6)] = 128;
+  sim.step();
+  assert.ok(world.state[world.idx(7, 4)] >= 4);
+
+  // Delay block at (3,9) powered by switch (2,9) -> emits to lamp (5,9) after 10 ticks
+  world.setCell(2, 9, sw, 0, 128);
+  world.setCell(3, 9, delay);
+  world.setCell(4, 9, copper);
+  world.setCell(5, 9, lamp);
+
+  sim.step();
+  assert.ok(world.state[world.idx(5, 9)] < 4);
+  for (let i = 0; i < 11; i++) sim.step();
+  assert.ok(world.state[world.idx(5, 9)] >= 4);
+});
+
+test('stamps: serializeStamp and deserializeStamp round-trip region data', () => {
+  const { registry, world } = makeSim(10, 10);
+  const copper = registry.idOf('copper');
+  world.setCell(2, 2, copper, 0, 6);
+  const clip = world.copyRegion(2, 2, 3, 2);
+
+  const raw = JSON.stringify(serializeStamp('Wire', clip));
+  const restored = deserializeStamp(JSON.parse(raw));
+  assert.equal(restored.name, 'Wire');
+  assert.equal(restored.width, 2);
+  assert.equal(restored.grid[0], copper);
+  assert.equal(restored.state[0], 6);
+});
+
+test('critters: ant turns away from fire 2 cells ahead', () => {
+  const { registry, world, sim } = makeSim(12, 10);
+  const stone = registry.idOf('stone');
+  const ant = registry.idOf('ant');
+  const fire = registry.idOf('fire');
+
+  for (let x = 0; x < 12; x++) world.setCell(x, 9, stone);
+  world.setCell(4, 8, ant, 180, 0); // facing right
+  world.setCell(6, 8, fire, 30);
+
+  sim.step();
+  // Ant detected fire at x=6 and flipped direction to left (bit 1 set)
+  assert.equal(world.state[world.idx(4, 8)] & 1, 1);
 });

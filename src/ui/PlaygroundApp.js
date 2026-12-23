@@ -6,7 +6,7 @@ import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
 import { SoundEngine } from '../audio/soundEngine.js';
-import { decodeWorldShareHash, encodeWorldShareHash, loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
+import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
   const canvas = root.getElementById('world');
@@ -482,7 +482,8 @@ export function mountPlayground(root = document) {
       const w = selection.x1 - selection.x0 + 1;
       const h = selection.y1 - selection.y0 + 1;
       root.getElementById('copyBtn').disabled = false;
-      inspectInfoEl.textContent = `Selected ${w}×${h} · Click Copy or press Ctrl/Cmd+C`;
+      root.getElementById('saveStampBtn').disabled = false;
+      inspectInfoEl.textContent = `Selected ${w}×${h} · Click Copy or Save stamp`;
     }
     painting = false;
     last = -1;
@@ -736,6 +737,56 @@ export function mountPlayground(root = document) {
 
   root.getElementById('rotateBtn').onclick = rotateDirection;
   root.getElementById('copyBtn').onclick = copyCurrentSelection;
+
+  const STAMP_STORAGE_KEY = 'simple-sandbox-stamps-v1';
+  const stampSelect = root.getElementById('stampSelect');
+  let savedStamps = [];
+  try {
+    const raw = globalThis.localStorage?.getItem(STAMP_STORAGE_KEY);
+    if (raw) savedStamps = JSON.parse(raw).map(deserializeStamp);
+  } catch {
+    savedStamps = [];
+  }
+
+  function refreshStampSelect() {
+    stampSelect.innerHTML = '<option value="">Stamps...</option>';
+    savedStamps.forEach((st, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${st.name} (${st.width}×${st.height})`;
+      stampSelect.appendChild(opt);
+    });
+  }
+  refreshStampSelect();
+
+  root.getElementById('saveStampBtn').onclick = () => {
+    if (!selection) return;
+    const clip = world.copyRegion(selection.x0, selection.y0, selection.x1, selection.y1);
+    const label = `Stamp ${savedStamps.length + 1}`;
+    const stamp = deserializeStamp(serializeStamp(label, clip));
+    savedStamps.push(stamp);
+    try {
+      globalThis.localStorage?.setItem(STAMP_STORAGE_KEY, JSON.stringify(savedStamps.map((s) => serializeStamp(s.name, s))));
+    } catch {
+      // Ignore storage quota errors.
+    }
+    refreshStampSelect();
+    clipboard = clip;
+    inspectInfoEl.textContent = `Saved "${label}" (${clip.width}×${clip.height})!`;
+  };
+
+  stampSelect.addEventListener('change', () => {
+    if (!stampSelect.value) return;
+    const st = savedStamps[Number(stampSelect.value)];
+    if (st) {
+      clipboard = st;
+      shapeMode = 'paste';
+      root.getElementById('shape').value = 'paste';
+      renderPreview();
+      inspectInfoEl.textContent = `Loaded stamp "${st.name}" — click canvas to paste`;
+    }
+    stampSelect.value = '';
+  });
 
   root.getElementById('shape').addEventListener('change', (e) => {
     shapeMode = e.target.value;

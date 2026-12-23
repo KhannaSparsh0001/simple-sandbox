@@ -170,3 +170,34 @@ export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
   if (data.g === 1 || data.g === 0 || data.g === -1) world.gravity = data.g;
   if (Number.isFinite(data.a)) world.ambientTemp = data.a;
 }
+
+export function serializeStamp(name, clip) {
+  return {
+    name: String(name || 'Stamp'),
+    width: clip.width,
+    height: clip.height,
+    grid: Array.from(clip.grid),
+    life: Array.from(clip.life),
+    state: Array.from(clip.state),
+    heat: Array.from(clip.heat),
+  };
+}
+
+export function deserializeStamp(data) {
+  if (!data || !Number.isInteger(data.width) || !Number.isInteger(data.height) || !Array.isArray(data.grid)) {
+    throw new Error('Invalid stamp data.');
+  }
+  const size = data.width * data.height;
+  if (data.grid.length !== size) {
+    throw new Error('Stamp dimensions mismatch.');
+  }
+  return {
+    name: String(data.name || 'Stamp'),
+    width: data.width,
+    height: data.height,
+    grid: Uint8Array.from(data.grid),
+    life: Array.isArray(data.life) && data.life.length === size ? Uint8Array.from(data.life) : new Uint8Array(size),
+    state: Array.isArray(data.state) && data.state.length === size ? Uint8Array.from(data.state) : new Uint8Array(size),
+    heat: Array.isArray(data.heat) && data.heat.length === size ? Float32Array.from(data.heat) : new Float32Array(size).fill(AMBIENT_TEMP),
+  };
+}
