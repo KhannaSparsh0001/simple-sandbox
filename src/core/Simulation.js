@@ -1,4 +1,4 @@
-import { AMBIENT_TEMP, EMPTY_ID } from '../materials/registry.js';
+import { AMBIENT_TEMP, EMPTY_ID, MAX_TEMP } from '../materials/registry.js';
 import { resolvePhaseTransition, updateMaterialCell } from '../behaviours/reactions.js';
 import { updateCritterCell } from '../behaviours/critters.js';
 import { updateToolCell } from '../behaviours/tools.js';
@@ -133,7 +133,7 @@ export class Simulation {
           for (let y = y0; y < y1; y++) {
             for (let x = x0; x < x1; x++) {
               const i = w.idx(x, y);
-              w.heat[i] = Math.max(-200, Math.min(2000, w.heat[i] + (amb - w.heat[i]) * 0.01));
+              w.heat[i] = Math.max(-200, Math.min(MAX_TEMP, w.heat[i] + (amb - w.heat[i]) * 0.01));
               if (Math.abs(w.heat[i] - amb) > 1.5) {
                 w.nextActiveChunks[cy * w.chunksX + cx] = 1;
               }
@@ -263,36 +263,69 @@ export class Simulation {
             }
           }
           if (w.vx[i] !== 0 || w.vy[i] !== 0) {
-            const tx = x + Math.sign(w.vx[i]);
-            const ty = y + Math.sign(w.vy[i]);
-            if (w.inside(tx, ty) && w.grid[w.idx(tx, ty)] === EMPTY_ID) {
-              const dest = w.idx(tx, ty);
-              w.swap(i, dest);
-              w.updated[dest] = 1;
+            w.rx[i] += w.vx[i];
+            w.ry[i] += w.vy[i];
+            const sx = Math.trunc(w.rx[i]);
+            const sy = Math.trunc(w.ry[i]);
+            w.rx[i] -= sx;
+            w.ry[i] -= sy;
+            const steps = Math.min(4, Math.max(Math.abs(sx), Math.abs(sy)));
+            let curIdx = i;
+            let curX = x;
+            let curY = y;
+            let blocked = false;
+            let hitX = x;
+            let hitY = y;
+
+            for (let s = 1; s <= steps; s++) {
+              const stepDx = Math.round((sx * s) / steps) - Math.round((sx * (s - 1)) / steps);
+              const stepDy = Math.round((sy * s) / steps) - Math.round((sy * (s - 1)) / steps);
+              const nx = curX + stepDx;
+              const ny = curY + stepDy;
+              if (w.inside(nx, ny) && w.grid[w.idx(nx, ny)] === EMPTY_ID) {
+                const dest = w.idx(nx, ny);
+                w.swap(curIdx, dest);
+                w.updated[dest] = 1;
+                curIdx = dest;
+                curX = nx;
+                curY = ny;
+              } else {
+                blocked = true;
+                hitX = nx;
+                hitY = ny;
+                break;
+              }
+            }
+
+            if (!blocked && steps > 0) {
               if (!w.physics?.vacuum) {
-                w.vx[dest] -= Math.sign(w.vx[dest]);
-                w.vy[dest] -= Math.sign(w.vy[dest]);
+                w.vx[curIdx] -= Math.sign(w.vx[curIdx]);
+                w.vy[curIdx] -= Math.sign(w.vy[curIdx]);
               }
               w.nextActiveChunks[c] = 1;
-              w.wake(tx, ty);
+              w.wake(curX, curY);
               continue;
             }
-            if (w.physics?.impactHeating && w.inside(tx, ty)) {
-              const ke = (Math.abs(w.vx[i]) + Math.abs(w.vy[i])) * 25;
-              const hit = w.idx(tx, ty);
-              w.heat[i] = Math.min(2000, w.heat[i] + ke);
-              w.heat[hit] = Math.min(2000, w.heat[hit] + ke * 0.5);
-              const hitDef = reg.get(w.grid[hit]);
-              if (ke >= 50 && hitDef?.class === 'solid' && hitDef.conductivity === 0) {
-                w.state[hit] = 4;
+            if (blocked) {
+              if (w.physics?.impactHeating && w.inside(hitX, hitY)) {
+                const ke = (Math.abs(w.vx[curIdx]) + Math.abs(w.vy[curIdx])) * 25;
+                const hit = w.idx(hitX, hitY);
+                w.heat[curIdx] = Math.min(MAX_TEMP, w.heat[curIdx] + ke);
+                w.heat[hit] = Math.min(MAX_TEMP, w.heat[hit] + ke * 0.5);
+                const hitDef = reg.get(w.grid[hit]);
+                if (ke >= 50 && hitDef?.class === 'solid' && hitDef.conductivity === 0) {
+                  w.state[hit] = 4;
+                }
+                w.nextActiveChunks[c] = 1;
               }
-              w.nextActiveChunks[c] = 1;
+              if (m === reg.idOf('oobleck') && Math.abs(w.vx[curIdx]) + Math.abs(w.vy[curIdx]) >= 2) {
+                w.state[curIdx] = 8;
+              }
+              w.vx[curIdx] = 0;
+              w.vy[curIdx] = 0;
+              w.rx[curIdx] = 0;
+              w.ry[curIdx] = 0;
             }
-            if (m === reg.idOf('oobleck') && Math.abs(w.vx[i]) + Math.abs(w.vy[i]) >= 2) {
-              w.state[i] = 8;
-            }
-            w.vx[i] = 0;
-            w.vy[i] = 0;
           }
           if (cls === 'critter') {
             updateCritterCell(w, x, y, this.tick, this.rng);

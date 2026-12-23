@@ -798,7 +798,11 @@ test('physics: explosive imparts radial shockwave velocity to nearby sand', () =
   sim.step();
   assert.ok(world.vx[world.idx(24, 20)] > 0, 'sand should receive positive outward vx');
   sim.step();
-  assert.equal(world.grid[world.idx(25, 19)] === sand || world.grid[world.idx(25, 20)] === sand, true);
+  let flewRight = false;
+  for (let x = 25; x < 30; x++) {
+    if (world.grid[world.idx(x, 19)] === sand || world.grid[world.idx(x, 20)] === sand) flewRight = true;
+  }
+  assert.equal(flewRight, true, 'sand should fly outward along shockwave');
 });
 
 test('physics: U-tube water equalizes across connected columns', () => {
@@ -1571,4 +1575,37 @@ test('v3-roadmap phase 6: Black Hole mass > Sand, intra-chunk accretion, and sol
   sol.world.setCell(5, 8, stone);
   for (let t = 0; t < 5; t++) sol.sim.step();
   assert.equal(sol.world.grid[sol.world.idx(5, 8)], stone, 'Stone solid should not slide apart under selfGravity');
+});
+
+test('v3-roadmap phase 7: DDA shallow-angle trajectories, no wall tunneling, and MAX_TEMP > 2000C', () => {
+  const { registry, world, sim } = makeSim(20, 20);
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+  const antimatter = registry.idOf('antimatter');
+  const stone = registry.idOf('stone');
+
+  // 1. Shallow angle (vx=3, vy=1) moves 3 X and 1 Y in a single tick
+  world.setMode('space');
+  world.setCell(2, 4, sand);
+  world.vx[world.idx(2, 4)] = 3;
+  world.vy[world.idx(2, 4)] = 1;
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 5)], sand, 'particle with (vx=3, vy=1) should move along 3:1 shallow slope');
+
+  // 2. High-speed particle (vx=4) stops against a 1-cell Wall without tunneling
+  const tun = makeSim(16, 16);
+  tun.world.setMode('space');
+  tun.world.setCell(6, 5, wall);
+  tun.world.setCell(4, 5, sand);
+  tun.world.vx[tun.world.idx(4, 5)] = 4;
+  tun.sim.step();
+  assert.equal(tun.world.grid[tun.world.idx(5, 5)], sand, 'particle should stop before wall without tunneling');
+  assert.equal(tun.world.grid[tun.world.idx(7, 5)], EMPTY_ID, 'no particle behind wall');
+
+  // 3. Antimatter annihilation exceeds old 2000C ceiling
+  const hot = makeSim(12, 12);
+  hot.world.setCell(5, 5, antimatter);
+  hot.world.setCell(6, 5, stone);
+  hot.sim.step();
+  assert.ok(hot.world.heat[hot.world.idx(5, 5)] > 2000, 'antimatter annihilation should exceed 2000C');
 });

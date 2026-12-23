@@ -70,6 +70,8 @@ export class World {
     this.heat = new Float32Array(this.size);
     this.vx = new Int8Array(this.size);
     this.vy = new Int8Array(this.size);
+    this.rx = new Float32Array(this.size);
+    this.ry = new Float32Array(this.size);
     this.updated = new Uint8Array(this.size);
 
     this.chunkSize = 16;
@@ -172,6 +174,14 @@ export class World {
     this.vy[a] = this.vy[b];
     this.vy[b] = t;
 
+    t = this.rx[a];
+    this.rx[a] = this.rx[b];
+    this.rx[b] = t;
+
+    t = this.ry[a];
+    this.ry[a] = this.ry[b];
+    this.ry[b] = t;
+
     this.updated[a] = 1;
     this.updated[b] = 1;
     this.wake(a % this.width, (a / this.width) | 0);
@@ -186,6 +196,8 @@ export class World {
     this.state[i] = stateValue;
     this.vx[i] = 0;
     this.vy[i] = 0;
+    this.rx[i] = 0;
+    this.ry[i] = 0;
     this.heat[i] = this.ambientTemp;
     this.wake(x, y);
   }
@@ -218,6 +230,8 @@ export class World {
       this.state[i] = 0;
       this.vx[i] = 0;
       this.vy[i] = 0;
+      this.rx[i] = 0;
+      this.ry[i] = 0;
       this.heat[i] = this.ambientTemp;
       this.wake(x, y);
       return;
@@ -234,6 +248,8 @@ export class World {
       this.grid[i] = materialId;
       this.vx[i] = 0;
       this.vy[i] = 0;
+      this.rx[i] = 0;
+      this.ry[i] = 0;
       this.heat[i] = this.ambientTemp;
       if (
         materialId === this.registry.idOf('conveyor') ||
@@ -474,6 +490,8 @@ export class World {
     this.heat.fill(this.ambientTemp);
     this.vx.fill(0);
     this.vy.fill(0);
+    this.rx.fill(0);
+    this.ry.fill(0);
     this.notes = '';
     this.labels = [];
     this.machines.clear();

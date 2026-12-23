@@ -4,6 +4,8 @@
  */
 
 export const AMBIENT_TEMP = 20;
+export const MIN_TEMP = -270;
+export const MAX_TEMP = 10000;
 export const EMPTY_ID = 0;
 export const ERASER_ID = -1;
 export const MAX_MATERIAL_ID = 255;

@@ -1,4 +1,4 @@
-import { EMPTY_ID } from '../materials/registry.js';
+import { EMPTY_ID, MAX_TEMP } from '../materials/registry.js';
 import { moveGas, moveLiquid, movePowder } from './movement.js';
 
 const REACTION_ID_CACHE = new WeakMap();
@@ -172,7 +172,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.neutronstar) {
-    world.heat[i] = 1900;
+    world.heat[i] = 6000;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
@@ -190,7 +190,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           return;
         }
         if (v !== EMPTY_ID && v !== ID.wall && v !== ID.blackhole && v !== ID.whitedwarf) {
-          world.heat[j] = Math.min(2000, world.heat[j] + 120);
+          world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 120);
         }
       }
     }
@@ -228,7 +228,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
-        world.heat[j] = Math.min(2000, world.heat[j] + 25);
+        world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 25);
       }
     }
     if (world.heat[i] > 1800 && rng() < 0.05) {
@@ -546,10 +546,10 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
       // Stellar core fusion in Space mode: Hydrogen -> Helium
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
-        world.heat[i] = Math.min(2000, world.heat[i] + 22);
+        world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 22);
         if (world.heat[i] > 700 && rng() < 0.04) {
           world.grid[i] = ID.helium;
-          world.heat[i] = Math.min(2000, world.heat[i] + 80);
+          world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 80);
           return;
         }
         if (rng() < 0.08) {
@@ -559,7 +559,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
               const yy = y + dy;
               if (!world.inside(xx, yy)) continue;
               const j = world.idx(xx, yy);
-              world.heat[j] = Math.min(2000, world.heat[j] + 20);
+              world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 20);
               if (world.grid[j] === EMPTY_ID && rng() < 0.3) {
                 world.grid[j] = ID.plasma;
                 world.life[j] = 14;
@@ -583,10 +583,10 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
         if (starNeighbors >= 4) {
-          world.heat[i] = Math.min(2000, world.heat[i] + 35);
+          world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 35);
           if (world.heat[i] > 1400 && rng() < 0.08) {
             world.grid[i] = ID.iron;
-            world.heat[i] = Math.min(2000, world.heat[i] + 120);
+            world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 120);
             return;
           }
         }
@@ -840,10 +840,10 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (v !== EMPTY_ID && v !== ID.antimatter) {
           world.grid[i] = ID.plasma;
           world.life[i] = 20;
-          world.heat[i] = 2000;
+          world.heat[i] = 5000;
           world.grid[j] = ID.plasma;
           world.life[j] = 20;
-          world.heat[j] = 2000;
+          world.heat[j] = 5000;
           world.soundFlags |= 4;
           applyBlastShockwave(world, x, y, 5, 12, 6);
           if (world.physics?.pressureEnabled && world._macro) {
@@ -892,7 +892,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           world.vx[i] = Math.sign(world.vx[i]) || 1;
           world.vy[i] = Math.sign(world.vy[i]);
         } else if (v === ID.radioactive) {
-          world.heat[j] = Math.min(2000, world.heat[j] + (world.state[i] ? 450 : 220));
+          world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + (world.state[i] ? 450 : 220));
           world.wake(xx, yy);
           let spawned = 0;
           for (let sy = -1; sy <= 1 && spawned < 2; sy++) {
@@ -920,7 +920,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.radioactive) {
-    world.heat[i] = Math.min(2000, world.heat[i] + 1.5);
+    world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 1.5);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;

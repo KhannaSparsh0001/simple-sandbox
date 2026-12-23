@@ -1,4 +1,4 @@
-import { EMPTY_ID } from '../materials/registry.js';
+import { EMPTY_ID, MAX_TEMP } from '../materials/registry.js';
 import { igniteCell } from './reactions.js';
 
 const BFS_QUEUE = new Int32Array(256);
@@ -138,7 +138,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
         const yy = y + dy;
         if (world.inside(xx, yy)) {
           const j = world.idx(xx, yy);
-          world.heat[j] = Math.max(-200, Math.min(2000, world.heat[j] + delta));
+          world.heat[j] = Math.max(-200, Math.min(MAX_TEMP, world.heat[j] + delta));
           if (world.grid[j] !== EMPTY_ID) world.wake(xx, yy);
         }
       }
@@ -259,7 +259,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
         continue;
       }
 
-      world.heat[j] = Math.min(2000, world.heat[j] + 65);
+      world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 65);
       igniteCell(world, j, rng);
       if (cell !== EMPTY_ID) world.wake(cx, cy);
       if (cell === stoneId || cell === metalId || cell === wallId || cell === brickId) break;
