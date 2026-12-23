@@ -927,3 +927,20 @@ test('physics config: modes, vacuum ambient preservation, resetPhysics, and v3 p
   assert.equal(world.gravity, 1);
   assert.equal(world.physics.vacuum, false);
 });
+
+test('macroGrid: aggregates chunk mass, solidRatio, and charge accurately', () => {
+  const { registry, world, sim } = makeSim(32, 32);
+  const sand = registry.idOf('sand');
+  const stone = registry.idOf('stone');
+  const elec = registry.idOf('electricity');
+
+  world.setMode('space');
+  world.setCell(2, 2, sand);  // density 160 in chunk 0
+  world.setCell(3, 2, stone); // density 250 in chunk 0 (solid)
+  world.setCell(20, 2, elec, 3); // charge +1 in chunk 1
+
+  sim.macro.aggregateFromWorld(world);
+  assert.equal(sim.macro.mass[0], 410);
+  assert.ok(sim.macro.solidRatio[0] > 0);
+  assert.equal(sim.macro.charge[1], 1);
+});

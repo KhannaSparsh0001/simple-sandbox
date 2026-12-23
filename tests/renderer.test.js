@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createDefaultRegistry } from '../src/materials/definitions.js';
 import { EMPTY_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
+import { MacroGrid } from '../src/core/MacroGrid.js';
 import { Renderer } from '../src/rendering/Renderer.js';
 
 function createMockCanvas(width, height) {
@@ -119,4 +120,26 @@ test('renderer: nightMode dims non-emissive cells while keeping lit lamps bright
 
   assert.ok(nightWall[0] < dayWall[0]);
   assert.deepEqual(nightLamp, [255, 245, 165, 255]);
+});
+
+test('renderer: pressure and fields views render macro-grid data cleanly', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 32, 32);
+  const macro = new MacroGrid(world.chunksX, world.chunksY, world.chunkSize);
+  const canvas = createMockCanvas(32, 32);
+  const renderer = new Renderer(canvas, world);
+
+  macro.pressure[0] = 8;
+  macro.mass[0] = 15000;
+  macro.charge[0] = 10;
+
+  renderer.overlayMode = 'pressure';
+  renderer.render(1, macro);
+  const pPx = pixelAt(canvas.getLastImageData(), 32, 2, 2);
+  assert.ok(pPx[0] > 150);
+
+  renderer.overlayMode = 'fields';
+  renderer.render(1, macro);
+  const fPx = pixelAt(canvas.getLastImageData(), 32, 2, 2);
+  assert.ok(fPx[0] > 120 && fPx[2] > 80);
 });

@@ -20,7 +20,7 @@ export class Renderer {
     this.nightMode = false;
   }
 
-  render(tick = 0) {
+  render(tick = 0, macro = null) {
     const w = this.world;
     const d = this.imgData.data;
     const reg = w.registry;
@@ -92,6 +92,26 @@ export class Renderer {
             d[p + 1] = 42;
             d[p + 2] = 52;
           }
+        } else if (this.overlayMode === 'pressure' && macro) {
+          const c = macro.cellToChunk(x, y);
+          const pr = macro.pressure[c];
+          const t = Math.max(-1, Math.min(1, pr / 10));
+          const cRgb = m * 3;
+          const baseR = m === EMPTY_ID ? 11 : rgb[cRgb] * 0.45;
+          const baseG = m === EMPTY_ID ? 14 : rgb[cRgb + 1] * 0.45;
+          const baseB = m === EMPTY_ID ? 18 : rgb[cRgb + 2] * 0.45;
+          d[p] = clampByte(baseR + (t > 0 ? 210 * t : 0));
+          d[p + 1] = clampByte(baseG + Math.abs(t) * 45);
+          d[p + 2] = clampByte(baseB + (t < 0 ? 215 * -t : 0));
+        } else if (this.overlayMode === 'fields' && macro) {
+          const c = macro.cellToChunk(x, y);
+          const massT = Math.min(1, macro.mass[c] / 18000);
+          const chgT = Math.min(1, Math.abs(macro.charge[c]) / 20);
+          const cRgb = m * 3;
+          const base = m === EMPTY_ID ? 10 : 40;
+          d[p] = clampByte((m === EMPTY_ID ? 11 : rgb[cRgb] * 0.35) + massT * 180);
+          d[p + 1] = clampByte((m === EMPTY_ID ? 14 : rgb[cRgb + 1] * 0.35) + massT * 120 + chgT * 90);
+          d[p + 2] = clampByte(base + chgT * 210);
         } else if (m === lampId) {
           const lit = w.state[i] >= 4;
           d[p] = lit ? 255 : 72;

@@ -2,6 +2,7 @@ import { AMBIENT_TEMP, EMPTY_ID } from '../materials/registry.js';
 import { resolvePhaseTransition, updateMaterialCell } from '../behaviours/reactions.js';
 import { updateCritterCell } from '../behaviours/critters.js';
 import { updateToolCell } from '../behaviours/tools.js';
+import { MacroGrid } from './MacroGrid.js';
 
 /**
  * Deterministic 6-step simulation tick pipeline:
@@ -18,6 +19,7 @@ export class Simulation {
     this.rng = rng;
     this.tick = 0;
     this.editQueue = [];
+    this.macro = new MacroGrid(world.chunksX, world.chunksY, world.chunkSize);
   }
 
   queueEdit(fn) {
@@ -34,6 +36,10 @@ export class Simulation {
     while (this.editQueue.length > 0) {
       const edit = this.editQueue.shift();
       edit(w);
+    }
+
+    if (w.physics?.selfGravity || w.physics?.pressureEnabled || w.physics?.emEnabled) {
+      this.macro.aggregateFromWorld(w);
     }
 
     w.nextActiveChunks.fill(0);

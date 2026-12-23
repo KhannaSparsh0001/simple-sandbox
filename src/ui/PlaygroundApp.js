@@ -298,7 +298,7 @@ export function mountPlayground(root = document) {
   }
 
   function renderFrame() {
-    renderer.render(sim.tick);
+    renderer.render(sim.tick, sim.macro);
     updateStatus();
     renderTags();
   }
@@ -737,6 +737,7 @@ export function mountPlayground(root = document) {
     worldEpoch++;
     workerPending = false;
     world.clear(true);
+    sim.macro.resetFields();
     syncLabBanner();
     renderFrame();
   };
@@ -748,6 +749,7 @@ export function mountPlayground(root = document) {
     sim.tick = 0;
     world.clear(true);
     world.resetPhysics();
+    sim.macro.resetFields();
     paused = false;
     zoom = 1;
     panX = 0;
