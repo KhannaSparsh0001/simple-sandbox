@@ -4,6 +4,7 @@ import { DEFAULT_HEIGHT, DEFAULT_WIDTH, World } from '../core/World.js';
 import { Simulation } from '../core/Simulation.js';
 import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
+import { collectCursorTags } from '../rendering/tagLabels.js';
 import { SoundEngine } from '../audio/soundEngine.js';
 import { decodeWorldShareHash, encodeWorldShareHash, loadWorldData, serializeWorld } from '../persistence/worldStorage.js';
 
@@ -11,6 +12,8 @@ export function mountPlayground(root = document) {
   const canvas = root.getElementById('world');
   const previewCanvas = root.getElementById('preview');
   const previewCtx = previewCanvas.getContext('2d');
+  const tagsCanvas = root.getElementById('tags');
+  const tagsCtx = tagsCanvas.getContext('2d');
   const registry = createDefaultRegistry();
   const world = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const sim = new Simulation(world);
@@ -60,6 +63,7 @@ export function mountPlayground(root = document) {
 
   function renderPreview() {
     previewCtx.clearRect(0, 0, world.width, world.height);
+    renderTags();
     if (!hoverCell || panning || spaceDown) return;
 
     const { x, y } = hoverCell;
@@ -168,9 +172,92 @@ export function mountPlayground(root = document) {
     }
   }
 
+  function renderTags() {
+    const cw = canvasStage.clientWidth;
+    const ch = canvasStage.clientHeight;
+    if (!cw || !ch) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pw = Math.round(cw * dpr);
+    const ph = Math.round(ch * dpr);
+    if (tagsCanvas.width !== pw || tagsCanvas.height !== ph) {
+      tagsCanvas.width = pw;
+      tagsCanvas.height = ph;
+    }
+    tagsCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tagsCtx.clearRect(0, 0, cw, ch);
+
+    if (renderer.overlayMode !== 'tags' || !hoverCell || panning || spaceDown) return;
+
+    const sx = cw / world.width;
+    const sy = ch / world.height;
+    const radius = 25;
+    const cx = (hoverCell.x + 0.5) * sx;
+    const cy = (hoverCell.y + 0.5) * sy;
+
+    tagsCtx.save();
+    tagsCtx.strokeStyle = 'rgba(143, 200, 255, 0.38)';
+    tagsCtx.lineWidth = 1;
+    tagsCtx.setLineDash([4, 4]);
+    tagsCtx.beginPath();
+    tagsCtx.ellipse(cx, cy, radius * sx, radius * sy, 0, 0, Math.PI * 2);
+    tagsCtx.stroke();
+    tagsCtx.restore();
+
+    const tags = collectCursorTags(world, hoverCell.x, hoverCell.y, radius, 8);
+    if (tags.length === 0) return;
+
+    tagsCtx.font = '600 11px system-ui, Segoe UI, sans-serif';
+    tagsCtx.textBaseline = 'middle';
+    const placedBoxes = [];
+
+    for (const tag of tags) {
+      const ax = (tag.x + 0.5) * sx;
+      const ay = (tag.y + 0.5) * sy;
+      const tw = tagsCtx.measureText(tag.name).width;
+      const bw = tw + 22;
+      const bh = 18;
+      let bx = ax + 12;
+      if (bx + bw > cw - 4) bx = ax - bw - 12;
+      bx = Math.max(4, Math.min(cw - bw - 4, bx));
+      let by = Math.max(4, Math.min(ch - bh - 4, ay - bh / 2));
+
+      for (let tries = 0; tries < 6; tries++) {
+        const hit = placedBoxes.some(
+          (b) => bx < b.x + b.w + 4 && bx + bw + 4 > b.x && by < b.y + b.h + 3 && by + bh + 3 > b.y
+        );
+        if (!hit) break;
+        by = Math.min(ch - bh - 4, by + bh + 4);
+      }
+      placedBoxes.push({ x: bx, y: by, w: bw, h: bh });
+
+      tagsCtx.strokeStyle = 'rgba(143, 200, 255, 0.55)';
+      tagsCtx.lineWidth = 1;
+      tagsCtx.beginPath();
+      tagsCtx.moveTo(ax, ay);
+      tagsCtx.lineTo(bx + (bx > ax ? 0 : bw), by + bh / 2);
+      tagsCtx.stroke();
+
+      tagsCtx.fillStyle = 'rgba(14, 18, 24, 0.88)';
+      tagsCtx.strokeStyle = 'rgba(143, 200, 255, 0.45)';
+      tagsCtx.beginPath();
+      tagsCtx.roundRect(bx, by, bw, bh, 5);
+      tagsCtx.fill();
+      tagsCtx.stroke();
+
+      tagsCtx.fillStyle = tag.color;
+      tagsCtx.beginPath();
+      tagsCtx.arc(bx + 9, by + bh / 2, 3.5, 0, Math.PI * 2);
+      tagsCtx.fill();
+
+      tagsCtx.fillStyle = '#e8edf3';
+      tagsCtx.fillText(tag.name, bx + 16, by + bh / 2);
+    }
+  }
+
   function renderFrame() {
     renderer.render(sim.tick);
     updateStatus();
+    if (renderer.overlayMode === 'tags') renderTags();
   }
 
   function loop(now = performance.now()) {
@@ -535,6 +622,7 @@ export function mountPlayground(root = document) {
   root.getElementById('overlay').addEventListener('change', (e) => {
     renderer.overlayMode = e.target.value;
     renderFrame();
+    renderTags();
   });
 
   root.getElementById('inspect').onclick = (e) => {

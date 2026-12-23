@@ -7,6 +7,7 @@ import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
 import { decodeWorldShareHash, encodeWorldShareHash, loadWorldData, serializeWorld } from '../src/persistence/worldStorage.js';
 import { SoundEngine } from '../src/audio/soundEngine.js';
+import { collectCursorTags } from '../src/rendering/tagLabels.js';
 import { PRESETS, loadPreset } from '../src/core/presets.js';
 
 function makeSim(width = 20, height = 20, rng = () => 0.25) {
@@ -636,4 +637,23 @@ test('outcomes: fireworks detonates via laser/wire and watercycle boils rising s
     }
   }
   assert.ok(highSteam > 0, 'watercycle should boil water into rising steam');
+});
+
+test('tagLabels: collectCursorTags finds nearest cell per distinct material within radius', () => {
+  const { registry, world } = makeSim(40, 40);
+  const sand = registry.idOf('sand');
+  const water = registry.idOf('water');
+  const ant = registry.idOf('ant');
+
+  world.setCell(20, 20, sand);
+  world.setCell(24, 20, sand);
+  world.setCell(22, 23, water);
+  world.setCell(39, 39, ant); // outside radius 10
+
+  const tags = collectCursorTags(world, 20, 21, 10, 8);
+  assert.equal(tags.length, 2);
+  assert.equal(tags[0].name, 'Sand');
+  assert.equal(tags[0].x, 20);
+  assert.equal(tags[0].y, 20);
+  assert.equal(tags[1].name, 'Water');
 });

@@ -245,7 +245,7 @@ canvas {
   image-rendering: pixelated;
   cursor: crosshair;
 }
-#preview {
+#preview, #tags {
   position: absolute;
   inset: 0;
   pointer-events: none;
