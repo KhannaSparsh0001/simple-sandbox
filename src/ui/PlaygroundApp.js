@@ -20,8 +20,10 @@ export function mountPlayground(root = document) {
   let paused = false;
   let hiddenPaused = false;
   let selected = registry.idOf('sand');
+  const SPEED_STEPS = [0.25, 0.5, 0.75, 1, 2, 3, 4, 5];
   let brush = 5;
   let speed = 2;
+  let speedAccum = 0;
   let painting = false;
   let last = -1;
   let inspect = false;
@@ -179,7 +181,11 @@ export function mountPlayground(root = document) {
       fpsLastTime = now;
     }
     if (!paused && !hiddenPaused) {
-      for (let n = 0; n < speed; n++) sim.step();
+      speedAccum += speed;
+      while (speedAccum >= 1) {
+        sim.step();
+        speedAccum -= 1;
+      }
       if (sound.enabled && world.soundFlags) {
         if (world.soundFlags & 1) sound.playSpark();
         if (world.soundFlags & 2) sound.playSizzle();
@@ -445,7 +451,8 @@ export function mountPlayground(root = document) {
   });
 
   root.getElementById('speed').addEventListener('input', (e) => {
-    speed = Number(e.target.value);
+    const idx = Math.max(0, Math.min(SPEED_STEPS.length - 1, Number(e.target.value)));
+    speed = SPEED_STEPS[idx];
     root.getElementById('speedVal').textContent = `${speed}×`;
   });
 
