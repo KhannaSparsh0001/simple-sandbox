@@ -928,6 +928,38 @@ test('physics config: modes, vacuum ambient preservation, resetPhysics, and v3 p
   assert.equal(world.physics.vacuum, false);
 });
 
+test('pressure: waves propagate, water boils at 20C in vacuum, and high pressure shatters glass', () => {
+  // 1. Pressure wave propagation across chunks
+  const { registry, world, sim } = makeSim(48, 32);
+  world.setMode('pressure');
+  sim.macro.injectPressure(8, 8, 20);
+  sim.step();
+  sim.step();
+  assert.ok(sim.macro.pressure[sim.macro.cellToChunk(24, 8)] > 0, 'pressure should propagate to neighbor chunk');
+
+  // 2. Water boils into steam at 20C in vacuum
+  const simVac = makeSim(16, 16);
+  const water = simVac.registry.idOf('water');
+  const steam = simVac.registry.idOf('steam');
+  const wallVac = simVac.registry.idOf('wall');
+  simVac.world.physics.vacuum = true;
+  simVac.world.setCell(4, 15, wallVac);
+  simVac.world.setCell(6, 15, wallVac);
+  simVac.world.setCell(5, 15, water);
+  simVac.sim.step();
+  assert.equal(simVac.world.grid[simVac.world.idx(5, 15)], steam);
+
+  // 3. Extreme pressure shatters glass into sand
+  const simGlass = makeSim(32, 32, () => 0.05);
+  const glass = simGlass.registry.idOf('glass');
+  const sand = simGlass.registry.idOf('sand');
+  simGlass.world.setMode('pressure');
+  simGlass.world.setCell(8, 8, glass);
+  simGlass.sim.macro.injectPressure(8, 8, 20);
+  simGlass.sim.step();
+  assert.equal(simGlass.world.grid[simGlass.world.idx(8, 8)], sand);
+});
+
 test('macroGrid: aggregates chunk mass, solidRatio, and charge accurately', () => {
   const { registry, world, sim } = makeSim(32, 32);
   const sand = registry.idOf('sand');

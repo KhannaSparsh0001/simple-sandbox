@@ -341,6 +341,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
       applyBlastShockwave(world, x, y, 4, 8, 3);
+      if (world.physics?.pressureEnabled && world._macro) {
+        world._macro.injectPressure(x, y, 10);
+      }
       return;
     }
     movePowder(world, x, y, i, rng);
@@ -381,6 +384,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
       applyBlastShockwave(world, x, y, 8, 14, 5);
+      if (world.physics?.pressureEnabled && world._macro) {
+        world._macro.injectPressure(x, y, 18);
+      }
     }
     return;
   }
@@ -531,26 +537,56 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 export function resolvePhaseTransition(world, i, rng = Math.random) {
   const m = world.grid[i];
   if (m === EMPTY_ID) return;
-  const def = world.registry.get(m);
+  const reg = world.registry;
+  const def = reg.get(m);
+
+  // Brittle shattering under extreme pressure waves.
+  if (world.physics?.pressureEnabled && world._macro) {
+    const x = i % world.width;
+    const y = (i / world.width) | 0;
+    const localP = Math.abs(world._macro.pressure[world._macro.cellToChunk(x, y)]);
+    if (localP > 12) {
+      if (m === reg.idOf('glass') && rng() < 0.25) {
+        world.grid[i] = reg.idOf('sand');
+        return;
+      }
+      if (m === reg.idOf('brick') && rng() < 0.15) {
+        world.grid[i] = reg.idOf('gravel');
+        return;
+      }
+    }
+  }
+
   const pc = def?.phaseChange;
   if (!pc) return;
 
   const temp = world.heat[i];
   if (pc.meltTemp !== undefined && temp > pc.meltTemp) {
-    world.grid[i] = world.registry.idOf(pc.meltInto);
+    world.grid[i] = reg.idOf(pc.meltInto);
     return;
   }
   if (pc.freezeTemp !== undefined && temp < pc.freezeTemp) {
-    world.grid[i] = world.registry.idOf(pc.freezeInto);
+    world.grid[i] = reg.idOf(pc.freezeInto);
     return;
   }
-  if (pc.boilTemp !== undefined && temp > pc.boilTemp) {
-    world.grid[i] = world.registry.idOf(pc.boilInto);
-    world.life[i] = 220;
-    return;
+  if (pc.boilTemp !== undefined) {
+    let effBoil = pc.boilTemp;
+    if (world.physics?.vacuum) {
+      effBoil = 15;
+    } else if (world.physics?.pressureEnabled && world._macro) {
+      const x = i % world.width;
+      const y = (i / world.width) | 0;
+      const localP = world._macro.pressure[world._macro.cellToChunk(x, y)];
+      effBoil = Math.max(15, Math.min(180, pc.boilTemp + localP * 4));
+    }
+    if (temp > effBoil) {
+      world.grid[i] = reg.idOf(pc.boilInto);
+      world.life[i] = 220;
+      return;
+    }
   }
   if (pc.igniteTemp !== undefined && temp > pc.igniteTemp) {
-    world.grid[i] = world.registry.idOf('fire');
+    world.grid[i] = reg.idOf('fire');
     world.life[i] = 20 + rng() * 20;
   }
 }

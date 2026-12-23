@@ -38,8 +38,17 @@ export class Simulation {
       edit(w);
     }
 
+    w._macro = this.macro;
     if (w.physics?.selfGravity || w.physics?.pressureEnabled || w.physics?.emEnabled) {
       this.macro.aggregateFromWorld(w);
+    }
+    if (w.physics?.pressureEnabled) {
+      this.macro.stepPressure();
+      for (let c = 0; c < this.macro.size; c++) {
+        if (Math.abs(this.macro.airVx[c]) > 0.35 || Math.abs(this.macro.airVy[c]) > 0.35 || Math.abs(this.macro.pressure[c]) > 2) {
+          w.activeChunks[c] = 1;
+        }
+      }
     }
 
     w.nextActiveChunks.fill(0);
@@ -152,6 +161,21 @@ export class Simulation {
         const i = w.idx(x, y);
         const m = w.grid[i];
         if (m !== EMPTY_ID && !w.updated[i]) {
+          if (w.physics?.pressureEnabled) {
+            const cAirVx = this.macro.airVx[c];
+            const cAirVy = this.macro.airVy[c];
+            const clsAir = reg.get(m)?.class;
+            if ((clsAir === 'gas' || m === reg.idOf('leaf') || m === reg.idOf('snow') || m === reg.idOf('ash')) &&
+                (Math.abs(cAirVx) > 0.4 || Math.abs(cAirVy) > 0.4) && this.rng() < 0.45) {
+              const ax = x + Math.sign(cAirVx);
+              const ay = y + Math.sign(cAirVy);
+              if (w.inside(ax, ay) && w.grid[w.idx(ax, ay)] === EMPTY_ID) {
+                w.swap(i, w.idx(ax, ay));
+                w.nextActiveChunks[c] = 1;
+                continue;
+              }
+            }
+          }
           if (w.vx[i] !== 0 || w.vy[i] !== 0) {
             const tx = x + Math.sign(w.vx[i]);
             const ty = y + Math.sign(w.vy[i]);

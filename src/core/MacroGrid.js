@@ -41,6 +41,55 @@ export class MacroGrid {
     this.ey.fill(0);
   }
 
+  injectPressure(x, y, delta) {
+    const c = this.cellToChunk(x, y);
+    if (c >= 0 && c < this.size) {
+      this.pressure[c] = Math.max(-25, Math.min(25, this.pressure[c] + delta));
+    }
+  }
+
+  injectAirVelocity(x, y, dvx, dvy) {
+    const c = this.cellToChunk(x, y);
+    if (c >= 0 && c < this.size) {
+      this.airVx[c] = Math.max(-8, Math.min(8, this.airVx[c] + dvx));
+      this.airVy[c] = Math.max(-8, Math.min(8, this.airVy[c] + dvy));
+    }
+  }
+
+  stepPressure() {
+    const nx = this.chunksX;
+    const ny = this.chunksY;
+
+    // 1. Accelerate air velocity from pressure gradients, damped by solid obstacles.
+    for (let cy = 0; cy < ny; cy++) {
+      for (let cx = 0; cx < nx; cx++) {
+        const c = cy * nx + cx;
+        const open = Math.max(0.05, 1 - this.solidRatio[c] * 0.95);
+        const pL = cx > 0 ? this.pressure[c - 1] : this.pressure[c];
+        const pR = cx + 1 < nx ? this.pressure[c + 1] : this.pressure[c];
+        const pU = cy > 0 ? this.pressure[c - nx] : this.pressure[c];
+        const pD = cy + 1 < ny ? this.pressure[c + nx] : this.pressure[c];
+
+        this.airVx[c] = (this.airVx[c] - (pR - pL) * 0.22) * 0.92 * open;
+        this.airVy[c] = (this.airVy[c] - (pD - pU) * 0.22) * 0.92 * open;
+      }
+    }
+
+    // 2. Update pressure from velocity divergence.
+    for (let cy = 0; cy < ny; cy++) {
+      for (let cx = 0; cx < nx; cx++) {
+        const c = cy * nx + cx;
+        const vxL = cx > 0 ? this.airVx[c - 1] : 0;
+        const vxR = cx + 1 < nx ? this.airVx[c + 1] : 0;
+        const vyU = cy > 0 ? this.airVy[c - nx] : 0;
+        const vyD = cy + 1 < ny ? this.airVy[c + nx] : 0;
+
+        const div = (vxR - vxL) + (vyD - vyU);
+        this.pressure[c] = Math.max(-25, Math.min(25, (this.pressure[c] - div * 0.28) * 0.985));
+      }
+    }
+  }
+
   aggregateFromWorld(world) {
     this.mass.fill(0);
     this.charge.fill(0);

@@ -153,6 +153,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     const fireId = reg.idOf('fire');
     const dir = world.state[i] & 3;
     const [fx, fy] = DIRS_4[dir];
+    if (world.physics?.pressureEnabled && world._macro) {
+      world._macro.injectAirVelocity(x + fx * 2, y + fy * 2, fx * 1.4, fy * 1.4);
+    }
     const px = fy !== 0 ? 1 : 0;
     const py = fx !== 0 ? 1 : 0;
     for (let wOff = -3; wOff <= 3; wOff++) {
@@ -240,6 +243,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === blackholeId) {
+    if (world.physics?.pressureEnabled && world._macro) {
+      world._macro.injectPressure(x, y, -2.5);
+    }
     const wallId = reg.idOf('wall');
     for (let dy = -8; dy <= 8; dy++) {
       for (let dx = -8; dx <= 8; dx++) {
@@ -265,6 +271,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === voidId) {
+    if (world.physics?.pressureEnabled && world._macro) {
+      world._macro.injectPressure(x, y, -1.5);
+    }
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const xx = x + dx;
