@@ -1,12 +1,14 @@
 # Simple Sandbox
 
-A lightweight, zero-dependency 2D falling-sand and material sandbox built with HTML Canvas and native ES modules.
+A zero-dependency, browser-native **2D falling-sand & physics sandbox** built with HTML Canvas and ES modules.
 
-Draw powders, liquids, gases, organic matter, reactive elements, and special tools onto a `330×200` pixel grid and watch them fall, spread, burn, freeze, boil, and react in real time—no backend or build step required.
+Paint powders, liquids, gases, organics, critters, and electrical/mechanical contraptions onto a `330×200` grid and watch them fall, float, conduct heat, react, and power circuits in real time—with no backend or build step.
 
-## Running Locally
+---
 
-Because [index.html](index.html) uses native ES modules (`<script type="module">`), serve the repository with any static HTTP server:
+## Quick Start
+
+Serve the repository with any static HTTP server (required for native ES modules):
 
 ```bash
 npx serve .
@@ -14,62 +16,90 @@ npx serve .
 python -m http.server 8080
 ```
 
-Then open `http://localhost:8080` in a modern browser.
+Open `http://localhost:3000` (or `:8080`) in any modern browser.
 
-## Running Tests
+### Run Tests
 
-Requires Node.js (tested on `v24.20.0`) with zero external dependencies:
+Requires Node.js (tested on `v24.20.0`) with zero external packages:
 
 ```bash
 npm test
 ```
 
-This runs [tests/simulation.test.js](tests/simulation.test.js) via `node --test`.
+Runs `node --test tests/*.test.js` (**33 unit tests** covering movement, density, thermal conduction, reactions, circuits, critters, copy/paste, share links, and presets).
+
+---
+
+## Highlights
+
+- **60+ Materials & Custom Material Studio:** Built-in solids, powders, liquids, gases, organics, energy, tools, and critters—plus an in-app **Custom Material** modal with inline color picker, class (`Powder`, `Liquid`, `Gas`, `Solid`), density, viscosity, thermal transfer, flammability, conductivity, and optional phase-change rules.
+- **Physics & Thermodynamics:** Density-based displacement (`sand` sinks in `water`, `oil` floats), fluid viscosity, heavy `CO₂` sinking, air-resistance flutter (`leaf`, `snow`, `ash`), 4-neighbor heat conduction, and phase transitions (`snow ↔ water ↔ steam`, `sand → glass`, `lava ↔ stone`).
+- **Electricity & Mechanical Contraptions:** Instant bounded-BFS wire propagation (`copper`, `metal`, `iron`, `steel`, `mercury`), clickable `Switch`, `Lamp`, `NOT Gate`, `Pressure Plate`, `Sensor`, `Timer`, `Door`, universal `Pump`, and directional `Conveyor`, `Fan`, and multi-cell `Piston`.
+- **Cellular Critters:** `Ant` (walks, climbs 1-cell ledges, carries `seed`/`leaf`), `Fish` (swims in `water`, eats `algae`), `Firefly` (hovers and pulses), and `Worm` (burrows in `dirt`/`clay`), all obeying gravity and hazards.
+- **14 Built-in Presets + Procedural Terrain:** *Volcano & Ocean*, *Density Tower*, *Factory & Logic Door*, *Acid & Spark Lab*, *Living Terrarium*, *Portal & Magnet Chaos*, *Electrical Circuits*, *Logic Clock & Lamps*, *Ant Colony & Caves*, *Zero-G Space Station*, *Fireworks & Chain Reaction*, *Closed-Loop Water Cycle*, *Magnetic Ore Sorter*, and *Procedural Terrain*.
+- **Visuals, Audio & Sharing:** Per-pixel grain & patterns, animated `fire`/`lava`/`water`, soft energy glow, 5 view modes (`Material`, `Temperature`, `Density`, `Electric`, and Cursor X-Ray `Tags`), procedural WebAudio SFX, and RLE `#w=` shareable URL links.
+
+---
+
+## Controls & Shortcuts
+
+| Input / Control | Action |
+| :--- | :--- |
+| **Click / Drag** | Paint selected material/tool (or toggle `Switch` cells) |
+| **Tool** dropdown | `Circle`, `Square`, `Line`, `Rectangle`, `Fill`, `Select`, `Paste` |
+| **View** dropdown | `Material`, `Temperature`, `Density`, `Electric`, `Tags` (cursor X-Ray) |
+| **Speed** slider | `0.25×`, `0.5×`, `0.75×`, `1×`, `2×`, `3×`, `4×`, `5×` |
+| **Gravity / Temp** | `Normal / Zero-G / Inverted` gravity and `-30°C..150°C` ambient temp |
+| **`R`** | Rotate direction for `Conveyor`, `Fan`, and `Piston` (or auto-orient by drag) |
+| **`Mouse Wheel`** | Zoom (`1×–8×`) centered on cursor |
+| **`Space + Drag` / Middle-Drag** | Pan zoomed canvas (`Reset view` recenters) |
+| **`Ctrl/Cmd + Z` / `Y`** | Undo / Redo (up to 30 snapshots) |
+| **`Ctrl/Cmd + C` / `V`** | Copy `Select` region / Paste at cursor |
+| **Share link** | Encodes world into `#w=` URL hash and copies to clipboard |
+
+---
 
 ## Project Structure
 
 ```text
-├── index.html                          # Modular playground entry point
-├── package.json                        # ES module config and test script
+├── index.html                  # App shell, toolbar, palette, and modal dialogs
+├── package.json                # ES module config and test script
 ├── styles/
-│   └── playground.css                  # Responsive dark UI styles
+│   └── playground.css          # 100vh responsive dark UI & aspect-fit canvas layout
 ├── src/
-│   ├── main.js                         # App bootstrap
+│   ├── main.js                 # Bootstrap
+│   ├── audio/
+│   │   └── soundEngine.js      # Rate-limited procedural WebAudio synthesizer
 │   ├── core/
-│   │   ├── World.js                    # Typed-array grid, brush, undo/redo history
-│   │   └── Simulation.js               # 6-step deterministic tick pipeline
+│   │   ├── World.js            # Typed-array grid, 16×16 chunk sleep/wake, clipboard, undo
+│   │   ├── Simulation.js       # 6-step deterministic tick pipeline & heat diffusion
+│   │   └── presets.js          # 14 curated presets & procedural terrain generator
 │   ├── materials/
-│   │   ├── registry.js                 # MaterialRegistry + RGB lookup table
-│   │   └── definitions.js              # Built-in 56-material catalogue
+│   │   ├── registry.js         # MaterialRegistry + RGB lookup table
+│   │   └── definitions.js      # Built-in material, device, and critter definitions
 │   ├── behaviours/
-│   │   ├── movement.js                 # Powder, liquid, and gas movement
-│   │   ├── reactions.js                # Chemical, thermal, and phase-change rules
-│   │   └── tools.js                    # Special tools (heater, cooler, fan, magnet, etc.)
+│   │   ├── movement.js         # Density displacement, viscosity, gravity, gas/flutter
+│   │   ├── reactions.js        # Combustion, corrosion, dissolving, organic, phase changes
+│   │   ├── tools.js            # BFS power propagation, devices, and special fields
+│   │   └── critters.js         # Ant, Fish, Firefly, and Worm behaviours
 │   ├── rendering/
-│   │   └── Renderer.js                 # Reused ImageData canvas renderer + heat overlay
+│   │   ├── Renderer.js         # Reused ImageData renderer, textures, glow, and overlays
+│   │   └── tagLabels.js        # Cursor X-Ray tag collector
 │   ├── persistence/
-│   │   └── worldStorage.js             # Versioned JSON save/load & validation
+│   │   └── worldStorage.js     # Versioned JSON save/load & RLE share-link encoding
 │   └── ui/
-│       └── PlaygroundApp.js            # Palette, pointer/keyboard input, controls
-└── tests/
-    └── simulation.test.js              # Core unit tests
+│       └── PlaygroundApp.js    # Controls, pointer/keyboard handlers, modals, HUD
+├── tests/
+│   └── simulation.test.js      # 33 unit & preset outcome tests
+└── docs/
+    └── suggestions.md          # Tracked enhancement roadmap
 ```
 
-## Controls
-
-- **Material search & hints:** Use **Filter materials...** to search by name or key, and hover/select any material to see its class, density, flammability, and conductivity.
-- **Paint / Erase:** Click or drag on the canvas. Cycle **Tool** between **circle**, **square**, **line**, **rect**, and **fill** (flood-fill), and adjust **Brush size** (`1–18`).
-- **Pan & Zoom:** Mouse wheel to zoom (`1×–8×`), `Space + drag` or middle-click drag to pan, and **Reset view** to recenter.
-- **Simulation:** **Pause / Resume**, **Step** (single tick while paused), and **Simulation speed** (`1×–5×`).
-- **World actions:** **Clear**, **Reset world**, **Demo scene**, and **Rain**.
-- **Undo / Redo:** Buttons or `Ctrl+Z` / `Cmd+Z` (undo) and `Ctrl+Y` or `Ctrl+Shift+Z` / `Cmd+Shift+Z` (redo).
-- **Overlays & Inspection:** Cycle **View** between **material**, **temperature**, **density**, and **electric**; toggle **Inspect** mode to hover cells for material, coordinates, and temperature.
-- **Custom materials:** Create session/save-persisted custom solid materials with a custom name and hex colour.
-- **Export & Fullscreen:** **Save PNG**, **Save world** (JSON), **Load world** (JSON), and **Fullscreen**.
+---
 
 ## World Save Format
 
-Saved worlds use a versioned JSON structure (`version: 2`, backwards-compatible with `version: 1`):
+Worlds export as versioned JSON (`version: 2`, backwards-compatible with `version: 1`):
 
 ```json
 {
@@ -85,9 +115,4 @@ Saved worlds use a versioned JSON structure (`version: 2`, backwards-compatible 
 }
 ```
 
-On load, `format`, dimensions, and array lengths are validated, `customMaterials` are re-registered, and unknown material IDs are safely mapped to empty (`0`).
-
-## Notes
-
-- **Simplified sandbox physics:** Behaviours are game-oriented approximations, not scientific fluid dynamics or chemistry.
-- **Chunk sleeping:** The `330×200` grid uses `16×16` active chunk tracking so settled or empty regions skip unnecessary per-tick updates.
+On load, `format`, dimensions, and array lengths are validated, `customMaterials` (including full physical & phase-change properties) are re-registered, and unknown cell IDs are safely mapped to empty (`0`).
