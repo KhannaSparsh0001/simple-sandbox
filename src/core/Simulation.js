@@ -137,6 +137,24 @@ export class Simulation {
           }
         }
       }
+    } else if (w.physics?.vacuum) {
+      // Empty vacuum cells hold no matter, so clear residual ghost heat to ambientTemp (-200C in Space).
+      const amb = w.ambientTemp ?? -200;
+      for (let cy = 0; cy < w.chunksY; cy++) {
+        for (let cx = 0; cx < w.chunksX; cx++) {
+          if (!w.activeChunks[cy * w.chunksX + cx]) continue;
+          const y0 = cy * w.chunkSize;
+          const y1 = Math.min(w.height, y0 + w.chunkSize);
+          const x0 = cx * w.chunkSize;
+          const x1 = Math.min(w.width, x0 + w.chunkSize);
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const i = w.idx(x, y);
+              if (w.grid[i] === EMPTY_ID) w.heat[i] = amb;
+            }
+          }
+        }
+      }
     }
 
     const leftToRight = (this.tick % 2) === 0;

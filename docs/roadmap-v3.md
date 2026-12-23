@@ -65,6 +65,17 @@ A 10-phase technical implementation plan for realizing the **Broader Image** ([d
 
 ---
 
+## Phase 5.5 — Stellar Nucleosynthesis, Neutron Stars & Pulsars
+**Goal:** Complete the astrophysics lifecycle from fusion chains to mass-dependent compact remnants (`White Dwarf`, `Neutron Star`, `Black Hole`).
+- **Files:** `src/materials/definitions.js`, `src/core/MacroGrid.js`, `src/behaviours/reactions.js`, `src/rendering/Renderer.js`, `src/core/presets.js`
+- **Changes:**
+  - **Stellar Fusion Chain:** Add `Helium` gas; dense hot `Hydrogen` fuses into `Helium`, and superheated `Helium` fuses into `Iron` cores.
+  - **Mass-Threshold Remnants:** Add `White Dwarf` and `Neutron Star` (`Neutronium`) materials. Low-mass stars cool into `White Dwarf`s; medium-mass `Iron` cores undergo a **Supernova** (seeding `Iron`, `Radioactive`, and `Plasma` outward) leaving a `Neutron Star`; high-mass cores—or two colliding `Neutron Star`s (**Kilonova**)—collapse into a `Black Hole`.
+  - **Pulsar & Magnetar Physics:** `Neutron Star` injects extreme `mass` and `charge` into `MacroGrid`, heats infalling dust into a glowing **accretion disk** without event-horizon deletion, and spins to sweep twin `Plasma`/`Laser` pulsar jets.
+- **Exit check:** Unit tests for `Hydrogen → Helium → Iron` fusion, `Neutron Star` pulsar beams & accretion heating, and Kilonova collapse.
+
+---
+
 ## Phase 6 — Optics, Blackbody Glow & Nuclear Fission
 **Goal:** Realistic light beams, temperature color emission, and true neutron chain reactions.
 - **Files:** `src/behaviours/tools.js`, `src/behaviours/reactions.js`, `src/materials/definitions.js`, `src/rendering/Renderer.js`

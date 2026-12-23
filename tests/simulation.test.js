@@ -1003,9 +1003,10 @@ test('space mode: self-gravity accretion, impact heating, and zero-g surface ten
   imp.world.setMode('space');
   imp.world.setCell(8, 8, wall);
   imp.world.setCell(7, 8, sId);
+  const beforeHeat = imp.world.heat[imp.world.idx(7, 8)];
   imp.world.vx[imp.world.idx(7, 8)] = 3;
   imp.sim.step();
-  assert.ok(imp.world.heat[imp.world.idx(7, 8)] > 20, 'impact heating should raise cell temperature');
+  assert.ok(imp.world.heat[imp.world.idx(7, 8)] > beforeHeat, 'impact heating should raise cell temperature');
 
   // 3. Zero-G water surface tension pulls a nearby droplet into a cluster
   const zg = makeSim(12, 12, () => 0.05);

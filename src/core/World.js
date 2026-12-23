@@ -97,6 +97,17 @@ export class World {
 
   setMode(mode) {
     this.physics = createPhysicsConfig(mode);
+    if (mode === 'space') {
+      this.ambientTemp = -200;
+      for (let i = 0; i < this.size; i++) {
+        if (this.grid[i] === EMPTY_ID) this.heat[i] = -200;
+      }
+    } else if (this.ambientTemp <= -150) {
+      this.ambientTemp = AMBIENT_TEMP;
+      for (let i = 0; i < this.size; i++) {
+        if (this.grid[i] === EMPTY_ID) this.heat[i] = AMBIENT_TEMP;
+      }
+    }
     this.wakeAll();
   }
 
