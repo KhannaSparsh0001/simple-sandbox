@@ -17,6 +17,7 @@ export const PRESETS = [
   { id: 'watercycle', label: 'Closed-Loop Water Cycle' },
   { id: 'sorter', label: 'Magnetic Ore Sorter' },
   { id: 'reactor', label: 'Radioactive Reactor' },
+  { id: 'allcircuits', label: 'Full Logic & Power Lab' },
   { id: 'terrain', label: 'Procedural Terrain' },
 ];
 
@@ -556,6 +557,81 @@ export function loadPreset(world, presetId) {
     fillBox(world, 190, 42, 192, 64, wall);
     fillBox(world, 141, 65, 189, 67, door);
     fillBox(world, 141, 44, 189, 63, snow);
+    return true;
+  }
+
+  if (presetId === 'allcircuits') {
+    const wall = id('wall');
+    const glass = id('glass');
+    const copper = id('copper');
+    const iron = id('iron');
+    const steel = id('steel');
+    const mercury = id('mercury');
+    const gen = id('generator');
+    const bat = id('battery');
+    const sw = id('switch');
+    const notGate = id('not_gate');
+    const andGate = id('and_gate');
+    const delay = id('delay');
+    const lamp = id('lamp');
+    const plate = id('pressure_plate');
+    const sensor = id('sensor');
+    const timer = id('timer');
+    const door = id('door');
+    const piston = id('piston');
+    const conveyor = id('conveyor');
+    const heater = id('heater');
+    const sand = id('sand');
+    const water = id('water');
+    const elec = id('electricity');
+    const hydrogen = id('hydrogen');
+
+    fillBox(world, 0, 194, 329, 199, wall);
+
+    // 1. Generator -> Switch -> NOT Gate -> Lamp
+    world.setCell(20, 35, gen);
+    fillBox(world, 21, 35, 34, 35, copper);
+    world.setCell(35, 35, sw, 0, 0); // Switch OFF -> NOT Gate outputs ON
+    fillBox(world, 36, 35, 48, 35, copper);
+    world.setCell(49, 35, notGate);
+    fillBox(world, 50, 35, 65, 35, iron);
+    fillBox(world, 66, 33, 69, 36, lamp);
+
+    // 2. Dual Switch + AND Gate -> Delay -> Piston + Conveyor + Plate -> Door + Water
+    world.setCell(110, 26, sw, 0, 128);
+    fillBox(world, 110, 27, 110, 34, copper);
+    world.setCell(110, 44, bat);
+    fillBox(world, 110, 36, 110, 43, steel);
+    world.setCell(110, 35, andGate);
+    fillBox(world, 111, 35, 122, 35, copper);
+    world.setCell(123, 35, delay);
+    fillBox(world, 124, 35, 140, 35, copper);
+    fillBox(world, 141, 34, 144, 36, piston);
+    fillBox(world, 141, 27, 144, 32, sand);
+    fillBox(world, 146, 38, 190, 40, conveyor);
+    world.setCell(193, 39, plate);
+    fillBox(world, 194, 39, 215, 39, copper);
+    fillBox(world, 212, 12, 214, 38, wall);
+    fillBox(world, 236, 12, 238, 38, wall);
+    fillBox(world, 215, 38, 235, 40, door);
+    fillBox(world, 215, 18, 235, 36, water);
+
+    // 3. Liquid Mercury bus + Heater + Thermal Sensor -> Lamp Bank
+    fillBox(world, 30, 108, 115, 112, glass);
+    fillBox(world, 32, 109, 113, 111, mercury);
+    world.setCell(34, 107, heater);
+    world.setCell(40, 107, sensor);
+    fillBox(world, 41, 107, 110, 107, copper);
+    for (let x = 55; x <= 105; x += 12) fillBox(world, x, 102, x + 3, 105, lamp);
+
+    // 4. Timer -> Copper -> Electricity Spark in Hydrogen Glass Chamber
+    fillBox(world, 165, 110, 167, 175, glass);
+    fillBox(world, 245, 110, 247, 175, glass);
+    fillBox(world, 165, 175, 247, 178, wall);
+    fillBox(world, 175, 130, 235, 160, hydrogen);
+    world.setCell(145, 145, timer);
+    fillBox(world, 146, 145, 180, 145, copper);
+    world.setCell(181, 145, elec, 3);
     return true;
   }
 
