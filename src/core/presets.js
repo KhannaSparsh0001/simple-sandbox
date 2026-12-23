@@ -16,6 +16,7 @@ export const PRESETS = [
   { id: 'fireworks', label: 'Fireworks & Chain Reaction' },
   { id: 'watercycle', label: 'Closed-Loop Water Cycle' },
   { id: 'sorter', label: 'Magnetic Ore Sorter' },
+  { id: 'reactor', label: 'Radioactive Reactor' },
   { id: 'terrain', label: 'Procedural Terrain' },
 ];
 
@@ -505,6 +506,56 @@ export function loadPreset(world, presetId) {
     fillBox(world, 175, 160, 225, 193, water);
     fillBox(world, 170, 155, 173, 193, wall);
     fillBox(world, 227, 155, 230, 193, wall);
+    return true;
+  }
+
+  if (presetId === 'reactor') {
+    const wall = id('wall');
+    const brick = id('brick');
+    const glass = id('glass');
+    const radioactive = id('radioactive');
+    const copper = id('copper');
+    const steel = id('steel');
+    const water = id('water');
+    const snow = id('snow');
+    const cooler = id('cooler');
+    const sensor = id('sensor');
+    const door = id('door');
+    const lamp = id('lamp');
+    const pump = id('pump');
+
+    // Containment shell
+    fillBox(world, 70, 24, 260, 28, brick);
+    fillBox(world, 70, 178, 260, 184, brick);
+    fillBox(world, 70, 24, 74, 184, wall);
+    fillBox(world, 256, 24, 260, 184, wall);
+    fillBox(world, 75, 40, 77, 170, glass);
+    fillBox(world, 253, 40, 255, 170, glass);
+
+    // Overhead condenser & coolant pool
+    fillBox(world, 95, 29, 235, 33, cooler);
+    fillBox(world, 80, 125, 250, 177, water);
+    fillBox(world, 88, 150, 92, 150, pump);
+    fillBox(world, 238, 150, 242, 150, pump);
+
+    // Radioactive fuel rods + copper/steel heat-exchanger fins
+    for (let rx = 135; rx <= 195; rx += 15) {
+      fillBox(world, rx, 138, rx + 4, 168, radioactive);
+      fillBox(world, rx + 6, 134, rx + 8, 170, copper);
+    }
+    fillBox(world, 130, 171, 202, 173, steel);
+
+    // Emergency SCRAM: thermal sensor -> copper wire -> warning lamps + overhead snow/water door
+    world.setCell(126, 136, sensor);
+    fillBox(world, 52, 136, 125, 136, copper);
+    fillBox(world, 52, 95, 52, 135, copper);
+    for (let ly = 96; ly <= 116; ly += 8) fillBox(world, 45, ly, 49, ly + 3, lamp);
+
+    fillBox(world, 125, 65, 139, 65, copper);
+    fillBox(world, 138, 42, 140, 64, wall);
+    fillBox(world, 190, 42, 192, 64, wall);
+    fillBox(world, 141, 65, 189, 67, door);
+    fillBox(world, 141, 44, 189, 63, snow);
     return true;
   }
 
