@@ -876,9 +876,14 @@ export function mountPlayground(root = document) {
     timelineScrub.addEventListener('input', () => {
       const idx = Number(timelineScrub.value);
       paused = true;
+      worldEpoch++;
+      workerPending = false;
       root.getElementById('pause').textContent = 'Resume';
       root.getElementById('mode').textContent = 'PAUSED (TIMELINE)';
       timeline.restore(world, idx);
+      sim.macro.resetFields();
+      syncPhysicsUI();
+      syncLabBanner();
       timelineVal.textContent = `${idx + 1}/${timeline.length}`;
       renderFrame();
     });
@@ -897,12 +902,21 @@ export function mountPlayground(root = document) {
     else await document.exitFullscreen?.();
   };
 
+  function afterHistoryRestore() {
+    worldEpoch++;
+    workerPending = false;
+    sim.macro.resetFields();
+    syncPhysicsUI();
+    syncLabBanner();
+    renderFrame();
+  }
+
   root.getElementById('undo').onclick = () => {
-    if (world.undo()) renderFrame();
+    if (world.undo()) afterHistoryRestore();
   };
 
   root.getElementById('redo').onclick = () => {
-    if (world.redo()) renderFrame();
+    if (world.redo()) afterHistoryRestore();
   };
 
   root.getElementById('overlay').addEventListener('change', (e) => {
@@ -1481,10 +1495,10 @@ export function mountPlayground(root = document) {
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
-      if (e.shiftKey ? world.redo() : world.undo()) renderFrame();
+      if (e.shiftKey ? world.redo() : world.undo()) afterHistoryRestore();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
       e.preventDefault();
-      if (world.redo()) renderFrame();
+      if (world.redo()) afterHistoryRestore();
     }
   };
 

@@ -401,6 +401,14 @@ export class World {
       life: this.life.slice(),
       state: this.state.slice(),
       heat: this.heat.slice(),
+      vx: this.vx.slice(),
+      vy: this.vy.slice(),
+      machines: this.machines ? this.machines.serialize() : [],
+      critters: this.critters ? this.critters.serialize() : [],
+      labels: this.labels.map((l) => ({ ...l })),
+      notes: this.notes || '',
+      ambientTemp: this.ambientTemp,
+      physics: { ...this.physics },
     };
   }
 
@@ -418,6 +426,28 @@ export class World {
     if (snap.state) this.state.set(snap.state);
     else this.state.fill(0);
     this.heat.set(snap.heat);
+    if (snap.vx) this.vx.set(snap.vx);
+    else this.vx.fill(0);
+    if (snap.vy) this.vy.set(snap.vy);
+    else this.vy.fill(0);
+    if (this.machines && Array.isArray(snap.machines)) {
+      this.machines.deserialize(snap.machines);
+    }
+    if (this.critters && Array.isArray(snap.critters)) {
+      this.critters.deserialize(snap.critters);
+    }
+    if (Array.isArray(snap.labels)) {
+      this.labels = snap.labels.map((l) => ({ ...l }));
+    }
+    if (typeof snap.notes === 'string') {
+      this.notes = snap.notes;
+    }
+    if (Number.isFinite(snap.ambientTemp)) {
+      this.ambientTemp = snap.ambientTemp;
+    }
+    if (snap.physics && typeof snap.physics === 'object') {
+      Object.assign(this.physics, snap.physics);
+    }
     this.wakeAll();
   }
 

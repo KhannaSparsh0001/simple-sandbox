@@ -22,6 +22,10 @@ export class TimelineBuffer {
       life: world.life.slice(),
       state: world.state.slice(),
       heat: world.heat.slice(),
+      vx: world.vx.slice(),
+      vy: world.vy.slice(),
+      machines: world.machines ? world.machines.serialize() : [],
+      critters: world.critters ? world.critters.serialize() : [],
     });
     if (this.frames.length > this.maxFrames) {
       this.frames.shift();
@@ -40,8 +44,16 @@ export class TimelineBuffer {
     world.life.set(frame.life);
     world.state.set(frame.state);
     world.heat.set(frame.heat);
-    world.vx.fill(0);
-    world.vy.fill(0);
+    if (frame.vx) world.vx.set(frame.vx);
+    else world.vx.fill(0);
+    if (frame.vy) world.vy.set(frame.vy);
+    else world.vy.fill(0);
+    if (world.machines && Array.isArray(frame.machines)) {
+      world.machines.deserialize(frame.machines);
+    }
+    if (world.critters && Array.isArray(frame.critters)) {
+      world.critters.deserialize(frame.critters);
+    }
     world.wakeAll();
     return frame.tick;
   }

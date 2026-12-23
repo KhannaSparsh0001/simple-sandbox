@@ -1421,3 +1421,44 @@ test('v3-roadmap phase 1: ambientTemp erase/clear hygiene and setCell heat/veloc
   assert.equal(world.vx[world.idx(3, 3)], 0, 'setCell should reset vx');
   assert.equal(world.vy[world.idx(3, 3)], 0, 'setCell should reset vy');
 });
+
+test('v3-roadmap phase 2: undo/redo and TimelineBuffer preserve vx/vy, machines, critters, and metadata', () => {
+  const { registry, world } = makeSim(16, 16);
+  const sand = registry.idOf('sand');
+  const tl = new TimelineBuffer(10);
+
+  world.setCell(4, 4, sand);
+  world.vx[world.idx(4, 4)] = 3;
+  world.machines.addMachine(world, 'cpu', 8, 8, { rule: 'A && temp > 50' });
+  world.critters.spawn('ant', 2, 2, { energy: 140, genome: 0x2222 });
+  world.notes = 'Reactor test';
+  world.addLabel(4, 4, 'Fast Sand');
+
+  // 1. Undo/Redo preservation
+  world.pushUndo();
+  tl.record(world, 10);
+
+  world.vx[world.idx(4, 4)] = 0;
+  world.machines.clear();
+  world.critters.clear();
+  world.notes = '';
+  world.labels = [];
+
+  assert.equal(world.undo(), true);
+  assert.equal(world.vx[world.idx(4, 4)], 3, 'undo should restore vx');
+  assert.equal(world.machines.machines.length, 1, 'undo should restore machines');
+  assert.equal(world.machines.machines[0].rule, 'A && temp > 50');
+  assert.equal(world.critters.agents.length, 1, 'undo should restore critters');
+  assert.equal(world.critters.agents[0].genome, 0x2222);
+  assert.equal(world.notes, 'Reactor test');
+  assert.equal(world.labels.length, 1);
+
+  // 2. TimelineBuffer preservation
+  world.vx[world.idx(4, 4)] = 0;
+  world.machines.clear();
+  world.critters.clear();
+  tl.restore(world, 0);
+  assert.equal(world.vx[world.idx(4, 4)], 3, 'timeline restore should restore vx');
+  assert.equal(world.machines.machines.length, 1, 'timeline restore should restore machines');
+  assert.equal(world.critters.agents.length, 1, 'timeline restore should restore critters');
+});
