@@ -1953,3 +1953,30 @@ test('v4 phase 4: Coral emits Oxygen and bleaches above 45C, Slime Mold seeks Se
   smSim.sim.step();
   assert.equal(smSim.world.grid[smSim.world.idx(8, 10)], EMPTY_ID, 'Slime Mold touching Salt should retreat/clear');
 });
+
+test('v4 phase 5: Frog hunts Ant/Firefly and Bee pollinates Plant into Seed and deposits Honey near Wood', () => {
+  // 1. Frog CritterAgent catches nearby Ant CritterAgent and gains energy
+  const { registry, world, sim } = makeSim(20, 20, () => 0.05);
+  const frog = world.critters.spawn('frog', 10, 10, { energy: 80 });
+  const ant = world.critters.spawn('ant', 11, 10, { energy: 100 });
+  sim.step();
+  assert.equal(ant.alive, false, 'Frog should catch nearby Ant CritterAgent');
+  assert.ok(frog.energy > 120, 'Frog should gain energy from catching prey');
+
+  // 2. Bee CritterAgent near Plant triggers Seed drop and near Wood deposits Honey
+  const beeSim = makeSim(20, 20, () => 0.05);
+  const plant = beeSim.registry.idOf('plant');
+  const seed = beeSim.registry.idOf('seed');
+  const wood = beeSim.registry.idOf('wood');
+  const honey = beeSim.registry.idOf('honey');
+
+  beeSim.world.setCell(6, 10, plant);
+  beeSim.world.critters.spawn('bee', 7, 10, { energy: 120 });
+  beeSim.sim.step();
+  assert.equal(beeSim.world.grid[beeSim.world.idx(6, 11)], seed, 'Bee visiting Plant should trigger Seed drop');
+
+  beeSim.world.setCell(14, 10, wood);
+  beeSim.world.critters.spawn('bee', 13, 10, { energy: 130 });
+  beeSim.sim.step();
+  assert.equal(beeSim.world.grid[beeSim.world.idx(14, 11)], honey, 'Bee near Wood should deposit Honey');
+});

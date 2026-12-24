@@ -58,6 +58,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'glow_flora', name: 'Glow Flora', color: '#38f2b5', category: 'organic', class: 'plant', density: 120, flammability: 0.03, emissive: true },
   { key: 'coral', name: 'Coral', color: '#fb7185', category: 'organic', class: 'plant', density: 160 },
   { key: 'slime_mold', name: 'Slime Mold', color: '#eab308', category: 'organic', class: 'plant', density: 110, flammability: 0.05 },
+  { key: 'honey', name: 'Honey', color: '#f59e0b', category: 'organic', class: 'liquid', density: 120, viscosity: 10 },
 
   // Reactive & energy
   { key: 'fire', name: 'Fire', color: '#ff7438', category: 'reactive', class: 'energy', density: 5 },
@@ -108,6 +109,8 @@ export const BUILTIN_MATERIALS = [
   { key: 'fish', name: 'Fish', color: '#f28c38', category: 'critters', class: 'critter', density: 102, thermalConductivity: 0.08 },
   { key: 'firefly', name: 'Firefly', color: '#d8f556', category: 'critters', class: 'critter', density: 20, thermalConductivity: 0.04 },
   { key: 'worm', name: 'Worm', color: '#d98899', category: 'critters', class: 'critter', density: 115, thermalConductivity: 0.05 },
+  { key: 'frog', name: 'Frog', color: '#4ade80', category: 'critters', class: 'critter', density: 110, thermalConductivity: 0.06 },
+  { key: 'bee', name: 'Bee', color: '#facc15', category: 'critters', class: 'critter', density: 20, thermalConductivity: 0.04 },
 ];
 
 /**

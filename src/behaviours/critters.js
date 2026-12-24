@@ -40,6 +40,8 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
   const fishId = reg.idOf('fish');
   const fireflyId = reg.idOf('firefly');
   const wormId = reg.idOf('worm');
+  const frogId = reg.idOf('frog');
+  const beeId = reg.idOf('bee');
   const g = world.gravity ?? 1;
 
   if (m === antId) {
@@ -250,6 +252,72 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
       if (world.inside(x + dir, y) && world.grid[world.idx(x + dir, y)] === EMPTY_ID) {
         world.swap(i, world.idx(x + dir, y));
       }
+    }
+    return;
+  }
+
+  if (m === frogId) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === antId || v === fireflyId) {
+          world.grid[j] = EMPTY_ID;
+          world.life[i] = Math.min(255, world.life[i] + 60);
+          world.swap(i, j);
+          return;
+        }
+      }
+    }
+    const waterId = reg.idOf('water');
+    if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID) {
+      world.swap(i, world.idx(x, y + g));
+      return;
+    }
+    const dir = rng() < 0.5 ? -1 : 1;
+    const hopY = rng() < 0.3 ? y - g : y;
+    if (world.inside(x + dir, hopY)) {
+      const dest = world.idx(x + dir, hopY);
+      const dv = world.grid[dest];
+      if (dv === EMPTY_ID || dv === waterId) {
+        world.swap(i, dest);
+      }
+    }
+    return;
+  }
+
+  if (m === beeId) {
+    const plantId = reg.idOf('plant');
+    const leafId = reg.idOf('leaf');
+    const seedId = reg.idOf('seed');
+    const woodId = reg.idOf('wood');
+    const honeyId = reg.idOf('honey');
+    const airMoves = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === EMPTY_ID) {
+          airMoves.push(j);
+        } else if ((v === plantId || v === leafId) && rng() < 0.2 && yy + 1 < world.height && world.grid[world.idx(xx, yy + 1)] === EMPTY_ID) {
+          world.grid[world.idx(xx, yy + 1)] = seedId;
+          world.wake(xx, yy + 1);
+        } else if (v === woodId && rng() < 0.1 && yy + 1 < world.height && world.grid[world.idx(xx, yy + 1)] === EMPTY_ID) {
+          world.grid[world.idx(xx, yy + 1)] = honeyId;
+          world.wake(xx, yy + 1);
+        }
+      }
+    }
+    if (airMoves.length > 0 && rng() < 0.75) {
+      world.swap(i, airMoves[Math.floor(rng() * airMoves.length)]);
     }
   }
 }

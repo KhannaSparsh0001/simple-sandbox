@@ -30,6 +30,8 @@ export const SPECIES_DEFAULT_GENOME = {
   fish: 0b0001_001_00_0001_010,
   worm: 0b0000_000_10_0011_001,
   firefly: 0b0001_111_00_0010_100,
+  frog: 0b0011_001_01_0011_100,
+  bee: 0b0010_011_00_0010_101,
 };
 
 /**
@@ -55,7 +57,7 @@ export class CritterAgent {
     return decodeGenome(this.genome);
   }
 
-  step(world, rng = Math.random) {
+  step(world, rng = Math.random, allAgents = null) {
     if (!this.alive) return null;
     const traits = this.traits;
     this.age++;
@@ -84,10 +86,31 @@ export class CritterAgent {
       reg.idOf('mushroom'),
     ]);
     if (this.species === 'worm') foodIds.add(reg.idOf('dirt'));
+    if (this.species === 'bee') foodIds.add(reg.idOf('honey'));
     const radId = reg.idOf('radioactive');
     const toxicId = reg.idOf('toxic');
     const waterId = reg.idOf('water');
     const cactusId = reg.idOf('cactus');
+    const plantId = reg.idOf('plant');
+    const leafId = reg.idOf('leaf');
+    const seedId = reg.idOf('seed');
+    const woodId = reg.idOf('wood');
+    const honeyId = reg.idOf('honey');
+    const antId = reg.idOf('ant');
+    const fireflyId = reg.idOf('firefly');
+
+    // Frog predator: hunt nearby Ant / Firefly CritterAgents
+    if (this.species === 'frog' && Array.isArray(allAgents) && this.energy < this.maxEnergy) {
+      for (const other of allAgents) {
+        if (!other.alive || other === this) continue;
+        if (other.species !== 'ant' && other.species !== 'firefly') continue;
+        if (Math.hypot(other.x - this.x, other.y - this.y) <= 2.2) {
+          other.alive = false;
+          this.energy = Math.min(this.maxEnergy, this.energy + 60);
+          break;
+        }
+      }
+    }
 
     // Check 3x3 neighborhood for food, radiation mutations, and hazards
     let ate = false;
@@ -104,7 +127,27 @@ export class CritterAgent {
           if (rng() < 0.25) {
             this.genome = mutateGenome(this.genome, rng, 1);
           }
-        } else if (!ate && foodIds.has(m) && this.energy < this.maxEnergy) {
+        } else if (this.species === 'frog' && (m === antId || m === fireflyId) && this.energy < this.maxEnergy) {
+          world.grid[j] = EMPTY_ID;
+          world.wake(xx, yy);
+          this.energy = Math.min(this.maxEnergy, this.energy + 60);
+          ate = true;
+        } else if (this.species === 'bee' && (m === plantId || m === leafId)) {
+          if (rng() < 0.25 && yy + 1 < world.height && world.grid[world.idx(xx, yy + 1)] === EMPTY_ID) {
+            world.grid[world.idx(xx, yy + 1)] = seedId;
+            world.wake(xx, yy + 1);
+          }
+          if (!ate && this.energy < this.maxEnergy) {
+            this.energy = Math.min(this.maxEnergy, this.energy + 25);
+            ate = true;
+          }
+        } else if (this.species === 'bee' && m === woodId && this.energy >= 110 && rng() < 0.12) {
+          if (yy + 1 < world.height && world.grid[world.idx(xx, yy + 1)] === EMPTY_ID) {
+            world.grid[world.idx(xx, yy + 1)] = honeyId;
+            world.wake(xx, yy + 1);
+            this.energy -= 15;
+          }
+        } else if (!ate && this.species !== 'frog' && foodIds.has(m) && this.energy < (this.species === 'bee' && m === honeyId ? 80 : this.maxEnergy)) {
           world.grid[j] = EMPTY_ID;
           world.wake(xx, yy);
           this.energy = Math.min(this.maxEnergy, this.energy + 45);
@@ -115,9 +158,24 @@ export class CritterAgent {
 
     // Continuous steering and gravity
     const g = world.gravity ?? 1;
-    if (this.species === 'firefly') {
+    if (this.species === 'firefly' || this.species === 'bee') {
       this.vx = Math.max(-traits.speed, Math.min(traits.speed, this.vx + (rng() - 0.5) * 0.6));
       this.vy = Math.max(-traits.speed, Math.min(traits.speed, this.vy + (rng() - 0.5) * 0.6));
+    } else if (this.species === 'frog') {
+      const inWater = world.grid[curIdx] === waterId;
+      if (inWater) {
+        this.vx = Math.max(-traits.speed, Math.min(traits.speed, this.vx + (rng() - 0.5) * 0.5));
+        this.vy = Math.max(-0.8, Math.min(0.8, this.vy + (rng() - 0.5) * 0.35));
+      } else {
+        if (Math.abs(this.vx) < 0.15 || rng() < 0.08) {
+          this.vx = (rng() < 0.5 ? -1 : 1) * traits.speed * 0.8;
+        }
+        if (rng() < 0.12 && this.vy >= 0) {
+          this.vy = -1.2 * g;
+        } else {
+          this.vy += 0.25 * g;
+        }
+      }
     } else if (this.species === 'fish') {
       const inWater = world.grid[curIdx] === waterId;
       if (inWater) {

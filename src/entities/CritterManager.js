@@ -31,7 +31,7 @@ export class CritterManager {
   step(world, tick, rng = Math.random) {
     const newborns = [];
     for (const agent of this.agents) {
-      const childSpec = agent.step(world, rng);
+      const childSpec = agent.step(world, rng, this.agents);
       if (childSpec && this.agents.length + newborns.length < this.maxAgents) {
         newborns.push(childSpec);
       }
