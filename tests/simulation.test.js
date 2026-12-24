@@ -1609,3 +1609,56 @@ test('v3-roadmap phase 7: DDA shallow-angle trajectories, no wall tunneling, and
   hot.sim.step();
   assert.ok(hot.world.heat[hot.world.idx(5, 5)] > 2000, 'antimatter annihilation should exceed 2000C');
 });
+
+test('v3-roadmap phase 8: crystal water consumption, full cloud lightning, cohesive raft, and self-starting superconductor', () => {
+  // 1. Crystal only consumes Water (1 Water -> exactly 2 Crystal total)
+  const { registry, world, sim } = makeSim(12, 12, () => 0.01);
+  const crystal = registry.idOf('crystal');
+  const water = registry.idOf('water');
+  const wall = registry.idOf('wall');
+  world.setCell(5, 8, wall);
+  world.setCell(6, 8, wall);
+  world.setCell(7, 8, wall);
+  world.setCell(7, 7, wall);
+  world.setCell(5, 7, crystal);
+  world.setCell(6, 7, water);
+  for (let t = 0; t < 5; t++) sim.step();
+  let cCount = 0;
+  for (let i = 0; i < world.size; i++) if (world.grid[i] === crystal) cCount++;
+  assert.equal(cCount, 2, 'crystal should convert 1 adjacent Water without spawning into empty air');
+
+  // 2. Cloud 30 cells above Metal rod strikes all the way to the rod
+  const cld = makeSim(16, 40, () => 0.1);
+  const cloud = cld.registry.idOf('cloud');
+  const metal = cld.registry.idOf('metal');
+  const elec = cld.registry.idOf('electricity');
+  cld.world.setCell(8, 2, cloud, 100, 12);
+  cld.world.setCell(8, 32, metal);
+  cld.sim.step();
+  assert.equal(cld.world.grid[cld.world.idx(8, 31)], elec, 'lightning bolt should reach metal rod 30 cells below');
+
+  // 3. Wood 3-cell horizontal raft floats cohesively on Water
+  const raft = makeSim(12, 12);
+  const wood = raft.registry.idOf('wood');
+  for (let x = 3; x <= 7; x++) {
+    raft.world.setCell(x, 8, wall);
+    raft.world.setCell(x, 7, raft.registry.idOf('water'));
+  }
+  raft.world.setCell(4, 6, wood);
+  raft.world.setCell(5, 6, wood);
+  raft.world.setCell(6, 6, wood);
+  raft.sim.step();
+  assert.equal(raft.world.grid[raft.world.idx(4, 5)], wood);
+  assert.equal(raft.world.grid[raft.world.idx(5, 5)], wood);
+  assert.equal(raft.world.grid[raft.world.idx(6, 5)], wood);
+
+  // 4. Cold Copper (state=0) self-levitates above Magnet
+  const sup = makeSim(12, 12);
+  const copper = sup.registry.idOf('copper');
+  const magnet = sup.registry.idOf('magnet');
+  sup.world.setCell(5, 8, magnet);
+  sup.world.setCell(5, 6, copper, 0, 0);
+  sup.world.heat[sup.world.idx(5, 6)] = -170;
+  sup.sim.step();
+  assert.equal(sup.world.grid[sup.world.idx(5, 5)], copper, 'cold copper with state=0 should self-levitate above magnet');
+});

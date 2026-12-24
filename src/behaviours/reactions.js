@@ -2,6 +2,7 @@ import { EMPTY_ID, MAX_TEMP } from '../materials/registry.js';
 import { moveGas, moveLiquid, movePowder } from './movement.js';
 
 const REACTION_ID_CACHE = new WeakMap();
+const CLUSTER_BUF = new Int32Array(24);
 
 function getReactionIds(reg) {
   let ids = REACTION_ID_CACHE.get(reg);
@@ -138,20 +139,22 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     }
-    // Superconductor state: below -150C, Copper/Metal sustains zero-resistance current & levitates above Magnets
+    // Superconductor state: below -150C, Copper/Metal sustains zero-resistance current
     if ((m === ID.copper || m === ID.metal) && world.heat[i] < -150) {
       world.state[i] = 6;
-      if (y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
-        for (let dy = 1; dy <= 4; dy++) {
-          if (y + dy < world.height && world.grid[world.idx(x, y + dy)] === ID.magnet) {
-            world.swap(i, world.idx(x, y - 1));
-            world.wake(x, y - 1);
-            return;
-          }
-        }
-      }
     } else {
       world.state[i]--;
+    }
+  }
+
+  // Cryocooled Copper/Metal levitates above Magnets even without pre-existing current
+  if ((m === ID.copper || m === ID.metal) && world.heat[i] < -150 && y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
+    for (let dy = 1; dy <= 5; dy++) {
+      if (y + dy < world.height && world.grid[world.idx(x, y + dy)] === ID.magnet) {
+        world.swap(i, world.idx(x, y - 1));
+        world.wake(x, y - 1);
+        return;
+      }
     }
   }
 
@@ -182,10 +185,25 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const j = world.idx(xx, yy);
         const v = world.grid[j];
         if (v === ID.neutronstar) {
-          // Kilonova: two colliding Neutron Stars collapse into a Black Hole
+          // Kilonova: two colliding Neutron Stars collapse symmetrically into a Black Hole + ejecta ring
           world.grid[i] = ID.blackhole;
-          world.grid[j] = ID.radioactive;
-          world.heat[j] = 1800;
+          world.grid[j] = ID.blackhole;
+          for (let ky = -3; ky <= 3; ky++) {
+            for (let kx = -3; kx <= 3; kx++) {
+              const d2 = kx * kx + ky * ky;
+              if (d2 < 4 || d2 > 9) continue;
+              const tx = x + kx;
+              const ty = y + ky;
+              if (!world.inside(tx, ty)) continue;
+              const kj = world.idx(tx, ty);
+              if (world.grid[kj] === EMPTY_ID) {
+                world.grid[kj] = (kx + ky) & 1 ? ID.plasma : ID.radioactive;
+                world.life[kj] = world.grid[kj] === ID.plasma ? 18 : 200;
+                world.heat[kj] = 3200;
+                world.wake(tx, ty);
+              }
+            }
+          }
           applyBlastShockwave(world, x, y, 6, 18, 6);
           return;
         }
@@ -211,7 +229,17 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
             world.heat[jj] = 1600;
             world.wake(jx, jy);
           } else {
-            break;
+            const jMat = world.grid[jj];
+            if (jMat === ID.wall || jMat === ID.blackhole || jMat === ID.neutronstar || jMat === ID.whitedwarf) break;
+            const jDef = reg.get(jMat);
+            world.heat[jj] = Math.min(MAX_TEMP, world.heat[jj] + 600);
+            if (jDef && (jDef.class === 'powder' || jDef.class === 'liquid' || jDef.class === 'gas')) {
+              world.grid[jj] = ID.plasma;
+              world.life[jj] = 10;
+              world.wake(jx, jy);
+            } else {
+              break;
+            }
           }
         }
       }
@@ -308,30 +336,17 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 
   if (m === ID.crystal) {
     if (world.heat[i] < 40 && rng() < 0.025) {
-      let hasWater = false;
-      for (let dy = -1; dy <= 1 && !hasWater; dy++) {
+      for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
           const xx = x + dx;
           const yy = y + dy;
-          if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water) {
-            hasWater = true;
-            break;
-          }
-        }
-      }
-      if (hasWater) {
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            if (!dx && !dy) continue;
-            const xx = x + dx;
-            const yy = y + dy;
-            if (!world.inside(xx, yy)) continue;
-            const j = world.idx(xx, yy);
-            if (world.grid[j] === ID.water || world.grid[j] === EMPTY_ID) {
-              world.grid[j] = ID.crystal;
-              world.wake(xx, yy);
-              return;
-            }
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] === ID.water) {
+            world.grid[j] = ID.crystal;
+            world.wake(xx, yy);
+            return;
           }
         }
       }
@@ -339,21 +354,22 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     return;
   }
 
-  // Solid islands: Wood rafts float on Water; small unanchored Wood/Metal islands (3..16 cells) fall
-  if ((m === ID.wood || m === ID.metal) && (world.gravity ?? 1) === 1 && y + 1 < world.height) {
-    if (m === ID.wood && world.grid[world.idx(x, y + 1)] === ID.water && y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
-      world.swap(i, world.idx(x, y - 1));
-      world.wake(x, y - 1);
-      return;
-    }
-    if (world.grid[world.idx(x, y + 1)] === EMPTY_ID && !world.updated[i]) {
-      const cluster = [i];
-      const seen = new Set([i]);
+  // Solid islands: Wood rafts float cohesively on Water; small unanchored Wood/Metal islands (3..16 cells) fall
+  if ((m === ID.wood || m === ID.metal) && (world.gravity ?? 1) === 1 && !world.updated[i]) {
+    const onWater = m === ID.wood && y + 1 < world.height && world.grid[world.idx(x, y + 1)] === ID.water;
+    const unsupported = y + 1 < world.height && world.grid[world.idx(x, y + 1)] === EMPTY_ID;
+    if (onWater || unsupported) {
+      CLUSTER_BUF[0] = i;
+      let len = 1;
       let anchored = false;
-      for (let q = 0; q < cluster.length && cluster.length <= 16 && !anchored; q++) {
-        const ci = cluster[q];
+      let touchesWater = onWater;
+      for (let q = 0; q < len && len <= 16 && !anchored; q++) {
+        const ci = CLUSTER_BUF[q];
         const cx = ci % world.width;
         const cy = (ci / world.width) | 0;
+        if (m === ID.wood && cy + 1 < world.height && world.grid[world.idx(cx, cy + 1)] === ID.water) {
+          touchesWater = true;
+        }
         for (let dy = -1; dy <= 1 && !anchored; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
             if (!dx && !dy) continue;
@@ -369,31 +385,63 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
               anchored = true;
               break;
             }
-            if ((nv === ID.wood || nv === ID.metal) && !seen.has(nj)) {
-              seen.add(nj);
-              cluster.push(nj);
+            if (nv === ID.wood || nv === ID.metal) {
+              let seen = false;
+              for (let k = 0; k < len; k++) {
+                if (CLUSTER_BUF[k] === nj) { seen = true; break; }
+              }
+              if (!seen) {
+                if (len >= 17) { anchored = true; break; }
+                CLUSTER_BUF[len++] = nj;
+              }
             }
           }
         }
       }
-      if (!anchored && cluster.length >= 3 && cluster.length <= 16) {
-        let canDrop = true;
-        for (const ci of cluster) {
-          const cx = ci % world.width;
+      if (!anchored && touchesWater && m === ID.wood) {
+        let canRise = true;
+        for (let q = 0; q < len; q++) {
+          const ci = CLUSTER_BUF[q];
           const cy = (ci / world.width) | 0;
-          if (cy + 1 >= world.height) {
-            canDrop = false;
+          if (cy <= 0) { canRise = false; break; }
+          const above = ci - world.width;
+          let inCluster = false;
+          for (let k = 0; k < len; k++) {
+            if (CLUSTER_BUF[k] === above) { inCluster = true; break; }
+          }
+          if (!inCluster && world.grid[above] !== EMPTY_ID) {
+            canRise = false;
             break;
           }
-          const below = world.idx(cx, cy + 1);
-          if (!seen.has(below) && world.grid[below] !== EMPTY_ID) {
+        }
+        if (canRise) {
+          const sorted = Array.from(CLUSTER_BUF.subarray(0, len)).sort((a, b) => a - b);
+          for (const ci of sorted) {
+            const above = ci - world.width;
+            world.swap(ci, above);
+            world.updated[above] = 1;
+          }
+          return;
+        }
+      } else if (!anchored && !touchesWater && len >= 3 && len <= 16) {
+        let canDrop = true;
+        for (let q = 0; q < len; q++) {
+          const ci = CLUSTER_BUF[q];
+          const cy = (ci / world.width) | 0;
+          if (cy + 1 >= world.height) { canDrop = false; break; }
+          const below = ci + world.width;
+          let inCluster = false;
+          for (let k = 0; k < len; k++) {
+            if (CLUSTER_BUF[k] === below) { inCluster = true; break; }
+          }
+          if (!inCluster && world.grid[below] !== EMPTY_ID) {
             canDrop = false;
             break;
           }
         }
         if (canDrop) {
-          cluster.sort((a, b) => b - a);
-          for (const ci of cluster) {
+          const sorted = Array.from(CLUSTER_BUF.subarray(0, len)).sort((a, b) => b - a);
+          for (const ci of sorted) {
             const below = ci + world.width;
             world.swap(ci, below);
             world.updated[below] = 1;
@@ -490,9 +538,24 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
             world.life[j] = 35;
             world.soundFlags |= 2;
           } else if ((v === ID.electricity || (world.physics?.emEnabled && reg.get(v)?.conductivity > 0 && world.state[j] >= 4)) && rng() < 0.25) {
-            world.grid[i] = rng() < 0.67 ? ID.hydrogen : ID.oxygen;
+            world.grid[i] = ID.hydrogen;
             world.life[i] = 0;
             world.wake(x, y);
+            // Stoichiometric H + O split when a second adjacent Water cell exists
+            for (let oy = -1; oy <= 1; oy++) {
+              for (let ox = -1; ox <= 1; ox++) {
+                const wx = x + ox;
+                const wy = y + oy;
+                if (!world.inside(wx, wy)) continue;
+                const wj = world.idx(wx, wy);
+                if (wj !== i && world.grid[wj] === ID.water) {
+                  world.grid[wj] = ID.oxygen;
+                  world.life[wj] = 0;
+                  world.wake(wx, wy);
+                  return;
+                }
+              }
+            }
             return;
           } else if ((v === ID.dirt || v === ID.stone) && (Math.abs(world.vx[i]) + Math.abs(world.vy[i]) > 0 || (world.physics?.pressureEnabled && world._macro && (Math.abs(world._macro.airVx[world._macro.cellToChunk(x, y)]) > 0.4 || Math.abs(world._macro.airVy[world._macro.cellToChunk(x, y)]) > 0.4))) && rng() < 0.03) {
             world.grid[j] = v === ID.dirt ? ID.sand : ID.gravel;
@@ -650,7 +713,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (rodX !== -1) {
           world.state[i] = 0;
           world.soundFlags |= 1;
-          for (let step = 1; step <= Math.min(20, rodY - y); step++) {
+          for (let step = 1; step <= rodY - y; step++) {
             const bx = Math.round(x + ((rodX - x) * step) / Math.max(1, rodY - y));
             const by = y + step;
             if (!world.inside(bx, by)) break;
@@ -920,6 +983,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.radioactive) {
+    if (world.life[i] === 0) world.life[i] = 250;
     world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 1.5);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
@@ -935,6 +999,11 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           world.vx[j] = dx !== 0 ? dx * 2 : 1;
           world.vy[j] = dy !== 0 ? dy * 2 : -1;
           world.wake(xx, yy);
+          if (--world.life[i] <= 1) {
+            world.grid[i] = ID.ash;
+            world.life[i] = 0;
+            return;
+          }
         } else if (neighborDef && neighborDef.conductivity > 0 && world.state[j] === 0 && rng() < 0.04) {
           world.state[j] = 6;
           world.soundFlags |= 1;
