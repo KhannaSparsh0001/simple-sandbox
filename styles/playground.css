@@ -359,10 +359,18 @@ canvas {
   background: var(--panel);
   color: #e8edf3;
   padding: 0;
+  margin: auto;
   width: min(440px, calc(100vw - 24px));
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
-.modal-wide { width: min(560px, calc(100vw - 24px)); }
+.modal-wide { width: min(640px, calc(100vw - 24px)); }
+.modal-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 82vh;
+}
 .guide-box { padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 80vh; }
 .guide-list { overflow: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
 .guide-group h3 {
@@ -492,7 +500,6 @@ canvas {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
 }
 .preset-toolbar .search {
   flex: 1;
@@ -500,10 +507,12 @@ canvas {
 }
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 8px;
-  max-height: 55vh;
-  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding-right: 4px;
 }
 .preset-card {
@@ -511,7 +520,9 @@ canvas {
   flex-direction: column;
   gap: 6px;
   text-align: left;
-  padding: 10px;
+  white-space: normal;
+  min-width: 0;
+  padding: 10px 12px;
   border: 1px solid #2b3847;
   border-radius: 9px;
   background: #17202b;
