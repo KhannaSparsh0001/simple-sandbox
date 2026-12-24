@@ -279,6 +279,11 @@ button.active {
   color: #dce5ee;
   user-select: none;
 }
+#reset:hover {
+  border-color: #dc2626;
+  background: #2c161b;
+  color: #fca5a5;
+}
 .more-menu-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
