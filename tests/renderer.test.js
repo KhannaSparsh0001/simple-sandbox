@@ -167,3 +167,38 @@ test('renderer: blackbody radiation shifts hot solids from red to white-hot', ()
   assert.ok(redHotPx[0] > coolPx[0] + 60, '900C iron should glow red/orange');
   assert.ok(whiteHotPx[2] > redHotPx[2] + 80, '1700C iron should glow white-hot');
 });
+
+test('renderer: v4 Glow Flora stays bright at night, bleached Coral turns pale, and custom CritterAgent renders', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 20, 20);
+  const canvas = createMockCanvas(20, 20);
+  const renderer = new Renderer(canvas, world);
+
+  const glowFlora = registry.idOf('glow_flora');
+  const coral = registry.idOf('coral');
+  const customCritter = registry.registerCustom({
+    name: 'Neon Bug',
+    color: '#ff2288',
+    class: 'critter',
+    habitat: 'air',
+    diet: 'herbivore',
+  });
+
+  world.setCell(4, 4, glowFlora);
+  world.setCell(8, 8, coral, 0, 1); // Bleached Coral (state = 1)
+  world.critters.spawn(customCritter.key, 12, 12, { genome: 0 });
+
+  renderer.nightMode = false;
+  renderer.render(1);
+  const dayGlow = pixelAt(canvas.getLastImageData(), 20, 4, 4);
+  const bleachedCoral = pixelAt(canvas.getLastImageData(), 20, 8, 8);
+  const critterPx = pixelAt(canvas.getLastImageData(), 20, 12, 12);
+
+  assert.deepEqual(bleachedCoral, [228, 226, 220, 255], 'Bleached Coral should render pale white');
+  assert.deepEqual(critterPx, [255, 34, 136, 255], 'Custom CritterAgent should render in its custom color');
+
+  renderer.nightMode = true;
+  renderer.render(1);
+  const nightGlow = pixelAt(canvas.getLastImageData(), 20, 4, 4);
+  assert.deepEqual(nightGlow, dayGlow, 'Glow Flora should remain bright in Night mode');
+});

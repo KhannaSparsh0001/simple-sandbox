@@ -26,18 +26,18 @@ Requires Node.js (tested on `v24.20.0`) with zero external packages:
 npm test
 ```
 
-Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, stellar fusion/neutron stars, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, evolvable critter agents, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
+Runs `node --test tests/*.test.js` (**81 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, stellar fusion/neutron stars, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, biosphere/flora/critter food webs, custom life forms, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
 
 ---
 
 ## Highlights
 
-- **70+ Materials & Custom Material Studio:** Built-in solids, powders, liquids, gases, organics, energy, cosmic, circuits, tools, and critters—including `Mirror`, `Crystal`, `Oobleck`, `Antimatter`, `Neutron`, `Helium`, `Cloud`, `White Dwarf`, `Neutron Star`, `White Hole`, and `CPU Block`—plus an in-app **Custom Material** modal.
+- **80+ Materials & Custom Life Form / Material Studio:** Built-in solids, powders, liquids, gases, biome flora (`Vine`, `Cactus`, `Glow Flora`, `Coral`, `Slime Mold`), energy, cosmic (`Black Hole`, `White Hole`, `Neutron Star`, `White Dwarf`), circuits, tools, and critters (`Ant`, `Fish`, `Firefly`, `Worm`, `Frog`, `Bee`, `Spider`, `Tardigrade`)—plus an in-app **Custom Material & Critter** modal.
 - **Multi-Mode Physics Engine (`Earth`, `Space`, `EM / Plasma`, `Pressure Lab`):** Tune gravity, vacuum (`-200°C` background & radiative cooling), `MacroGrid` (`21×13`) self-gravity accretion, inverse-square EM fields, and 4-neighbor compressible air pressure/shockwaves (`Glass → Sand`, pressure-dependent boiling).
 - **Astrophysics, Optics & Nuclear Fission:** `Hydrogen → Helium → Iron` stellar fusion, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar/magnetar jets, `Black Hole`, and `Kilonova` mergers), gravitational lensing & time dilation, directional `Laser` reflection/refraction, and `Neutron` moderation/fission/absorption.
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
-- **Hybrid Entities (`MachineManager` & `CritterAgent`):** Multi-cell rigid `Piston`, `Door`, and `Conveyor` machines, programmable `CPU Block` conditional rules (`if A && temp > 100`), plus continuous evolvable `CritterAgent`s with energy, aging, reproduction, and mutable 16-bit genomes.
-- **26 Built-in Presets + Procedural Terrain:** Includes *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Tidal Shredding (Roche Limit)*, *Stellar Lifecycle*, *Binary Orbit*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Volcano & Ocean*, *Living Terrarium*, *Procedural Terrain*, and more.
+- **Living Biosphere & Hybrid Entities (`MachineManager` & `CritterAgent`):** Photosynthesis (`CO2 + Water → Oxygen`), branching `Leaf` canopies, decomposer soil decay, `Frog`/`Bee`/`Spider`/`Tardigrade` food web, multi-cell rigid `Piston`/`Door`/`Conveyor`/`CPU Block`, plus evolvable & user-created `CritterAgent`s with 16-bit genomes.
+- **31 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Closed-Loop Terrarium*, *Orbital Bio-Dome (Space)*, *Coral Reef Thermal Stress*, *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Tidal Shredding (Roche Limit)*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Procedural Terrain*, and more.
 - **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 6 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`) + independent `🏷` Cursor X-Ray Tags toggle, **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---
@@ -82,7 +82,7 @@ Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density
 │   │   ├── Simulation.js       # 6-step tick pipeline, time dilation, vacuum cooling
 │   │   ├── TimelineBuffer.js   # 120-frame ring buffer for timeline scrubbing
 │   │   ├── sim.worker.js       # Web Worker simulation offload
-│   │   └── presets.js          # 26 curated presets & procedural terrain generator
+│   │   └── presets.js          # 31 curated presets & procedural terrain generator
 │   ├── entities/
 │   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
 │   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome
