@@ -855,10 +855,19 @@ export function mountPlayground(root = document) {
     labelModal.close();
   });
 
-  function resetTimelineUI() {
+  function resetTimelineUI(recordInitial = false) {
     timeline.clear();
     const scrub = root.getElementById('timelineScrub');
     const tVal = root.getElementById('timelineVal');
+    if (recordInitial) {
+      timeline.record(world, sim.tick);
+      if (scrub) {
+        scrub.max = '0';
+        scrub.value = '0';
+      }
+      if (tVal) tVal.textContent = '1/1';
+      return;
+    }
     if (scrub) {
       scrub.max = '0';
       scrub.value = '0';
@@ -921,28 +930,36 @@ export function mountPlayground(root = document) {
     opt.textContent = p.label;
     presetSelect.appendChild(opt);
   });
-  presetSelect.addEventListener('change', () => {
-    if (!presetSelect.value) return;
-    lastPresetId = presetSelect.value;
-    loadPreset(world, lastPresetId);
-    resetTimelineUI();
+  function applyPresetAtZero(id) {
+    worldEpoch++;
+    workerPending = false;
+    speedAccum = 0;
+    sim.tick = 0;
+    sim.macro.resetFields();
+    loadPreset(world, id);
+    resetTimelineUI(true);
     if (splitEnabled) syncWorldAtoB();
+    paused = true;
+    const pauseBtn = root.getElementById('pause');
+    pauseBtn.textContent = '▶';
+    pauseBtn.classList.add('is-active');
+    modeEl.textContent = 'PAUSED (T=0)';
     bannerDismissed = false;
     syncLabBanner();
     replayPresetBtn.disabled = false;
     syncPhysicsUI();
     renderFrame();
+  }
+
+  presetSelect.addEventListener('change', () => {
+    if (!presetSelect.value) return;
+    lastPresetId = presetSelect.value;
+    applyPresetAtZero(lastPresetId);
     presetSelect.value = '';
   });
   replayPresetBtn.onclick = () => {
     if (!lastPresetId) return;
-    loadPreset(world, lastPresetId);
-    resetTimelineUI();
-    if (splitEnabled) syncWorldAtoB();
-    bannerDismissed = false;
-    syncLabBanner();
-    syncPhysicsUI();
-    renderFrame();
+    applyPresetAtZero(lastPresetId);
   };
 
   const splitBtn = root.getElementById('splitBtn');
