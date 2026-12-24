@@ -1686,3 +1686,23 @@ test('v3-roadmap phase 9: visible laser beam segments and smooth gravitational r
   const lastSeg = grav.world.laserBeams[grav.world.laserBeams.length - 1];
   assert.ok(lastSeg.y1 < 16, `expected laser beam to curve upward toward blackhole at y=10, got y1=${lastSeg.y1}`);
 });
+
+test('v3-roadmap phase 10: MacroGrid snapshot export/import preserves pressure, fields, and attractors', () => {
+  const { registry, world, sim } = makeSim(32, 32);
+  world.setMode('space');
+  world.setCell(6, 6, registry.idOf('blackhole'));
+  sim.macro.aggregateFromWorld(world);
+  sim.macro.injectPressure(6, 6, 12);
+  sim.macro.injectAirVelocity(6, 6, 2.5, -1.5);
+
+  const snap = sim.macro.exportSnapshot();
+  const target = makeSim(32, 32).sim.macro;
+  target.importSnapshot(snap);
+
+  assert.equal(target.mass[0], 20000);
+  assert.equal(target.pressure[0], 12);
+  assert.equal(target.airVx[0], 2.5);
+  assert.equal(target.airVy[0], -1.5);
+  assert.equal(target.attractors.length, 1);
+  assert.equal(target.attractors[0].x, 6);
+});

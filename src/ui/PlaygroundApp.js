@@ -357,9 +357,13 @@ export function mountPlayground(root = document) {
               heat: world.heat,
               vx: world.vx,
               vy: world.vy,
+              rx: world.rx,
+              ry: world.ry,
               gravity: world.gravity,
               ambientTemp: world.ambientTemp,
               physics: { ...world.physics },
+              machines: world.machines.serialize(),
+              critters: world.critters.serialize(),
             });
           }
         } else {
@@ -1028,6 +1032,12 @@ export function mountPlayground(root = document) {
               world.heat.set(d.heat);
               world.vx.set(d.vx);
               world.vy.set(d.vy);
+              if (d.rx) world.rx.set(d.rx);
+              if (d.ry) world.ry.set(d.ry);
+              if (Array.isArray(d.machines)) world.machines.deserialize(d.machines);
+              if (Array.isArray(d.critters)) world.critters.deserialize(d.critters);
+              world.laserBeams = Array.isArray(d.laserBeams) ? d.laserBeams : [];
+              if (d.macro) sim.macro.importSnapshot(d.macro);
               sim.tick = d.tick;
               dispatchSoundFlags(d.soundFlags);
             }

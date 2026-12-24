@@ -215,4 +215,35 @@ export class MacroGrid {
       }
     }
   }
+
+  exportSnapshot() {
+    return {
+      mass: this.mass.slice(),
+      charge: this.charge.slice(),
+      solidRatio: this.solidRatio.slice(),
+      pressure: this.pressure.slice(),
+      airVx: this.airVx.slice(),
+      airVy: this.airVy.slice(),
+      gx: this.gx.slice(),
+      gy: this.gy.slice(),
+      ex: this.ex.slice(),
+      ey: this.ey.slice(),
+      attractors: this.attractors.map((a) => ({ ...a })),
+    };
+  }
+
+  importSnapshot(snap) {
+    if (!snap) return;
+    if (snap.mass) this.mass.set(snap.mass);
+    if (snap.charge) this.charge.set(snap.charge);
+    if (snap.solidRatio) this.solidRatio.set(snap.solidRatio);
+    if (snap.pressure) this.pressure.set(snap.pressure);
+    if (snap.airVx) this.airVx.set(snap.airVx);
+    if (snap.airVy) this.airVy.set(snap.airVy);
+    if (snap.gx) this.gx.set(snap.gx);
+    if (snap.gy) this.gy.set(snap.gy);
+    if (snap.ex) this.ex.set(snap.ex);
+    if (snap.ey) this.ey.set(snap.ey);
+    this.attractors = Array.isArray(snap.attractors) ? snap.attractors.map((a) => ({ ...a })) : [];
+  }
 }

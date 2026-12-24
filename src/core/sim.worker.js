@@ -33,9 +33,13 @@ self.onmessage = (e) => {
     world.heat.set(msg.heat);
     world.vx.set(msg.vx);
     world.vy.set(msg.vy);
+    if (msg.rx) world.rx.set(msg.rx);
+    if (msg.ry) world.ry.set(msg.ry);
     world.gravity = msg.gravity;
     world.ambientTemp = msg.ambientTemp;
     if (msg.physics) Object.assign(world.physics, msg.physics);
+    if (Array.isArray(msg.machines)) world.machines.deserialize(msg.machines);
+    if (Array.isArray(msg.critters)) world.critters.deserialize(msg.critters);
     world.wakeAll();
 
     const steps = msg.steps || 1;
@@ -47,6 +51,9 @@ self.onmessage = (e) => {
     const heatOut = world.heat.slice();
     const vxOut = world.vx.slice();
     const vyOut = world.vy.slice();
+    const rxOut = world.rx.slice();
+    const ryOut = world.ry.slice();
+    const macroSnap = sim.macro.exportSnapshot();
 
     self.postMessage(
       {
@@ -60,8 +67,20 @@ self.onmessage = (e) => {
         heat: heatOut,
         vx: vxOut,
         vy: vyOut,
+        rx: rxOut,
+        ry: ryOut,
+        machines: world.machines.serialize(),
+        critters: world.critters.serialize(),
+        laserBeams: world.laserBeams.slice(),
+        macro: macroSnap,
       },
-      [gridOut.buffer, lifeOut.buffer, stateOut.buffer, heatOut.buffer, vxOut.buffer, vyOut.buffer]
+      [
+        gridOut.buffer, lifeOut.buffer, stateOut.buffer, heatOut.buffer,
+        vxOut.buffer, vyOut.buffer, rxOut.buffer, ryOut.buffer,
+        macroSnap.mass.buffer, macroSnap.charge.buffer, macroSnap.solidRatio.buffer,
+        macroSnap.pressure.buffer, macroSnap.airVx.buffer, macroSnap.airVy.buffer,
+        macroSnap.gx.buffer, macroSnap.gy.buffer, macroSnap.ex.buffer, macroSnap.ey.buffer,
+      ]
     );
     world.soundFlags = 0;
     busy = false;
