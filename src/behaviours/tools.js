@@ -116,6 +116,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   const magnetId = reg.idOf('magnet');
   const pumpId = reg.idOf('pump');
   const blackholeId = reg.idOf('blackhole');
+  const whiteholeId = reg.idOf('whitehole');
   const voidId = reg.idOf('void');
   const portalId = reg.idOf('portal');
   const switchId = reg.idOf('switch');
@@ -379,6 +380,34 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
           const ty = yy - Math.sign(dy);
           if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
             world.swap(j, world.idx(tx, ty));
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === whiteholeId) {
+    if (world.physics?.pressureEnabled && world._macro) {
+      world._macro.injectPressure(x, y, 2.5);
+    }
+    const wallId = reg.idOf('wall');
+    for (let dy = -12; dy <= 12; dy++) {
+      for (let dx = -12; dx <= 12; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 === 0 || d2 > 144) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === EMPTY_ID || v === wallId || v === whiteholeId || reg.get(v)?.class === 'tool') continue;
+        if (rng() < 0.35) {
+          const tx = xx + Math.sign(dx);
+          const ty = yy + Math.sign(dy);
+          if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
+            world.swap(j, world.idx(tx, ty));
+            world.wake(tx, ty);
           }
         }
       }

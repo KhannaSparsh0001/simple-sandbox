@@ -102,6 +102,22 @@ export function mountPlayground(root = document) {
       return;
     }
 
+    if (painting && strokeStart && shapeMode === 'throw') {
+      const r = Math.max(1, brush);
+      previewCtx.strokeStyle = 'rgba(255, 200, 90, 0.92)';
+      previewCtx.lineWidth = 1;
+      previewCtx.beginPath();
+      previewCtx.arc(strokeStart.x + 0.5, strokeStart.y + 0.5, r, 0, Math.PI * 2);
+      previewCtx.stroke();
+      previewCtx.beginPath();
+      previewCtx.moveTo(strokeStart.x + 0.5, strokeStart.y + 0.5);
+      previewCtx.lineTo(x + 0.5, y + 0.5);
+      previewCtx.stroke();
+      previewCtx.fillStyle = 'rgba(255, 200, 90, 0.95)';
+      previewCtx.fillRect(x, y, 1, 1);
+      return;
+    }
+
     if (painting && strokeStart && (shapeMode === 'rect' || shapeMode === 'select')) {
       const minX = Math.min(strokeStart.x, x);
       const maxX = Math.max(strokeStart.x, x);
@@ -569,7 +585,7 @@ export function mountPlayground(root = document) {
       renderPreview();
       return;
     }
-    if (shapeMode !== 'line' && shapeMode !== 'rect') paint(e);
+    if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'throw') paint(e);
     renderPreview();
   });
 
@@ -583,11 +599,17 @@ export function mountPlayground(root = document) {
       return;
     }
     if (painting) {
-      if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'select') {
+      if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'select' && shapeMode !== 'throw') {
         paint(e);
       } else if (strokeStart) {
-        const label = shapeMode === 'rect' ? 'Rect' : shapeMode === 'select' ? 'Select' : 'Line';
-        inspectInfoEl.textContent = `${label}: (${strokeStart.x}, ${strokeStart.y}) → (${hoverCell.x}, ${hoverCell.y})`;
+        if (shapeMode === 'throw') {
+          const vx = Math.max(-4, Math.min(4, (hoverCell.x - strokeStart.x) * 0.15));
+          const vy = Math.max(-4, Math.min(4, (hoverCell.y - strokeStart.y) * 0.15));
+          inspectInfoEl.textContent = `Slingshot: (${strokeStart.x}, ${strokeStart.y}) · v=(${vx.toFixed(1)}, ${vy.toFixed(1)})`;
+        } else {
+          const label = shapeMode === 'rect' ? 'Rect' : shapeMode === 'select' ? 'Select' : 'Line';
+          inspectInfoEl.textContent = `${label}: (${strokeStart.x}, ${strokeStart.y}) → (${hoverCell.x}, ${hoverCell.y})`;
+        }
       }
     } else if (inspect) {
       const i = world.idx(hoverCell.x, hoverCell.y);
@@ -631,6 +653,27 @@ export function mountPlayground(root = document) {
     } else if (painting && shapeMode === 'rect' && strokeStart) {
       const end = point(e);
       world.paintRect(strokeStart.x, strokeStart.y, end.x, end.y, selected);
+    } else if (painting && shapeMode === 'throw' && strokeStart) {
+      const end = point(e);
+      const vx = Math.max(-4, Math.min(4, (end.x - strokeStart.x) * 0.15));
+      const vy = Math.max(-4, Math.min(4, (end.y - strokeStart.y) * 0.15));
+      world.paintBrush(strokeStart.x, strokeStart.y, selected, brush, 'circle');
+      const r = Math.max(0, brush - 1);
+      const r2 = r * r;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (dx * dx + dy * dy > r2) continue;
+          const xx = strokeStart.x + dx;
+          const yy = strokeStart.y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] !== 0) {
+            world.vx[j] = vx;
+            world.vy[j] = vy;
+            world.wake(xx, yy);
+          }
+        }
+      }
     } else if (painting && shapeMode === 'select' && strokeStart) {
       const end = point(e);
       selection = {
@@ -1286,6 +1329,8 @@ export function mountPlayground(root = document) {
   const phMode = root.getElementById('phMode');
   const phThermal = root.getElementById('phThermal');
   const phThermalVal = root.getElementById('phThermalVal');
+  const phGravStrength = root.getElementById('phGravStrength');
+  const phGravVal = root.getElementById('phGravVal');
   const phVacuum = root.getElementById('phVacuum');
   const phSelfGrav = root.getElementById('phSelfGrav');
   const phPressure = root.getElementById('phPressure');
@@ -1295,6 +1340,8 @@ export function mountPlayground(root = document) {
     phMode.value = world.physics.mode || 'earth';
     phThermal.value = String(world.physics.thermalScale ?? 1);
     phThermalVal.textContent = `${phThermal.value}×`;
+    phGravStrength.value = String(world.physics.selfGravityStrength ?? 1);
+    phGravVal.textContent = `${phGravStrength.value}×`;
     phVacuum.checked = Boolean(world.physics.vacuum);
     phSelfGrav.checked = Boolean(world.physics.selfGravity);
     phPressure.checked = Boolean(world.physics.pressureEnabled);
@@ -1318,6 +1365,11 @@ export function mountPlayground(root = document) {
   phThermal.addEventListener('input', () => {
     world.physics.thermalScale = Number(phThermal.value);
     phThermalVal.textContent = `${phThermal.value}×`;
+    world.wakeAll();
+  });
+  phGravStrength.addEventListener('input', () => {
+    world.physics.selfGravityStrength = Number(phGravStrength.value);
+    phGravVal.textContent = `${phGravStrength.value}×`;
     world.wakeAll();
   });
   phVacuum.addEventListener('change', () => { world.physics.vacuum = phVacuum.checked; world.wakeAll(); });

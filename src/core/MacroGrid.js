@@ -106,6 +106,7 @@ export class MacroGrid {
     const nsId = reg.idOf('neutronstar');
     const wdId = reg.idOf('whitedwarf');
     const bhId = reg.idOf('blackhole');
+    const whId = reg.idOf('whitehole');
     const invChunkArea = 1 / (this.chunkSize * this.chunkSize);
 
     for (let y = 0; y < world.height; y++) {
@@ -119,9 +120,9 @@ export class MacroGrid {
         const def = reg.get(m);
         if (!def) continue;
 
-        const cellMass = m === bhId ? 20000 : def.density;
+        const cellMass = m === bhId ? 20000 : m === whId ? -15000 : def.density;
         this.mass[c] += cellMass;
-        if ((m === bhId || m === nsId || m === wdId) && this.attractors.length < 32) {
+        if ((m === bhId || m === whId || m === nsId || m === wdId) && this.attractors.length < 32) {
           this.attractors.push({ x, y, mass: cellMass });
         }
         if (def.class === 'solid' || def.class === 'tool') {
@@ -156,7 +157,7 @@ export class MacroGrid {
             const o = oy * this.chunksX + ox;
             if (o === c) continue;
             const m = this.mass[o];
-            if (m <= 0) continue;
+            if (m === 0) continue;
 
             const dx = ox - cx;
             const dy = oy - cy;

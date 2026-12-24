@@ -160,8 +160,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 
   // Roche-limit tidal tearing near Black Holes in Space mode
   if (world.physics?.selfGravity && def.class === 'solid' && m !== ID.wall && m !== ID.whitedwarf && m !== ID.neutronstar) {
-    for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
+    for (let dy = -6; dy <= 6; dy++) {
+      for (let dx = -6; dx <= 6; dx++) {
+        if (dx * dx + dy * dy > 36) continue;
         const xx = x + dx;
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;

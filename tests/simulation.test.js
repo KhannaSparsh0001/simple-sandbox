@@ -1740,3 +1740,54 @@ test('compact remnants: Black Hole pulls/consumes reliably, painted Neutron Star
   for (let i = 0; i < wdSim.world.size; i++) if (wdSim.world.grid[i] === wd) wdCount++;
   assert.ok(wdCount >= 5, 'White Dwarf cluster should remain stable without self-exploding');
 });
+
+test('gravity lab upgrades: Float32Array sub-unit orbital velocity, White Hole repulsion, Roche ±6 tearing, selfGravityStrength', () => {
+  // 1. Float32Array sub-unit velocity accumulates and moves particles smoothly in Space vacuum
+  const { registry, world, sim } = makeSim(32, 32, () => 0.99);
+  world.setMode('space');
+  const sand = registry.idOf('sand');
+  assert.ok(world.vx instanceof Float32Array, 'vx should be Float32Array');
+  assert.ok(world.vy instanceof Float32Array, 'vy should be Float32Array');
+
+  world.setCell(5, 10, sand);
+  const startIdx = world.idx(5, 10);
+  world.vx[startIdx] = 0.4;
+  sim.step();
+  assert.equal(world.grid[startIdx], sand, 'after 1 tick at vx=0.4, particle has rx=0.4 and stays at x=5');
+  sim.step();
+  sim.step();
+  assert.equal(world.grid[world.idx(6, 10)], sand, 'after 3 ticks at vx=0.4 (rx=1.2), particle advances to x=6');
+
+  // 2. White Hole repels nearby matter and applies negative macro-grid mass
+  const whSim = makeSim(32, 32, () => 0.1);
+  whSim.world.setMode('space');
+  const wh = whSim.registry.idOf('whitehole');
+  whSim.world.setCell(16, 16, wh);
+  whSim.world.setCell(20, 16, sand);
+  whSim.sim.step();
+  assert.ok(whSim.sim.macro.mass[whSim.sim.macro.cellToChunk(16, 16)] < 0, 'White Hole chunk should have negative mass');
+  assert.notEqual(whSim.world.grid[whSim.world.idx(20, 16)], sand, 'White Hole should push sand away');
+
+  // 3. Wider Roche-limit tidal tearing shreds stone at 5px from Black Hole
+  let rocheCalls = 0;
+  const rocheSim = makeSim(32, 32, () => (rocheCalls++ === 0 ? 0.5 : 0.05));
+  rocheSim.world.setMode('space');
+  const bh = rocheSim.registry.idOf('blackhole');
+  const stone = rocheSim.registry.idOf('stone');
+  const gravel = rocheSim.registry.idOf('gravel');
+  rocheSim.world.setCell(16, 16, bh);
+  rocheSim.world.setCell(21, 16, stone);
+  rocheSim.sim.step();
+  assert.equal(rocheSim.world.grid[rocheSim.world.idx(21, 16)], gravel, 'Stone 5px from Black Hole should tear into Gravel');
+
+  // 4. selfGravityStrength scales macro-grid gravity acceleration
+  const g1 = makeSim(48, 48);
+  g1.world.setMode('space');
+  g1.world.setCell(8, 8, bh);
+  g1.sim.macro.aggregateFromWorld(g1.world);
+  g1.sim.macro.stepSelfGravity(1);
+  const gx1 = g1.sim.macro.gx[g1.sim.macro.cellToChunk(40, 8)];
+  g1.sim.macro.stepSelfGravity(3);
+  const gx3 = g1.sim.macro.gx[g1.sim.macro.cellToChunk(40, 8)];
+  assert.ok(Math.abs(gx3) > Math.abs(gx1) * 2.5, 'selfGravityStrength=3 should scale gravity field ~3x');
+});

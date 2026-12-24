@@ -26,7 +26,7 @@ Requires Node.js (tested on `v24.20.0`) with zero external packages:
 npm test
 ```
 
-Runs `node --test tests/*.test.js` (**60 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, stellar fusion/neutron stars, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, evolvable critter agents, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
+Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, stellar fusion/neutron stars, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, evolvable critter agents, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
 
 ---
 
@@ -37,7 +37,7 @@ Runs `node --test tests/*.test.js` (**60 unit tests** covering movement, density
 - **Astrophysics, Optics & Nuclear Fission:** `Hydrogen → Helium → Iron` stellar fusion, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar/magnetar jets, `Black Hole`, and `Kilonova` mergers), gravitational lensing & time dilation, directional `Laser` reflection/refraction, and `Neutron` moderation/fission/absorption.
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
 - **Hybrid Entities (`MachineManager` & `CritterAgent`):** Multi-cell rigid `Piston`, `Door`, and `Conveyor` machines, programmable `CPU Block` conditional rules (`if A && temp > 100`), plus continuous evolvable `CritterAgent`s with energy, aging, reproduction, and mutable 16-bit genomes.
-- **18 Built-in Presets + Procedural Terrain:** Includes *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Volcano & Ocean*, *Living Terrarium*, *Procedural Terrain*, and more.
+- **26 Built-in Presets + Procedural Terrain:** Includes *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Tidal Shredding (Roche Limit)*, *Stellar Lifecycle*, *Binary Orbit*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Volcano & Ocean*, *Living Terrarium*, *Procedural Terrain*, and more.
 - **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 7 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`, `Tags`), **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---

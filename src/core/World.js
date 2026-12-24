@@ -12,6 +12,7 @@ export function createPhysicsConfig(mode = 'earth') {
       gravity: 0,
       vacuum: true,
       selfGravity: true,
+      selfGravityStrength: 1,
       pressureEnabled: false,
       emEnabled: false,
       thermalScale: 0.5,
@@ -24,6 +25,7 @@ export function createPhysicsConfig(mode = 'earth') {
       gravity: 0,
       vacuum: true,
       selfGravity: false,
+      selfGravityStrength: 1,
       pressureEnabled: false,
       emEnabled: true,
       thermalScale: 1,
@@ -36,6 +38,7 @@ export function createPhysicsConfig(mode = 'earth') {
       gravity: 1,
       vacuum: false,
       selfGravity: false,
+      selfGravityStrength: 1,
       pressureEnabled: true,
       emEnabled: false,
       thermalScale: 1,
@@ -47,6 +50,7 @@ export function createPhysicsConfig(mode = 'earth') {
     gravity: 1,
     vacuum: false,
     selfGravity: false,
+    selfGravityStrength: 1,
     pressureEnabled: false,
     emEnabled: false,
     thermalScale: 1,
@@ -68,8 +72,8 @@ export class World {
     this.life = new Uint8Array(this.size);
     this.state = new Uint8Array(this.size);
     this.heat = new Float32Array(this.size);
-    this.vx = new Int8Array(this.size);
-    this.vy = new Int8Array(this.size);
+    this.vx = new Float32Array(this.size);
+    this.vy = new Float32Array(this.size);
     this.rx = new Float32Array(this.size);
     this.ry = new Float32Array(this.size);
     this.updated = new Uint8Array(this.size);

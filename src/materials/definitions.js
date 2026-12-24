@@ -92,6 +92,7 @@ export const BUILTIN_MATERIALS = [
 
   // Space & Cosmic
   { key: 'blackhole', name: 'Black hole', color: '#5d4a88', category: 'cosmic', class: 'tool', density: 999 },
+  { key: 'whitehole', name: 'White Hole', color: '#fef08a', category: 'cosmic', class: 'tool', density: 999, emissive: true },
   { key: 'neutronstar', name: 'Neutron Star', color: '#7dd3fc', category: 'cosmic', class: 'solid', density: 8000, conductivity: 1, thermalConductivity: 0.95, emissive: true },
   { key: 'whitedwarf', name: 'White Dwarf', color: '#e0f2fe', category: 'cosmic', class: 'solid', density: 2500, thermalConductivity: 0.9, emissive: true },
   { key: 'void', name: 'Void', color: '#17131f', category: 'cosmic', class: 'tool', density: 999 },

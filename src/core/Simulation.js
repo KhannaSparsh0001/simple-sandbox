@@ -51,7 +51,7 @@ export class Simulation {
       }
     }
     if (w.physics?.selfGravity) {
-      this.macro.stepSelfGravity();
+      this.macro.stepSelfGravity(w.physics?.selfGravityStrength ?? 1);
       for (let c = 0; c < this.macro.size; c++) {
         if (Math.abs(this.macro.gx[c]) > 0.02 || Math.abs(this.macro.gy[c]) > 0.02) {
           w.activeChunks[c] = 1;
@@ -243,6 +243,7 @@ export class Simulation {
           if (w.physics?.selfGravity && cls && cls !== 'tool' && cls !== 'energy' && cls !== 'solid') {
             let gx = this.macro.gx[c];
             let gy = this.macro.gy[c];
+            const gStrength = w.physics?.selfGravityStrength ?? 1;
             for (let a = 0; a < this.macro.attractors.length; a++) {
               const att = this.macro.attractors[a];
               const dx = att.x - x;
@@ -251,16 +252,16 @@ export class Simulation {
               if (d2 > 0 && d2 <= 400) {
                 const softD2 = d2 + 1.5;
                 const invD = 1 / Math.sqrt(softD2);
-                const f = (att.mass * 0.00018) / softD2;
+                const f = (att.mass * 0.00018 * gStrength) / softD2;
                 gx += dx * invD * f;
                 gy += dy * invD * f;
               }
             }
-            if (Math.abs(gx) > 0.01 && this.rng() < Math.min(1, Math.abs(gx))) {
-              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + Math.sign(gx)));
+            if (Math.abs(gx) > 0.002) {
+              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + gx * 0.45));
             }
-            if (Math.abs(gy) > 0.01 && this.rng() < Math.min(1, Math.abs(gy))) {
-              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + Math.sign(gy)));
+            if (Math.abs(gy) > 0.002) {
+              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + gy * 0.45));
             }
           }
           if (w.vx[i] !== 0 || w.vy[i] !== 0) {
@@ -300,12 +301,15 @@ export class Simulation {
 
             if (!blocked && steps > 0) {
               if (!w.physics?.vacuum) {
-                w.vx[curIdx] -= Math.sign(w.vx[curIdx]);
-                w.vy[curIdx] -= Math.sign(w.vy[curIdx]);
+                w.vx[curIdx] = Math.abs(w.vx[curIdx]) <= 1 ? 0 : w.vx[curIdx] - Math.sign(w.vx[curIdx]);
+                w.vy[curIdx] = Math.abs(w.vy[curIdx]) <= 1 ? 0 : w.vy[curIdx] - Math.sign(w.vy[curIdx]);
               }
               w.nextActiveChunks[c] = 1;
               w.wake(curX, curY);
               continue;
+            }
+            if (!blocked && steps === 0) {
+              w.nextActiveChunks[c] = 1;
             }
             if (blocked) {
               if (w.physics?.impactHeating && w.inside(hitX, hitY)) {
