@@ -127,6 +127,16 @@
             </label>
             <button id="physicsBtn" title="Configure world physics laws">Physics</button>
             <button id="splitBtn" title="Toggle Split-Screen Multiverse comparison">Split: off</button>
+            <label class="tb-select" id="modeBWrap" hidden>
+              <span>Pane B</span>
+              <select id="modeSelectB" aria-label="Pane B simulation mode">
+                <option value="earth">Earth</option>
+                <option value="space" selected>Space</option>
+                <option value="em">EM / Plasma</option>
+                <option value="pressure">Pressure Lab</option>
+              </select>
+            </label>
+            <button id="syncSplitBtn" hidden title="Copy Pane A state into Pane B">Sync A → B</button>
             <label class="tb-select">
               <span>Gravity</span>
               <select id="gravity" aria-label="Gravity mode">

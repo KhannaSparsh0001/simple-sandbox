@@ -210,6 +210,7 @@ button.active {
 }
 .tb-select select:focus { outline: none; border-color: var(--accent); }
 .tb-sliders { gap: 12px; }
+.tb-select[hidden], button[hidden] { display: none; }
 .tb-slider {
   display: flex;
   align-items: center;

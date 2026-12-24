@@ -839,6 +839,7 @@ export function mountPlayground(root = document) {
     lastPresetId = presetSelect.value;
     loadPreset(world, lastPresetId);
     resetTimelineUI();
+    if (splitEnabled) syncWorldAtoB();
     bannerDismissed = false;
     syncLabBanner();
     replayPresetBtn.disabled = false;
@@ -850,6 +851,7 @@ export function mountPlayground(root = document) {
     if (!lastPresetId) return;
     loadPreset(world, lastPresetId);
     resetTimelineUI();
+    if (splitEnabled) syncWorldAtoB();
     bannerDismissed = false;
     syncLabBanner();
     syncPhysicsUI();
@@ -857,21 +859,53 @@ export function mountPlayground(root = document) {
   };
 
   const splitBtn = root.getElementById('splitBtn');
+  const modeBWrap = root.getElementById('modeBWrap');
+  const modeSelectB = root.getElementById('modeSelectB');
+  const syncSplitBtn = root.getElementById('syncSplitBtn');
+
+  function syncWorldAtoB(autoPickMode = false) {
+    worldB.grid.set(world.grid);
+    worldB.life.set(world.life);
+    worldB.state.set(world.state);
+    worldB.heat.set(world.heat);
+    worldB.vx.set(world.vx);
+    worldB.vy.set(world.vy);
+    worldB.rx.set(world.rx);
+    worldB.ry.set(world.ry);
+    worldB.machines.deserialize(world.machines.serialize());
+    worldB.critters.deserialize(world.critters.serialize());
+    simB.macro.resetFields();
+    if (autoPickMode && modeSelectB) {
+      modeSelectB.value = world.physics.mode === 'space' ? 'earth' : 'space';
+    }
+    const targetMode = modeSelectB ? modeSelectB.value : (world.physics.mode === 'space' ? 'earth' : 'space');
+    worldB.setMode(targetMode);
+    if (targetMode !== 'space') worldB.ambientTemp = world.ambientTemp;
+    worldB.wakeAll();
+    if (rendererB) rendererB.render(simB.tick, simB.macro);
+  }
+
   if (splitBtn && canvasB) {
     splitBtn.addEventListener('click', () => {
       splitEnabled = !splitEnabled;
       splitBtn.textContent = `Split: ${splitEnabled ? 'on' : 'off'}`;
       canvasB.hidden = !splitEnabled;
+      if (modeBWrap) modeBWrap.hidden = !splitEnabled;
+      if (syncSplitBtn) syncSplitBtn.hidden = !splitEnabled;
       if (splitEnabled) {
-        worldB.grid.set(world.grid);
-        worldB.life.set(world.life);
-        worldB.state.set(world.state);
-        worldB.heat.set(world.heat);
-        worldB.setMode(world.physics.mode === 'space' ? 'earth' : 'space');
-        worldB.wakeAll();
-        if (rendererB) rendererB.render(simB.tick, simB.macro);
+        syncWorldAtoB(true);
       }
     });
+  }
+  if (modeSelectB) {
+    modeSelectB.addEventListener('change', () => {
+      worldB.setMode(modeSelectB.value);
+      worldB.wakeAll();
+      if (rendererB) rendererB.render(simB.tick, simB.macro);
+    });
+  }
+  if (syncSplitBtn) {
+    syncSplitBtn.addEventListener('click', () => syncWorldAtoB(false));
   }
 
   const timelineScrub = root.getElementById('timelineScrub');
