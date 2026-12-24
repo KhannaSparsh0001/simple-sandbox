@@ -206,10 +206,22 @@ export function mountPlayground(root = document) {
         if (matCounts[id] > 0) top.push([id, matCounts[id]]);
       }
       top.sort((a, b) => b[1] - a[1]);
-      hudStatsEl.textContent = top
+      const baseStats = top
         .slice(0, 4)
         .map(([id, n]) => `${registry.get(id)?.name || id}: ${n.toLocaleString()}`)
         .join(' · ');
+      const o2Count = matCounts[registry.idOf('oxygen')] || 0;
+      const co2Count = matCounts[registry.idOf('co2')] || 0;
+      let floraCount = 0;
+      for (const [id, n] of top) {
+        if (registry.get(id)?.class === 'plant') floraCount += n;
+      }
+      const agentCount = world.critters?.agents.filter((a) => a.alive).length || 0;
+      const bioParts = [];
+      if (o2Count || co2Count) bioParts.push(`O₂:${o2Count} CO₂:${co2Count}`);
+      if (floraCount) bioParts.push(`Flora:${floraCount}`);
+      if (agentCount) bioParts.push(`Agents:${agentCount}`);
+      hudStatsEl.textContent = bioParts.length ? `${baseStats} | ${bioParts.join(' ')}` : baseStats;
     }
   }
 
@@ -622,13 +634,24 @@ export function mountPlayground(root = document) {
       const i = world.idx(hoverCell.x, hoverCell.y);
       const def = registry.get(world.grid[i]);
       let info = `${def?.name || 'Empty'} · cell ${hoverCell.x}, ${hoverCell.y} · temperature ${world.heat[i].toFixed(1)}°`;
+      if (def?.class === 'plant') {
+        if (def.key === 'coral') {
+          info += world.state[i] === 1 ? ' · bleached' : ' · healthy';
+        } else {
+          const dormant = world.heat[i] < 2 || (world.nightMode && def.key !== 'glow_flora');
+          info += ` · hydration ${world.state[i]} · stage ${world.life[i]}${dormant ? ' · dormant' : ''}`;
+        }
+      }
       if (world.critters?.agents.length) {
         const nearAgent = world.critters.agents.find(
           (a) => a.alive && Math.abs(a.x - hoverCell.x) <= 4 && Math.abs(a.y - hoverCell.y) <= 4,
         );
         if (nearAgent) {
           const t = nearAgent.traits;
-          info = `${nearAgent.species} agent · E:${Math.round(nearAgent.energy)} · age:${nearAgent.age} · spd:${t.speed.toFixed(2)} · heat≤${t.heatTolerance}° · glow:${t.glow} · 0x${nearAgent.genome.toString(16).toUpperCase()}`;
+          const spDef = registry.get(registry.idOf(nearAgent.species));
+          const customMeta = spDef?.isCustom ? ` [${spDef.habitat || 'land'}/${spDef.diet || 'herbivore'}]` : '';
+          const dormantTag = nearAgent.dormant ? ' · DORMANT' : '';
+          info = `${spDef?.name || nearAgent.species}${customMeta} agent · E:${Math.round(nearAgent.energy)} · age:${nearAgent.age} · spd:${t.speed.toFixed(2)} · heat≤${t.heatTolerance}° · glow:${t.glow} · 0x${nearAgent.genome.toString(16).toUpperCase()}${dormantTag}`;
         }
       }
       inspectInfoEl.textContent = info;
