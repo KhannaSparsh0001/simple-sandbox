@@ -7,6 +7,7 @@ import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
 import { SoundEngine } from '../audio/soundEngine.js';
+import { decodeGenome, encodeGenome } from '../entities/CritterAgent.js';
 import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
@@ -471,6 +472,7 @@ export function mountPlayground(root = document) {
   }
 
   function addToolButton(def, host, selectIt = false) {
+    if (def.class === 'critter') hybridEntityKeys.add(def.key);
     const b = document.createElement('button');
     b.dataset.m = def.key;
     b.dataset.name = def.name.toLowerCase();
@@ -552,7 +554,10 @@ export function mountPlayground(root = document) {
       if (selDef && hybridEntityKeys.has(selDef.key)) {
         world.pushUndo();
         if (selDef.class === 'critter') {
-          world.critters.spawn(selDef.key, hoverCell.x, hoverCell.y, { energy: 120 });
+          world.critters.spawn(selDef.key, hoverCell.x, hoverCell.y, {
+            energy: 120,
+            ...(selDef.genome != null ? { genome: selDef.genome } : {}),
+          });
         } else {
           world.machines.addMachine(world, selDef.key, hoverCell.x, hoverCell.y, { dir: placeDir });
         }
@@ -1512,6 +1517,15 @@ export function mountPlayground(root = document) {
   const cmViscosityWrap = root.getElementById('cmViscosityWrap');
   const cmViscosity = root.getElementById('cmViscosity');
   const cmViscosityVal = root.getElementById('cmViscosityVal');
+  const cmCritterWrap = root.getElementById('cmCritterWrap');
+  const cmHabitat = root.getElementById('cmHabitat');
+  const cmDiet = root.getElementById('cmDiet');
+  const cmSpeed = root.getElementById('cmSpeed');
+  const cmSpeedVal = root.getElementById('cmSpeedVal');
+  const cmHeatTol = root.getElementById('cmHeatTol');
+  const cmHeatTolVal = root.getElementById('cmHeatTolVal');
+  const cmGlow = root.getElementById('cmGlow');
+  const cmGlowVal = root.getElementById('cmGlowVal');
   const cmFlammable = root.getElementById('cmFlammable');
   const cmConductive = root.getElementById('cmConductive');
   const cmHasPhase = root.getElementById('cmHasPhase');
@@ -1574,13 +1588,17 @@ export function mountPlayground(root = document) {
     }
   });
 
-  const classDefaults = { powder: 150, liquid: 95, gas: 10, solid: 200 };
+  const classDefaults = { powder: 150, liquid: 95, gas: 10, solid: 200, critter: 110 };
   function syncCustomFormUI() {
     const cls = cmClass.value;
     cmViscosityWrap.hidden = cls !== 'liquid';
+    cmCritterWrap.hidden = cls !== 'critter';
     cmPhaseWrap.hidden = !cmHasPhase.checked;
     cmDensityVal.textContent = cmDensity.value;
     cmViscosityVal.textContent = cmViscosity.value;
+    cmSpeedVal.textContent = Number(cmSpeed.value).toFixed(2);
+    cmHeatTolVal.textContent = `${cmHeatTol.value}°`;
+    cmGlowVal.textContent = cmGlow.value;
   }
 
   cmClass.addEventListener('change', () => {
@@ -1589,6 +1607,9 @@ export function mountPlayground(root = document) {
   });
   cmDensity.addEventListener('input', syncCustomFormUI);
   cmViscosity.addEventListener('input', syncCustomFormUI);
+  cmSpeed.addEventListener('input', syncCustomFormUI);
+  cmHeatTol.addEventListener('input', syncCustomFormUI);
+  cmGlow.addEventListener('input', syncCustomFormUI);
   cmHasPhase.addEventListener('change', syncCustomFormUI);
 
   let editingCustomId = null;
@@ -1608,6 +1629,14 @@ export function mountPlayground(root = document) {
       cmThermal.value = existingDef.thermalConductivity >= 0.3 ? '0.45' : existingDef.thermalConductivity <= 0.05 ? '0.03' : '0.10';
       cmFlammable.checked = existingDef.flammability > 0;
       cmConductive.checked = existingDef.conductivity > 0;
+      if (existingDef.class === 'critter') {
+        cmHabitat.value = existingDef.habitat || 'land';
+        cmDiet.value = existingDef.diet || 'herbivore';
+        const t = decodeGenome(existingDef.genome ?? 0x1234);
+        cmSpeed.value = String(t.speed);
+        cmHeatTol.value = String(t.heatTolerance);
+        cmGlow.value = String(t.glow);
+      }
       const pc = existingDef.phaseChange;
       cmHasPhase.checked = Boolean(pc);
       if (pc) {
@@ -1635,6 +1664,11 @@ export function mountPlayground(root = document) {
       cmFlammable.checked = false;
       cmConductive.checked = false;
       cmHasPhase.checked = false;
+      cmHabitat.value = 'land';
+      cmDiet.value = 'herbivore';
+      cmSpeed.value = '1';
+      cmHeatTol.value = '100';
+      cmGlow.value = '2';
     }
     syncCustomFormUI();
     customModal.showModal();
@@ -1692,6 +1726,7 @@ export function mountPlayground(root = document) {
       else phaseChange = { freezeTemp: temp, freezeInto: into };
     }
     try {
+      const isCritter = cmClass.value === 'critter';
       const spec = {
         name: label,
         color: hex,
@@ -1702,6 +1737,18 @@ export function mountPlayground(root = document) {
         flammability: cmFlammable.checked ? 0.25 : 0,
         conductivity: cmConductive.checked ? 1 : 0,
         phaseChange,
+        ...(isCritter
+          ? {
+              category: 'critters',
+              habitat: cmHabitat.value,
+              diet: cmDiet.value,
+              genome: encodeGenome({
+                speed: Number(cmSpeed.value),
+                heatTolerance: Number(cmHeatTol.value),
+                glow: Number(cmGlow.value),
+              }),
+            }
+          : {}),
       };
       if (editingCustomId !== null) {
         const updated = registry.updateCustom(editingCustomId, spec);
@@ -1717,7 +1764,8 @@ export function mountPlayground(root = document) {
         renderFrame();
       } else {
         const def = registry.registerCustom(spec);
-        addToolButton(def, root.getElementById('special'), true);
+        const targetContainer = root.getElementById(def.class === 'critter' ? 'critters' : 'special');
+        addToolButton(def, targetContainer, true);
       }
       filterPalette();
       closeCustomModal();

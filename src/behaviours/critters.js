@@ -322,5 +322,34 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
     if (airMoves.length > 0 && rng() < 0.75) {
       world.swap(i, airMoves[Math.floor(rng() * airMoves.length)]);
     }
+    return;
+  }
+
+  // Fallback movement for custom critter species spawned in Cell mode
+  const customDef = reg.get(m);
+  if (customDef?.class === 'critter') {
+    const hab = customDef.habitat || 'land';
+    if (hab === 'air') {
+      const dx = rng() < 0.34 ? -1 : rng() < 0.5 ? 1 : 0;
+      const dy = rng() < 0.34 ? -1 : rng() < 0.5 ? 1 : 0;
+      if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === EMPTY_ID) {
+        world.swap(i, world.idx(x + dx, y + dy));
+      }
+    } else if (hab === 'water') {
+      const waterId = reg.idOf('water');
+      const dx = rng() < 0.5 ? -1 : 1;
+      if (world.inside(x + dx, y) && world.grid[world.idx(x + dx, y)] === waterId) {
+        world.swap(i, world.idx(x + dx, y));
+      }
+    } else {
+      if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID) {
+        world.swap(i, world.idx(x, y + g));
+        return;
+      }
+      const dir = rng() < 0.5 ? -1 : 1;
+      if (world.inside(x + dir, y) && world.grid[world.idx(x + dir, y)] === EMPTY_ID) {
+        world.swap(i, world.idx(x + dir, y));
+      }
+    }
   }
 }
