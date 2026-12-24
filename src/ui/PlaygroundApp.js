@@ -383,9 +383,10 @@ export function mountPlayground(root = document) {
             });
           }
         } else {
+          const timelineStep = Math.max(2, Math.round(speed * 2));
           for (let n = 0; n < stepsToRun; n++) {
             sim.step();
-            if (sim.tick % 2 === 0) timeline.record(world, sim.tick);
+            if (sim.tick % timelineStep === 0) timeline.record(world, sim.tick);
             if (splitEnabled) simB.step();
           }
           const scrub = root.getElementById('timelineScrub');
