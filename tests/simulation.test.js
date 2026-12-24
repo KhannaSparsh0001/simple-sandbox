@@ -1813,3 +1813,45 @@ test('sand stability: inverted gravity falls upward in clean columns and zero-G 
   for (let t = 0; t < 10; t++) zg.sim.step();
   assert.equal(zg.world.grid[zg.world.idx(8, 8)], sand, 'Zero-G sand should remain stable without jitter');
 });
+
+test('v4 phase 1: photosynthesis converts CO2 to Oxygen, plants wilt on Acid/Toxic, and Leaf decays near Mushroom', () => {
+  const { registry, world, sim } = makeSim(20, 20, () => 0.01);
+  const plant = registry.idOf('plant');
+  const water = registry.idOf('water');
+  const co2 = registry.idOf('co2');
+  const oxygen = registry.idOf('oxygen');
+  const acid = registry.idOf('acid');
+  const leaf = registry.idOf('leaf');
+  const mushroom = registry.idOf('mushroom');
+  const dirt = registry.idOf('dirt');
+
+  // 1. Photosynthesis: hydrated Plant + CO2 -> Oxygen
+  world.setCell(10, 10, plant);
+  world.setCell(9, 10, water);
+  world.setCell(11, 10, co2);
+  sim.step();
+  assert.ok(world.grid.includes(oxygen), 'Hydrated Plant near CO2 should emit Oxygen');
+
+  // 2. Cold / Night dormancy pauses photosynthesis
+  const nightSim = makeSim(20, 20, () => 0.01);
+  nightSim.world.nightMode = true;
+  nightSim.world.setCell(10, 10, plant);
+  nightSim.world.setCell(9, 10, water);
+  nightSim.world.setCell(11, 10, co2);
+  nightSim.sim.step();
+  assert.ok(!nightSim.world.grid.includes(oxygen), 'Darkness (nightMode) should pause photosynthesis');
+
+  // 3. Wilting on Acid
+  const wiltSim = makeSim(20, 20, () => 0.01);
+  wiltSim.world.setCell(10, 10, plant);
+  wiltSim.world.setCell(11, 10, acid);
+  wiltSim.sim.step();
+  assert.notEqual(wiltSim.world.grid[wiltSim.world.idx(10, 10)], plant, 'Plant touching Acid should wilt');
+
+  // 4. Organic decay: Leaf near Mushroom -> Dirt
+  const decaySim = makeSim(20, 20, () => 0.01);
+  decaySim.world.setCell(10, 10, leaf);
+  decaySim.world.setCell(10, 11, mushroom);
+  decaySim.sim.step();
+  assert.equal(decaySim.world.grid[decaySim.world.idx(10, 10)], dirt, 'Leaf near Mushroom should decay into fertile Dirt');
+});

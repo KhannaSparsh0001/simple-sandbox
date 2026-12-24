@@ -29,9 +29,11 @@ function getReactionIds(reg) {
     explosive: reg.idOf('explosive'),
     radioactive: reg.idOf('radioactive'),
     plant: reg.idOf('plant'),
+    leaf: reg.idOf('leaf'),
     mushroom: reg.idOf('mushroom'),
     algae: reg.idOf('algae'),
     seed: reg.idOf('seed'),
+    worm: reg.idOf('worm'),
     dirt: reg.idOf('dirt'),
     clay: reg.idOf('clay'),
     ash: reg.idOf('ash'),
@@ -90,6 +92,75 @@ export function igniteCell(world, j, rng = Math.random) {
     world.life[j] = 24 + rng() * 24;
     world.heat[j] = 180;
     return true;
+  }
+  return false;
+}
+
+/**
+ * Handles photosynthesis (CO2 + hydration -> Oxygen), environmental wilting,
+ * and decomposer decay (Leaf/Wood near Mushroom/Worm -> Dirt).
+ */
+function stepPhotosynthesis(world, x, y, i, m, ID, rng) {
+  let hasWater = m === ID.algae || world.state[i] > 0;
+  let co2Idx = -1;
+
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dy) continue;
+      const xx = x + dx;
+      const yy = y + dy;
+      if (!world.inside(xx, yy)) continue;
+      const j = world.idx(xx, yy);
+      const n = world.grid[j];
+      const near = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
+
+      if (near && (n === ID.acid || n === ID.salt || n === ID.toxic) && (m === ID.plant || m === ID.leaf)) {
+        if (rng() < 0.08) {
+          world.grid[i] = n === ID.toxic ? ID.dirt : ID.ash;
+          world.state[i] = 0;
+          world.wake(x, y);
+          return true;
+        }
+      }
+      if (near && n === ID.water) {
+        hasWater = true;
+      }
+      if (co2Idx === -1 && n === ID.co2) {
+        co2Idx = j;
+      }
+    }
+  }
+
+  if (world.heat[i] < 2 || world.nightMode) {
+    return false;
+  }
+
+  if (hasWater && co2Idx !== -1 && rng() < 0.08) {
+    world.grid[co2Idx] = ID.oxygen;
+    world.state[i] = Math.min(8, world.state[i] + 2);
+    world.wake(co2Idx % world.width, (co2Idx / world.width) | 0);
+  }
+  return false;
+}
+
+function stepOrganicDecay(world, x, y, i, m, ID, rng) {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const xx = x + dx;
+      const yy = y + dy;
+      if (!world.inside(xx, yy)) continue;
+      const n = world.grid[world.idx(xx, yy)];
+      if (n === ID.mushroom || n === ID.worm) {
+        const rate = m === ID.leaf ? 0.04 : 0.01;
+        if (rng() < rate) {
+          world.grid[i] = ID.dirt;
+          world.state[i] = 0;
+          world.wake(x, y);
+          return true;
+        }
+      }
+    }
   }
   return false;
 }
@@ -479,6 +550,18 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     }
+    movePowder(world, x, y, i, rng);
+    return;
+  }
+
+  if (m === ID.wood) {
+    stepOrganicDecay(world, x, y, i, m, ID, rng);
+    return;
+  }
+
+  if (m === ID.leaf) {
+    if (stepPhotosynthesis(world, x, y, i, m, ID, rng)) return;
+    if (stepOrganicDecay(world, x, y, i, m, ID, rng)) return;
     movePowder(world, x, y, i, rng);
     return;
   }
@@ -1039,6 +1122,8 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       world.state[i] = 0;
       return;
     }
+    if (stepPhotosynthesis(world, x, y, i, m, ID, rng)) return;
+    if (world.heat[i] < 2 || world.nightMode) return;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;
@@ -1067,6 +1152,8 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.algae) {
+    stepPhotosynthesis(world, x, y, i, m, ID, rng);
+    if (world.heat[i] < 2 || world.nightMode) return;
     if (rng() < 0.02) {
       const dx = rng() < 0.5 ? -1 : 1;
       const dy = rng() < 0.5 ? 0 : -1;

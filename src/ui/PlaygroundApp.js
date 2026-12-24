@@ -1096,6 +1096,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('nightBtn').onclick = (e) => {
     renderer.nightMode = !renderer.nightMode;
+    world.nightMode = renderer.nightMode;
     e.target.classList.toggle('is-active', renderer.nightMode);
     renderFrame();
   };
