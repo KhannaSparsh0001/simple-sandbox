@@ -26,6 +26,9 @@ export const PRESETS = [
   { id: 'opticsfission', label: 'Optics, Fission & CPU Lab', description: 'Mirror-bounced Laser, Water-moderated Neutron fission, and a programmable CPU Block controlling a Door.' },
   { id: 'exotic', label: 'Exotic Matter & Shockwaves', description: 'Pressure Mode: Crystal growth, shear-hardening Oobleck, floating Wood raft, and Antimatter annihilation.' },
   { id: 'evolution', label: 'Evolving Critter Biome', description: 'Continuous CritterAgents forage, reproduce, and mutate 16-bit genomes near Radioactive ore + CPU gate.' },
+  { id: 'tidal', label: 'Roche Limit & Tidal Disruption', description: 'Space Mode: Black Hole shreds an orbiting Stone, Sand, and Snow moon into a glowing accretion spiral.' },
+  { id: 'stellarlife', label: 'Stellar Collapse & Supernova', description: 'Space Mode: superheated Hydrogen/Helium/Iron core fuses and collapses into a Neutron Star supernova.' },
+  { id: 'binary', label: 'Binary Star & Gravity Slingshot', description: 'Space Mode: Neutron Star + White Dwarf binary with accreting Hydrogen fuel and slingshotting comets.' },
 ];
 
 function mulberry32(seed) {
@@ -905,6 +908,121 @@ export function loadPreset(world, presetId) {
 
     world.addLabel(105, 80, 'Evolvable CritterAgents + Radiation');
     world.addLabel(250, 128, 'Fish & Algae Pond');
+    return true;
+  }
+
+  if (presetId === 'tidal') {
+    world.setMode('space');
+    const bh = id('blackhole');
+    const stone = id('stone');
+    const sand = id('sand');
+    const snow = id('snow');
+    const cx = 165;
+    const cy = 100;
+
+    // Central Black Hole
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        world.setCell(cx + dx, cy + dy, bh);
+      }
+    }
+
+    // Close rocky/icy moon inside tidal radius + outer debris ring
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 10) continue;
+        const mx = cx + 22 + dx;
+        const my = cy - 4 + dy;
+        world.setCell(mx, my, d2 <= 4 ? stone : dx > 0 ? snow : sand);
+        const idx = world.idx(mx, my);
+        world.vy[idx] = 2;
+      }
+    }
+
+    const rng = mulberry32(777);
+    for (let k = 0; k < 300; k++) {
+      const angle = rng() * Math.PI * 2;
+      const r = 24 + rng() * 32;
+      const px = Math.round(cx + Math.cos(angle) * r);
+      const py = Math.round(cy + Math.sin(angle) * (r * 0.75));
+      if (!world.inside(px, py)) continue;
+      world.setCell(px, py, rng() < 0.7 ? sand : snow);
+      const idx = world.idx(px, py);
+      world.vx[idx] = Math.round(-Math.sin(angle) * 2);
+      world.vy[idx] = Math.round(Math.cos(angle) * 2);
+    }
+    world.addLabel(cx, 68, 'Black Hole Event Horizon');
+    world.addLabel(cx + 26, cy - 14, 'Tidal Moon');
+    return true;
+  }
+
+  if (presetId === 'stellarlife') {
+    world.setMode('space');
+    const hydrogen = id('hydrogen');
+    const helium = id('helium');
+    const iron = id('iron');
+    const sand = id('sand');
+    const snow = id('snow');
+    const cx = 165;
+    const cy = 100;
+
+    // Layered dying giant star: Iron core -> Helium shell -> Hydrogen envelope
+    for (let dy = -10; dy <= 10; dy++) {
+      for (let dx = -10; dx <= 10; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 100) continue;
+        const x = cx + dx;
+        const y = cy + dy;
+        const mat = d2 <= 9 ? iron : d2 <= 36 ? helium : hydrogen;
+        world.setCell(x, y, mat);
+        world.heat[world.idx(x, y)] = d2 <= 9 ? 1680 : d2 <= 36 ? 1480 : 950;
+      }
+    }
+
+    const rng = mulberry32(3141);
+    for (let k = 0; k < 240; k++) {
+      const angle = rng() * Math.PI * 2;
+      const r = 34 + rng() * 28;
+      const px = Math.round(cx + Math.cos(angle) * r);
+      const py = Math.round(cy + Math.sin(angle) * (r * 0.75));
+      if (!world.inside(px, py)) continue;
+      world.setCell(px, py, rng() < 0.65 ? sand : snow);
+    }
+    world.addLabel(cx, 65, 'Iron/Helium Core -> Supernova');
+    return true;
+  }
+
+  if (presetId === 'binary') {
+    world.setMode('space');
+    const ns = id('neutronstar');
+    const wd = id('whitedwarf');
+    const hydrogen = id('hydrogen');
+    const sand = id('sand');
+    const iron = id('iron');
+
+    // Binary pair: Neutron Star + White Dwarf
+    world.setCell(135, 100, ns);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        world.setCell(195 + dx, 100 + dy, wd);
+      }
+    }
+
+    // Hydrogen donor stream between White Dwarf and Neutron Star
+    fillBox(world, 152, 97, 180, 103, hydrogen);
+
+    // High-speed slingshot comets
+    for (let k = 0; k < 18; k++) {
+      const y = 55 + k * 5;
+      world.setCell(45, y, k % 3 === 0 ? iron : sand);
+      world.vx[world.idx(45, y)] = 3;
+      world.vy[world.idx(45, y)] = y < 100 ? 1 : -1;
+    }
+
+    world.addLabel(135, 80, 'Pulsar');
+    world.addLabel(195, 80, 'White Dwarf');
+    world.addLabel(65, 42, 'Gravity Slingshot Comets');
     return true;
   }
 
