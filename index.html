@@ -114,6 +114,7 @@
               </select>
             </label>
             <button id="rotateBtn" title="Rotate directional tool (R)">↻ Dir</button>
+            <button id="entityModeBtn" title="Toggle 1-pixel Cell vs Hybrid Entity placement" hidden>Spawn: Cell</button>
             <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled>Copy</button>
             <button id="saveStampBtn" title="Save selection as reusable stamp" disabled>Save stamp</button>
             <label class="tb-select">
@@ -421,6 +422,35 @@
       <div class="modal-foot">
         <button type="button" id="physicsReset">Reset defaults</button>
         <button type="button" id="physicsDone" class="btn-primary">Done</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="cpuModal" class="modal" aria-labelledby="cpuModalTitle">
+    <form id="cpuForm" method="dialog" novalidate>
+      <div class="modal-head">
+        <h2 id="cpuModalTitle">Configure CPU Block</h2>
+        <button type="button" id="cpuClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Condition rule (<code>A</code>, <code>!A</code>, <code>temp</code>, <code>pressure</code>, <code>tick</code>, <code>&amp;&amp;</code>, <code>||</code>)</span>
+          <input id="cpuRuleInput" type="text" maxlength="64" placeholder="e.g. A && temp > 100">
+        </label>
+        <label class="field">
+          <span>Output direction</span>
+          <select id="cpuDirSelect">
+            <option value="0">Right (→)</option>
+            <option value="1">Down (↓)</option>
+            <option value="2">Left (←)</option>
+            <option value="3">Up (↑)</option>
+          </select>
+        </label>
+      </div>
+      <div id="cpuError" class="form-error"></div>
+      <div class="modal-foot">
+        <button type="button" id="cpuDelete" class="btn-danger">Delete CPU</button>
+        <button type="button" id="cpuCancel">Cancel</button>
+        <button type="submit" id="cpuSave" class="btn-primary">Save</button>
       </div>
     </form>
   </dialog>

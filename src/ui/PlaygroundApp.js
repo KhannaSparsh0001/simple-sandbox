@@ -435,6 +435,21 @@ export function mountPlayground(root = document) {
     }
   }
 
+  const hybridEntityKeys = new Set(['ant', 'fish', 'firefly', 'worm', 'piston', 'door', 'conveyor']);
+  let entitySpawnMode = 'cell'; // 'cell' | 'entity'
+  const entityModeBtn = root.getElementById('entityModeBtn');
+  if (entityModeBtn) {
+    entityModeBtn.addEventListener('click', () => {
+      entitySpawnMode = entitySpawnMode === 'cell' ? 'entity' : 'cell';
+      entityModeBtn.textContent = `Spawn: ${entitySpawnMode === 'entity' ? 'Entity' : 'Cell'}`;
+    });
+  }
+
+  function syncEntityModeVisibility(def) {
+    if (!entityModeBtn) return;
+    entityModeBtn.hidden = !def || !hybridEntityKeys.has(def.key);
+  }
+
   function addToolButton(def, host, selectIt = false) {
     const b = document.createElement('button');
     b.dataset.m = def.key;
@@ -454,6 +469,7 @@ export function mountPlayground(root = document) {
         : '';
       selectedLabelEl.textContent = `Selected: ${def.name}${dirHint} · click or drag to place`;
       materialHintEl.textContent = describeMaterial(def);
+      syncEntityModeVisibility(def);
     });
     host.appendChild(b);
     if (selectIt) b.click();
@@ -470,6 +486,7 @@ export function mountPlayground(root = document) {
     root.querySelectorAll('.tools button').forEach((x) => x.classList.remove('active'));
     eraser.classList.add('active');
     selected = ERASER_ID;
+    syncEntityModeVisibility(null);
     selectedLabelEl.textContent = 'Selected: Eraser · click or drag to clear';
   });
   root.getElementById('special').appendChild(eraser);
@@ -502,14 +519,26 @@ export function mountPlayground(root = document) {
     if (selected === cpuId) {
       const existing = world.machines.findAt(hoverCell.x, hoverCell.y);
       if (existing && existing.type === 'cpu') {
-        const nextRule = window.prompt('CPU rule (e.g. A && temp > 100):', existing.rule);
-        if (nextRule !== null && nextRule.trim()) existing.rule = nextRule.trim();
+        openCpuModal(existing);
       } else {
         world.pushUndo();
         world.machines.addMachine(world, 'cpu', hoverCell.x, hoverCell.y, { dir: placeDir });
         renderFrame();
       }
       return;
+    }
+    if (entitySpawnMode === 'entity') {
+      const selDef = registry.get(selected);
+      if (selDef && hybridEntityKeys.has(selDef.key)) {
+        world.pushUndo();
+        if (selDef.class === 'critter') {
+          world.critters.spawn(selDef.key, hoverCell.x, hoverCell.y, { energy: 120 });
+        } else {
+          world.machines.addMachine(world, selDef.key, hoverCell.x, hoverCell.y, { dir: placeDir });
+        }
+        renderFrame();
+        return;
+      }
     }
     painting = true;
     canvas.setPointerCapture(e.pointerId);
@@ -561,7 +590,17 @@ export function mountPlayground(root = document) {
     } else if (inspect) {
       const i = world.idx(hoverCell.x, hoverCell.y);
       const def = registry.get(world.grid[i]);
-      inspectInfoEl.textContent = `${def?.name || 'Empty'} · cell ${hoverCell.x}, ${hoverCell.y} · temperature ${world.heat[i].toFixed(1)}°`;
+      let info = `${def?.name || 'Empty'} · cell ${hoverCell.x}, ${hoverCell.y} · temperature ${world.heat[i].toFixed(1)}°`;
+      if (world.critters?.agents.length) {
+        const nearAgent = world.critters.agents.find(
+          (a) => a.alive && Math.abs(a.x - hoverCell.x) <= 4 && Math.abs(a.y - hoverCell.y) <= 4,
+        );
+        if (nearAgent) {
+          const t = nearAgent.traits;
+          info = `${nearAgent.species} agent · E:${Math.round(nearAgent.energy)} · age:${nearAgent.age} · spd:${t.speed.toFixed(2)} · heat≤${t.heatTolerance}° · glow:${t.glow} · 0x${nearAgent.genome.toString(16).toUpperCase()}`;
+        }
+      }
+      inspectInfoEl.textContent = info;
     }
     renderPreview();
   });
@@ -985,6 +1024,54 @@ export function mountPlayground(root = document) {
     e.target.textContent = 'Night: ' + (renderer.nightMode ? 'on' : 'off');
     renderFrame();
   };
+
+  const cpuModal = root.getElementById('cpuModal');
+  const cpuForm = root.getElementById('cpuForm');
+  const cpuRuleInput = root.getElementById('cpuRuleInput');
+  const cpuDirSelect = root.getElementById('cpuDirSelect');
+  const cpuError = root.getElementById('cpuError');
+  let activeCpuMachine = null;
+
+  function openCpuModal(machine) {
+    if (!cpuModal) return;
+    activeCpuMachine = machine;
+    cpuRuleInput.value = machine.rule || 'A && temp > 100';
+    cpuDirSelect.value = String(machine.dir & 3);
+    cpuError.textContent = '';
+    cpuModal.showModal();
+    cpuRuleInput.focus();
+  }
+
+  if (cpuModal) {
+    root.getElementById('cpuClose').onclick = () => cpuModal.close();
+    root.getElementById('cpuCancel').onclick = () => cpuModal.close();
+    cpuModal.addEventListener('click', (e) => {
+      if (e.target === cpuModal) cpuModal.close();
+    });
+    root.getElementById('cpuDelete').onclick = () => {
+      if (activeCpuMachine) {
+        world.pushUndo();
+        world.machines.removeMachine(world, activeCpuMachine.id);
+        renderFrame();
+      }
+      cpuModal.close();
+    };
+    cpuForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rule = cpuRuleInput.value.trim();
+      if (!rule) {
+        cpuError.textContent = 'Enter a condition rule (e.g. A && temp > 100).';
+        return;
+      }
+      if (activeCpuMachine) {
+        activeCpuMachine.rule = rule;
+        activeCpuMachine.dir = Number(cpuDirSelect.value) & 3;
+        world.machines.stampBase(world, activeCpuMachine);
+        renderFrame();
+      }
+      cpuModal.close();
+    });
+  }
 
   const guideModal = root.getElementById('guideModal');
   const guideSearch = root.getElementById('guideSearch');

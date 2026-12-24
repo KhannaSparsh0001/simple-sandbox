@@ -417,6 +417,31 @@ export class Renderer {
 
     this.ctx.putImageData(this.imgData, 0, 0);
 
+    // Draw subtle airflow velocity ticks in Pressure overlay mode
+    if (this.overlayMode === 'pressure' && macro && this.ctx.beginPath) {
+      this.ctx.save();
+      this.ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      this.ctx.lineWidth = 1;
+      this.ctx.beginPath();
+      const half = macro.chunkSize >> 1;
+      for (let cy = 0; cy < macro.chunksY; cy++) {
+        for (let cx = 0; cx < macro.chunksX; cx++) {
+          const c = cy * macro.chunksX + cx;
+          const vx = macro.airVx[c];
+          const vy = macro.airVy[c];
+          const mag = Math.hypot(vx, vy);
+          if (mag < 0.35) continue;
+          const ox = cx * macro.chunkSize + half;
+          const oy = cy * macro.chunkSize + half;
+          const scale = Math.min(6, mag * 2) / mag;
+          this.ctx.moveTo(ox, oy);
+          this.ctx.lineTo(ox + vx * scale, oy + vy * scale);
+        }
+      }
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
     // Draw visible laser beam segments (with mirror bounces and gravitational bending)
     if (w.laserBeams?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags') && this.ctx.beginPath) {
       this.ctx.save();
