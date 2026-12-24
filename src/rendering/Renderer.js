@@ -73,7 +73,7 @@ export class Renderer {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.world = world;
     this.imgData = this.ctx.createImageData(world.width, world.height);
-    this.overlayMode = 'material'; // 'material' | 'temperature' | 'density' | 'electric' | 'tags'
+    this.overlayMode = 'material'; // 'material' | 'temperature' | 'density' | 'electric' | 'pressure' | 'fields'
     this.nightMode = false;
   }
 
@@ -322,7 +322,7 @@ export class Renderer {
         }
         if (
           this.nightMode &&
-          (this.overlayMode === 'material' || this.overlayMode === 'tags') &&
+          this.overlayMode === 'material' &&
           m !== EMPTY_ID &&
           m !== fireId &&
           m !== lavaId &&
@@ -340,7 +340,7 @@ export class Renderer {
       }
     }
 
-    if (this.overlayMode === 'material' || this.overlayMode === 'tags') {
+    if (this.overlayMode === 'material') {
       const boost = this.nightMode ? 1.5 : 1;
       for (let y = 1; y < w.height - 1; y++) {
         for (let x = 1; x < w.width - 1; x++) {
@@ -365,7 +365,7 @@ export class Renderer {
     }
 
     // Render continuous evolvable critter agents with genome-driven glow
-    if (w.critters?.agents.length && (this.overlayMode === 'material' || this.overlayMode === 'tags')) {
+    if (w.critters?.agents.length && this.overlayMode === 'material') {
       for (const a of w.critters.agents) {
         if (!a.alive) continue;
         const ax = Math.round(a.x);
@@ -387,7 +387,7 @@ export class Renderer {
     }
 
     // True radial pixel-displacement gravitational lensing around compact attractors
-    if (w.physics?.selfGravity && macro?.attractors?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags')) {
+    if (w.physics?.selfGravity && macro?.attractors?.length && this.overlayMode === 'material') {
       const snap = new Uint8ClampedArray(d);
       for (let a = 0; a < macro.attractors.length; a++) {
         const att = macro.attractors[a];
@@ -443,7 +443,7 @@ export class Renderer {
     }
 
     // Draw subtle gravitational halos for Black Holes and White Holes
-    if (macro?.attractors?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags') && this.ctx.beginPath && this.ctx.arc) {
+    if (macro?.attractors?.length && this.overlayMode === 'material' && this.ctx.beginPath && this.ctx.arc) {
       this.ctx.save();
       for (let a = 0; a < macro.attractors.length; a++) {
         const att = macro.attractors[a];
@@ -473,7 +473,7 @@ export class Renderer {
     }
 
     // Draw visible laser beam segments (with mirror bounces and gravitational bending)
-    if (w.laserBeams?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags') && this.ctx.beginPath) {
+    if (w.laserBeams?.length && this.overlayMode === 'material' && this.ctx.beginPath) {
       this.ctx.save();
       this.ctx.lineCap = 'round';
       this.ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';

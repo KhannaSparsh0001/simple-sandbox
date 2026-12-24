@@ -43,6 +43,7 @@ export function mountPlayground(root = document) {
   let clipboard = null;
   let lastPresetId = '';
   let hoverCell = null;
+  let tagsEnabled = false;
   let activeCategory = 'all';
   let rafId = 0;
   let zoom = 1;
@@ -254,7 +255,7 @@ export function mountPlayground(root = document) {
       }
     }
 
-    if (renderer.overlayMode !== 'tags' || !hoverCell || panning || spaceDown) return;
+    if (!tagsEnabled || !hoverCell || panning || spaceDown) return;
 
     const radius = 25;
     const cx = (hoverCell.x + 0.5) * sx;
@@ -1076,6 +1077,12 @@ export function mountPlayground(root = document) {
     inspectInfoEl.textContent = inspect
       ? 'Move over a cell to inspect its material and temperature.'
       : 'Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · Wheel zoom · Space+drag pan.';
+  };
+
+  root.getElementById('tagsBtn').onclick = (e) => {
+    tagsEnabled = !tagsEnabled;
+    e.target.classList.toggle('is-active', tagsEnabled);
+    renderTags();
   };
 
   root.getElementById('sound').onclick = async (e) => {

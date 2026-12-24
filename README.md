@@ -38,7 +38,7 @@ Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
 - **Hybrid Entities (`MachineManager` & `CritterAgent`):** Multi-cell rigid `Piston`, `Door`, and `Conveyor` machines, programmable `CPU Block` conditional rules (`if A && temp > 100`), plus continuous evolvable `CritterAgent`s with energy, aging, reproduction, and mutable 16-bit genomes.
 - **26 Built-in Presets + Procedural Terrain:** Includes *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Tidal Shredding (Roche Limit)*, *Stellar Lifecycle*, *Binary Orbit*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Volcano & Ocean*, *Living Terrarium*, *Procedural Terrain*, and more.
-- **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 7 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`, `Tags`), **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
+- **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 6 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`) + independent `🏷` Cursor X-Ray Tags toggle, **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---
 
@@ -48,7 +48,8 @@ Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density
 | :--- | :--- |
 | **Click / Drag** | Paint selected material/tool (or toggle `Switch` cells) |
 | **Tool** dropdown | `Circle`, `Square`, `Spray`, `Line`, `Rectangle`, `Slingshot`, `Fill`, `Select`, `Paste`, `Label` |
-| **View** dropdown | `Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`, `Tags` |
+| **View** dropdown | `Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields` |
+| **🔍 / 🏷 / 🌙** | Toggle cell `Inspect`, Cursor X-Ray `Tags`, or `Night` mode |
 | **Mode / Physics / Split** | Switch `Earth / Space / EM / Pressure`, tune laws (`Self-Gravity 0.25×–4×`), or toggle Split-Screen |
 | **Presets / Timeline** | Presets load paused at `T=0` (`1/1`); scrub Timeline or click `↺ Replay` |
 | **Speed** slider | `0.25×`, `0.5×`, `0.75×`, `1×`, `2×`, `3×`, `4×`, `5×`, `10×`, `20×` |
