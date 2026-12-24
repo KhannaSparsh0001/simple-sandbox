@@ -56,6 +56,8 @@ export const BUILTIN_MATERIALS = [
   { key: 'vine', name: 'Vine', color: '#2f9e59', category: 'organic', class: 'plant', density: 120, flammability: 0.04 },
   { key: 'cactus', name: 'Cactus', color: '#45a352', category: 'organic', class: 'plant', density: 140, flammability: 0.015 },
   { key: 'glow_flora', name: 'Glow Flora', color: '#38f2b5', category: 'organic', class: 'plant', density: 120, flammability: 0.03, emissive: true },
+  { key: 'coral', name: 'Coral', color: '#fb7185', category: 'organic', class: 'plant', density: 160 },
+  { key: 'slime_mold', name: 'Slime Mold', color: '#eab308', category: 'organic', class: 'plant', density: 110, flammability: 0.05 },
 
   // Reactive & energy
   { key: 'fire', name: 'Fire', color: '#ff7438', category: 'reactive', class: 'energy', density: 5 },

@@ -35,6 +35,8 @@ function getReactionIds(reg) {
     vine: reg.idOf('vine'),
     cactus: reg.idOf('cactus'),
     glow_flora: reg.idOf('glow_flora'),
+    coral: reg.idOf('coral'),
+    slime_mold: reg.idOf('slime_mold'),
     seed: reg.idOf('seed'),
     worm: reg.idOf('worm'),
     dirt: reg.idOf('dirt'),
@@ -1265,6 +1267,84 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     } else if (y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID && rng() < 0.015) {
       world.grid[i + world.width] = ID.seed;
       world.wake(x, y + 1);
+    }
+    return;
+  }
+
+  if (m === ID.coral) {
+    if (world.heat[i] > 45) {
+      world.state[i] = 1; // Bleached
+      return;
+    }
+    if (world.state[i] === 1) return;
+    let inWater = false;
+    let emptyAbove = -1;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const n = world.grid[j];
+        if (n === ID.water) {
+          inWater = true;
+          if (emptyAbove === -1 && dy < 0) emptyAbove = j;
+        } else if ((n === ID.co2 || n === ID.toxic) && rng() < 0.08) {
+          world.grid[j] = ID.oxygen;
+          world.wake(xx, yy);
+        } else if (n === EMPTY_ID && dy < 0 && emptyAbove === -1) {
+          emptyAbove = j;
+        }
+      }
+    }
+    if (inWater && emptyAbove !== -1 && rng() < 0.025) {
+      world.grid[emptyAbove] = ID.oxygen;
+      world.wake(emptyAbove % world.width, (emptyAbove / world.width) | 0);
+    }
+    const below = y + 1 < world.height ? world.grid[i + world.width] : EMPTY_ID;
+    const anchored = below === ID.stone || below === ID.sand || below === ID.coral;
+    if (inWater && anchored && y > 0 && world.grid[i - world.width] === ID.water && rng() < 0.015) {
+      world.grid[i - world.width] = ID.coral;
+      world.wake(x, y - 1);
+    }
+    return;
+  }
+
+  if (m === ID.slime_mold) {
+    let targetDx = 0;
+    let targetDy = 0;
+    let bestD2 = 99;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const n = world.grid[world.idx(xx, yy)];
+        if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && (n === ID.fire || n === ID.salt || n === ID.acid)) {
+          world.grid[i] = EMPTY_ID;
+          world.state[i] = 0;
+          world.wake(x, y);
+          return;
+        }
+        if (n === ID.seed || n === ID.mushroom || n === ID.wood) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            targetDx = Math.sign(dx);
+            targetDy = Math.sign(dy);
+          }
+        }
+      }
+    }
+    if (bestD2 < 99 && rng() < 0.08) {
+      const gx = x + targetDx;
+      const gy = y + targetDy;
+      if (world.inside(gx, gy) && world.grid[world.idx(gx, gy)] === EMPTY_ID) {
+        world.grid[world.idx(gx, gy)] = ID.slime_mold;
+        world.wake(gx, gy);
+      }
     }
     return;
   }

@@ -1918,3 +1918,38 @@ test('v4 phase 3: Vine grows downward, Cactus grows on Sand and pricks critters,
   gfSim.sim.step();
   assert.equal(gfSim.world.grid[gfSim.world.idx(8, 11)], glowFlora, 'Glow Flora should grow even in Night mode');
 });
+
+test('v4 phase 4: Coral emits Oxygen and bleaches above 45C, Slime Mold seeks Seed and retreats from Salt', () => {
+  const { registry, world, sim } = makeSim(20, 20, () => 0.01);
+  const coral = registry.idOf('coral');
+  const water = registry.idOf('water');
+  const oxygen = registry.idOf('oxygen');
+  const slimeMold = registry.idOf('slime_mold');
+  const seed = registry.idOf('seed');
+  const salt = registry.idOf('salt');
+
+  // 1. Coral in water emits Oxygen and bleaches above 45C
+  world.setCell(10, 10, coral);
+  world.setCell(10, 9, water);
+  sim.step();
+  assert.ok(world.grid.includes(oxygen), 'Underwater Coral should emit Oxygen');
+
+  world.heat[world.idx(10, 10)] = 55;
+  sim.step();
+  assert.equal(world.state[world.idx(10, 10)], 1, 'Coral should bleach (state=1) above 45C');
+
+  // 2. Slime Mold grows toward Seed and dies/retreats on Salt
+  const smSim = makeSim(20, 20, () => 0.01);
+  const wall = registry.idOf('wall');
+  smSim.world.setCell(11, 11, wall);
+  smSim.world.setCell(10, 11, wall);
+  smSim.world.setCell(12, 11, wall);
+  smSim.world.setCell(8, 10, slimeMold);
+  smSim.world.setCell(11, 10, seed);
+  smSim.sim.step();
+  assert.equal(smSim.world.grid[smSim.world.idx(9, 10)], slimeMold, 'Slime Mold should extend toward nearby Seed');
+
+  smSim.world.setCell(7, 10, salt);
+  smSim.sim.step();
+  assert.equal(smSim.world.grid[smSim.world.idx(8, 10)], EMPTY_ID, 'Slime Mold touching Salt should retreat/clear');
+});
