@@ -32,7 +32,7 @@ Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density
 
 ## Highlights
 
-- **70+ Materials & Custom Material Studio:** Built-in solids, powders, liquids, gases, organics, energy, tools, and critters—including `Mirror`, `Crystal`, `Oobleck`, `Antimatter`, `Neutron`, `Helium`, `Cloud`, `White Dwarf`, `Neutron Star`, and `CPU Block`—plus an in-app **Custom Material** modal.
+- **70+ Materials & Custom Material Studio:** Built-in solids, powders, liquids, gases, organics, energy, cosmic, circuits, tools, and critters—including `Mirror`, `Crystal`, `Oobleck`, `Antimatter`, `Neutron`, `Helium`, `Cloud`, `White Dwarf`, `Neutron Star`, `White Hole`, and `CPU Block`—plus an in-app **Custom Material** modal.
 - **Multi-Mode Physics Engine (`Earth`, `Space`, `EM / Plasma`, `Pressure Lab`):** Tune gravity, vacuum (`-200°C` background & radiative cooling), `MacroGrid` (`21×13`) self-gravity accretion, inverse-square EM fields, and 4-neighbor compressible air pressure/shockwaves (`Glass → Sand`, pressure-dependent boiling).
 - **Astrophysics, Optics & Nuclear Fission:** `Hydrogen → Helium → Iron` stellar fusion, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar/magnetar jets, `Black Hole`, and `Kilonova` mergers), gravitational lensing & time dilation, directional `Laser` reflection/refraction, and `Neutron` moderation/fission/absorption.
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
@@ -47,12 +47,12 @@ Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density
 | Input / Control | Action |
 | :--- | :--- |
 | **Click / Drag** | Paint selected material/tool (or toggle `Switch` cells) |
-| **Tool** dropdown | `Circle`, `Square`, `Spray`, `Line`, `Rectangle`, `Fill`, `Select`, `Paste` |
+| **Tool** dropdown | `Circle`, `Square`, `Spray`, `Line`, `Rectangle`, `Slingshot`, `Fill`, `Select`, `Paste`, `Label` |
 | **View** dropdown | `Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`, `Tags` |
-| **Mode / Physics / Split** | Switch `Earth / Space / EM / Pressure`, tune laws, or toggle Split-Screen |
-| **Timeline** slider | Scrub back/forward frame-by-frame through recent snapshots |
-| **Speed** slider | `0.25×`, `0.5×`, `0.75×`, `1×`, `2×`, `3×`, `4×`, `5×` |
-| **Gravity / Temp** | `Normal / Zero-G / Inverted` gravity and `-30°C..600°C` ambient temp |
+| **Mode / Physics / Split** | Switch `Earth / Space / EM / Pressure`, tune laws (`Self-Gravity 0.25×–4×`), or toggle Split-Screen |
+| **Presets / Timeline** | Presets load paused at `T=0` (`1/1`); scrub Timeline or click `↺ Replay` |
+| **Speed** slider | `0.25×`, `0.5×`, `0.75×`, `1×`, `2×`, `3×`, `4×`, `5×`, `10×`, `20×` |
+| **Gravity / Temp** | `Normal / Zero-G / Inverted` gravity and ambient temp slider + `✎` manual input |
 | **`R` / `↻ Dir`** | Rotate direction for `Conveyor`, `Fan`, and `Piston` (or auto-orient by drag) |
 | **`Night` / `Sound` / `?`** | Toggle Night Mode lighting, procedural WebAudio SFX, or `?` Reaction Guide |
 | **`Record` / `Worker`** | Record `.webm` timelapse video or offload simulation to a Web Worker |
@@ -81,7 +81,7 @@ Runs `node --test tests/*.test.js` (**72 unit tests** covering movement, density
 │   │   ├── Simulation.js       # 6-step tick pipeline, time dilation, vacuum cooling
 │   │   ├── TimelineBuffer.js   # 120-frame ring buffer for timeline scrubbing
 │   │   ├── sim.worker.js       # Web Worker simulation offload
-│   │   └── presets.js          # 18 curated presets & procedural terrain generator
+│   │   └── presets.js          # 26 curated presets & procedural terrain generator
 │   ├── entities/
 │   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
 │   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome
