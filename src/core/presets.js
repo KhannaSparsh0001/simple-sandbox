@@ -1320,6 +1320,7 @@ export function loadPreset(world, presetId) {
 
   if (presetId === 'terraformer') {
     world.setMode('space');
+    world.gravity = 1;
     const wall = id('wall');
     const glass = id('glass');
     const dirt = id('dirt');
@@ -1342,7 +1343,7 @@ export function loadPreset(world, presetId) {
     fillBox(world, 135, 50, 195, 72, glass);
     fillBox(world, 138, 53, 192, 68, water);
     fillBox(world, 158, 70, 172, 72, door);
-    world.setCell(125, 60, sw);
+    fillBox(world, 124, 59, 125, 61, sw);
     for (let x = 126; x <= 157; x++) world.setCell(x, 60, wire);
 
     fillBox(world, 60, 142, 68, 148, heater);
@@ -1355,7 +1356,7 @@ export function loadPreset(world, presetId) {
 
     world.critters.spawn('tardigrade', 150, 145, { energy: 120 });
     world.critters.spawn('tardigrade', 180, 145, { energy: 120 });
-    world.addLabel(165, 30, 'Click Switch to Flood & Terraform');
+    world.addLabel(165, 30, 'Click Switch to Flood & Grow');
     return true;
   }
 

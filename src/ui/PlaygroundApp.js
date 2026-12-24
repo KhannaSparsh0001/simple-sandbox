@@ -540,15 +540,43 @@ export function mountPlayground(root = document) {
       renderPreview();
       return;
     }
-    const clickedIdx = world.idx(hoverCell.x, hoverCell.y);
     const switchId = registry.idOf('switch');
-    if (selected !== ERASER_ID && world.grid[clickedIdx] === switchId && selected !== switchId) {
-      world.pushUndo();
-      world.state[clickedIdx] ^= 128;
-      world.wake(hoverCell.x, hoverCell.y);
-      sound.playSwitch();
-      renderFrame();
-      return;
+    if (selected !== ERASER_ID && selected !== switchId) {
+      let swX = -1;
+      let swY = -1;
+      let bestD2 = 9;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = hoverCell.x + dx;
+          const yy = hoverCell.y + dy;
+          if (!world.inside(xx, yy)) continue;
+          if (world.grid[world.idx(xx, yy)] === switchId) {
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              swX = xx;
+              swY = yy;
+            }
+          }
+        }
+      }
+      if (swX !== -1) {
+        world.pushUndo();
+        // Toggle the Switch cell and any adjacent Switch block cells together
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = swX + dx;
+            const yy = swY + dy;
+            if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === switchId) {
+              world.state[world.idx(xx, yy)] ^= 128;
+              world.wake(xx, yy);
+            }
+          }
+        }
+        sound.playSwitch();
+        renderFrame();
+        return;
+      }
     }
     if (shapeMode === 'label') {
       openLabelModal(hoverCell.x, hoverCell.y);
