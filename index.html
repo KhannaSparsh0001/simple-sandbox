@@ -67,26 +67,34 @@
             <option value="">Load preset...</option>
           </select>
           <button id="replayPreset" title="Replay last loaded preset" disabled>↻ Replay</button>
-          <button id="rain">Rain</button><button id="custom">Custom material</button>
-          <button id="save">Save PNG</button><button id="saveWorld">Save world</button>
-          <button id="loadWorld">Load world</button><button id="fullscreen">Fullscreen</button>
-          <button id="reset">Reset world</button><button id="share">Share link</button>
-          <button id="recordBtn" title="Record timelapse WebM video">Record</button>
-          <button id="workerBtn" title="Offload simulation to Web Worker">Worker: off</button>
+          <button id="rain">Rain</button><button id="custom">+ Material</button>
           <select id="stampSelect" class="preset-select" aria-label="Load saved stamp">
             <option value="">Stamps...</option>
           </select>
+          <button id="reset">Reset</button>
+          <details class="more-menu">
+            <summary>File &amp; Tools ▾</summary>
+            <div class="more-menu-grid">
+              <button id="saveWorld">Save JSON</button>
+              <button id="loadWorld">Load JSON</button>
+              <button id="save">Save PNG</button>
+              <button id="share">Share link</button>
+              <button id="recordBtn" title="Record timelapse WebM video">Record</button>
+              <button id="workerBtn" title="Offload simulation to Web Worker">Worker: off</button>
+              <button id="fullscreen">Fullscreen</button>
+            </div>
+          </details>
           <input id="worldFile" type="file" accept="application/json" hidden>
         </div>
       </aside>
       <section class="stage">
         <div class="toolbar">
           <div class="tb-group">
-            <button id="pause">Pause</button>
-            <button id="step">Step</button>
-            <button id="undo">Undo</button>
-            <button id="redo">Redo</button>
-            <button id="clear">Clear</button>
+            <button id="pause" class="icon-tool" title="Pause / Resume simulation">⏸</button>
+            <button id="step" class="icon-tool" title="Step 1 tick">⏭</button>
+            <button id="undo" class="icon-tool" title="Undo (Ctrl+Z)">↩</button>
+            <button id="redo" class="icon-tool" title="Redo (Ctrl+Y)">↪</button>
+            <button id="clear" class="icon-tool" title="Clear canvas">🗑</button>
           </div>
           <div class="tb-group tb-sliders">
             <label class="tb-slider">
@@ -95,7 +103,7 @@
             </label>
             <label class="tb-slider">
               <span>Speed <strong id="speedVal">2×</strong></span>
-              <input id="speed" type="range" min="0" max="7" step="1" value="5">
+              <input id="speed" type="range" min="0" max="9" step="1" value="4">
             </label>
           </div>
           <div class="tb-group">
@@ -113,10 +121,10 @@
                 <option value="label">Label</option>
               </select>
             </label>
-            <button id="rotateBtn" title="Rotate directional tool (R)">↻ Dir</button>
+            <button id="rotateBtn" title="Rotate directional tool (R)" hidden>↻ Dir</button>
             <button id="entityModeBtn" title="Toggle 1-pixel Cell vs Hybrid Entity placement" hidden>Spawn: Cell</button>
-            <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled>Copy</button>
-            <button id="saveStampBtn" title="Save selection as reusable stamp" disabled>Save stamp</button>
+            <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled hidden>Copy</button>
+            <button id="saveStampBtn" title="Save selection as reusable stamp" disabled hidden>Save stamp</button>
             <label class="tb-select">
               <span>Mode</span>
               <select id="modeSelect" aria-label="Simulation mode">
@@ -127,7 +135,7 @@
               </select>
             </label>
             <button id="physicsBtn" title="Configure world physics laws">Physics</button>
-            <button id="splitBtn" title="Toggle Split-Screen Multiverse comparison">Split: off</button>
+            <button id="splitBtn" class="icon-tool" title="Toggle Split-Screen Multiverse comparison">◫</button>
             <label class="tb-select" id="modeBWrap" hidden>
               <span>Pane B</span>
               <select id="modeSelectB" aria-label="Pane B simulation mode">
@@ -137,20 +145,27 @@
                 <option value="pressure">Pressure Lab</option>
               </select>
             </label>
-            <button id="syncSplitBtn" hidden title="Copy Pane A state into Pane B">Sync A → B</button>
+            <button id="syncSplitBtn" hidden title="Copy Pane A state into Pane B">Sync A→B</button>
             <label class="tb-select">
-              <span>Gravity</span>
+              <span>Grav</span>
               <select id="gravity" aria-label="Gravity mode">
                 <option value="1" selected>Normal</option>
                 <option value="0">Zero-G</option>
                 <option value="-1">Inverted</option>
               </select>
             </label>
-            <label class="tb-slider">
-              <span>Temp <strong id="ambientVal">20°</strong></span>
-              <input id="ambientTemp" type="range" min="-200" max="600" value="20" step="10"
-                aria-label="Ambient temperature">
-            </label>
+            <div class="tb-temp-wrap">
+              <label class="tb-slider">
+                <span>Temp <strong id="ambientVal">20°</strong></span>
+                <input id="ambientTemp" type="range" min="-200" max="600" value="20" step="10"
+                  aria-label="Ambient temperature">
+              </label>
+              <button id="ambientEditBtn" class="icon-tool" title="Type exact ambient temperature (°C)">✎</button>
+              <div id="ambientManualWrap" class="ambient-manual" hidden>
+                <input id="ambientInput" type="number" min="-270" max="10000" step="1" value="20" aria-label="Exact temperature in °C">
+                <button id="ambientApplyBtn" type="button">Set</button>
+              </div>
+            </div>
             <label class="tb-select">
               <span>View</span>
               <select id="overlay" aria-label="View overlay">
@@ -163,16 +178,12 @@
                 <option value="tags">Tags</option>
               </select>
             </label>
-            <button id="inspect">Inspect: off</button>
-            <button id="nightBtn">Night: off</button>
-            <button id="sound">Sound: off</button>
-            <button id="notesBtn" title="Lab notes &amp; annotations">Notes</button>
-            <button id="resetView">Reset view</button>
-            <button id="guideBtn" title="Reaction &amp; Circuit Guide">?</button>
-            <label class="tb-slider" title="Timeline Scrubber (rewind / replay)">
-              <span>Timeline <strong id="timelineVal">0/0</strong></span>
-              <input id="timelineScrub" type="range" min="0" max="0" value="0" step="1">
-            </label>
+            <button id="inspect" class="icon-tool" title="Inspect cell / critter genome">🔍</button>
+            <button id="nightBtn" class="icon-tool" title="Toggle Night Mode">🌙</button>
+            <button id="sound" class="icon-tool" title="Toggle Sound SFX">🔊</button>
+            <button id="notesBtn" class="icon-tool" title="Lab notes &amp; annotations">📝</button>
+            <button id="resetView" class="icon-tool" title="Reset camera zoom &amp; pan">⌖</button>
+            <button id="guideBtn" class="icon-tool" title="Reaction &amp; Circuit Guide">?</button>
           </div>
         </div>
         <div id="labBanner" class="lab-banner" hidden>
@@ -189,6 +200,10 @@
             <canvas id="tags" aria-hidden="true"></canvas>
           </div>
           <canvas id="worldB" width="330" height="200" hidden aria-label="Split-screen multiverse canvas"></canvas>
+        </div>
+        <div class="timeline-bar" title="Timeline Scrubber (rewind / replay)">
+          <span>Timeline <strong id="timelineVal">0/0</strong></span>
+          <input id="timelineScrub" type="range" min="0" max="0" value="0" step="1">
         </div>
         <div class="hint"><span id="selectedLabel">Selected: Sand · click or drag to place</span><span
             id="hudStats"></span><span id="mode">RUNNING</span></div>

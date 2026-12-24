@@ -30,7 +30,7 @@ export function mountPlayground(root = document) {
   let paused = false;
   let hiddenPaused = false;
   let selected = registry.idOf('sand');
-  const SPEED_STEPS = [0.25, 0.5, 0.75, 1, 2, 3, 4, 5];
+  const SPEED_STEPS = [0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 10, 20];
   let brush = 5;
   let speed = 2;
   let speedAccum = 0;
@@ -448,6 +448,8 @@ export function mountPlayground(root = document) {
   function syncEntityModeVisibility(def) {
     if (!entityModeBtn) return;
     entityModeBtn.hidden = !def || !hybridEntityKeys.has(def.key);
+    const rotBtn = root.getElementById('rotateBtn');
+    if (rotBtn) rotBtn.hidden = !def || !directionalKeys.has(def.key);
   }
 
   function addToolButton(def, host, selectIt = false) {
@@ -726,7 +728,9 @@ export function mountPlayground(root = document) {
 
   root.getElementById('pause').onclick = () => {
     paused = !paused;
-    root.getElementById('pause').textContent = paused ? 'Resume' : 'Pause';
+    const pauseBtn = root.getElementById('pause');
+    pauseBtn.textContent = paused ? '▶' : '⏸';
+    pauseBtn.classList.toggle('is-active', paused);
     modeEl.textContent = paused || hiddenPaused ? 'PAUSED' : 'RUNNING';
     updateStatus();
   };
@@ -845,7 +849,8 @@ export function mountPlayground(root = document) {
     applyTransform();
     lastPresetId = '';
     replayPresetBtn.disabled = true;
-    root.getElementById('pause').textContent = 'Pause';
+    root.getElementById('pause').textContent = '⏸';
+    root.getElementById('pause').classList.remove('is-active');
     modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
     syncPhysicsUI();
     syncLabBanner();
@@ -927,7 +932,7 @@ export function mountPlayground(root = document) {
   if (splitBtn && canvasB) {
     splitBtn.addEventListener('click', () => {
       splitEnabled = !splitEnabled;
-      splitBtn.textContent = `Split: ${splitEnabled ? 'on' : 'off'}`;
+      splitBtn.classList.toggle('is-active', splitEnabled);
       canvasB.hidden = !splitEnabled;
       if (modeBWrap) modeBWrap.hidden = !splitEnabled;
       if (syncSplitBtn) syncSplitBtn.hidden = !splitEnabled;
@@ -955,7 +960,8 @@ export function mountPlayground(root = document) {
       paused = true;
       worldEpoch++;
       workerPending = false;
-      root.getElementById('pause').textContent = 'Resume';
+      root.getElementById('pause').textContent = '▶';
+      root.getElementById('pause').classList.add('is-active');
       root.getElementById('mode').textContent = 'PAUSED (TIMELINE)';
       timeline.restore(world, idx);
       sim.macro.resetFields();
@@ -1004,7 +1010,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('inspect').onclick = (e) => {
     inspect = !inspect;
-    e.target.textContent = 'Inspect: ' + (inspect ? 'on' : 'off');
+    e.target.classList.toggle('is-active', inspect);
     inspectInfoEl.textContent = inspect
       ? 'Move over a cell to inspect its material and temperature.'
       : 'Tip: pause to inspect a stable scene. Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · Wheel zoom · Space+drag pan.';
@@ -1012,7 +1018,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('sound').onclick = async (e) => {
     const on = sound.toggle();
-    e.target.textContent = 'Sound: ' + (on ? 'on' : 'off');
+    e.target.classList.toggle('is-active', on);
     if (on) {
       await sound.ctx?.resume?.();
       sound.playSwitch();
@@ -1021,7 +1027,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('nightBtn').onclick = (e) => {
     renderer.nightMode = !renderer.nightMode;
-    e.target.textContent = 'Night: ' + (renderer.nightMode ? 'on' : 'off');
+    e.target.classList.toggle('is-active', renderer.nightMode);
     renderFrame();
   };
 
@@ -1265,6 +1271,9 @@ export function mountPlayground(root = document) {
 
   root.getElementById('shape').addEventListener('change', (e) => {
     shapeMode = e.target.value;
+    const isSelect = shapeMode === 'select';
+    root.getElementById('copyBtn').hidden = !isSelect;
+    root.getElementById('saveStampBtn').hidden = !isSelect;
     renderPreview();
   });
 
@@ -1326,12 +1335,48 @@ export function mountPlayground(root = document) {
     world.wakeAll();
   });
 
-  root.getElementById('ambientTemp').addEventListener('input', (e) => {
-    const val = Number(e.target.value);
+  const ambientEditBtn = root.getElementById('ambientEditBtn');
+  const ambientManualWrap = root.getElementById('ambientManualWrap');
+  const ambientInput = root.getElementById('ambientInput');
+  const ambientApplyBtn = root.getElementById('ambientApplyBtn');
+
+  function applyAmbientTempValue(raw) {
+    const val = Math.max(-270, Math.min(10000, Math.round(Number(raw))));
+    if (!Number.isFinite(val)) return;
     world.ambientTemp = val;
     root.getElementById('ambientVal').textContent = `${val}°`;
+    root.getElementById('ambientTemp').value = String(Math.max(-200, Math.min(600, val)));
+    if (ambientInput) ambientInput.value = String(val);
     world.wakeAll();
+  }
+
+  root.getElementById('ambientTemp').addEventListener('input', (e) => {
+    applyAmbientTempValue(e.target.value);
   });
+
+  if (ambientEditBtn && ambientManualWrap && ambientInput && ambientApplyBtn) {
+    ambientEditBtn.addEventListener('click', () => {
+      ambientManualWrap.hidden = !ambientManualWrap.hidden;
+      if (!ambientManualWrap.hidden) {
+        ambientInput.value = String(world.ambientTemp);
+        ambientInput.focus();
+        ambientInput.select();
+      }
+    });
+    ambientApplyBtn.addEventListener('click', () => {
+      applyAmbientTempValue(ambientInput.value);
+      ambientManualWrap.hidden = true;
+    });
+    ambientInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyAmbientTempValue(ambientInput.value);
+        ambientManualWrap.hidden = true;
+      } else if (e.key === 'Escape') {
+        ambientManualWrap.hidden = true;
+      }
+    });
+  }
 
   root.getElementById('resetView').onclick = () => {
     zoom = 1;
