@@ -29,6 +29,11 @@ export const PRESETS = [
   { id: 'tidal', label: 'Roche Limit & Tidal Disruption', description: 'Space Mode: Black Hole shreds an orbiting Stone, Sand, and Snow moon into a glowing accretion spiral.' },
   { id: 'stellarlife', label: 'Stellar Collapse & Supernova', description: 'Space Mode: superheated Hydrogen/Helium/Iron core fuses and collapses into a Neutron Star supernova.' },
   { id: 'binary', label: 'Binary Star & Gravity Slingshot', description: 'Space Mode: Neutron Star + White Dwarf binary with accreting Hydrogen fuel and slingshotting comets.' },
+  { id: 'terrarium_v4', label: 'Closed-Loop Terrarium', description: 'Sealed Glass dome with Dirt, Water, CO2, Plants, Mushrooms, Ants, Bees, and Frogs cycling O2/nutrients.' },
+  { id: 'oasis', label: 'Desert Oasis & Cactus', description: 'Sand dunes with an underground Water spring, spiky Cactus flora, Ants, and burrowing Worms.' },
+  { id: 'reef', label: 'Coral Reef Thermal Stress', description: 'Underwater Coral & Algae oxygenating Fish; flip the Switch or heat >45C to observe coral bleaching.' },
+  { id: 'biodome', label: 'Orbital Bio-Dome (Space)', description: 'Space Mode: pressurized Glass habitat in -200C vacuum with CPU thermostat, Glow Flora, and outer Tardigrades.' },
+  { id: 'evolution_lab', label: 'Radiation Evolution Lab', description: 'CritterAgents forage inside a Glass lab; open the Door to expose them to Radioactive genome mutations.' },
 ];
 
 function mulberry32(seed) {
@@ -1023,6 +1028,194 @@ export function loadPreset(world, presetId) {
     world.addLabel(135, 80, 'Pulsar');
     world.addLabel(195, 80, 'White Dwarf');
     world.addLabel(65, 42, 'Gravity Slingshot Comets');
+    return true;
+  }
+
+  if (presetId === 'terrarium_v4') {
+    const glass = id('glass');
+    const dirt = id('dirt');
+    const water = id('water');
+    const co2 = id('co2');
+    const plant = id('plant');
+    const mushroom = id('mushroom');
+    const wood = id('wood');
+    const seed = id('seed');
+
+    // Sealed glass dome
+    fillBox(world, 40, 35, 290, 37, glass);
+    fillBox(world, 40, 35, 42, 175, glass);
+    fillBox(world, 288, 35, 290, 175, glass);
+    fillBox(world, 40, 173, 290, 175, glass);
+
+    fillBox(world, 43, 152, 287, 172, dirt);
+    fillBox(world, 130, 152, 195, 168, water);
+    fillBox(world, 75, 120, 115, 145, co2);
+    fillBox(world, 215, 120, 255, 145, co2);
+
+    for (let x = 65; x <= 110; x += 15) {
+      world.setCell(x, 151, plant);
+      world.state[world.idx(x, 151)] = 7;
+    }
+    for (let x = 210; x <= 265; x += 18) {
+      world.setCell(x, 151, plant);
+      world.state[world.idx(x, 151)] = 7;
+    }
+    fillBox(world, 230, 146, 240, 151, wood);
+    world.setCell(85, 151, mushroom);
+    world.setCell(245, 151, mushroom);
+    world.setCell(100, 150, seed);
+
+    for (let k = 0; k < 5; k++) world.critters.spawn('ant', 70 + k * 10, 148, { energy: 130 });
+    for (let k = 0; k < 4; k++) world.critters.spawn('bee', 90 + k * 35, 95, { energy: 130 });
+    world.critters.spawn('frog', 145, 146, { energy: 140 });
+    world.critters.spawn('frog', 180, 146, { energy: 140 });
+
+    world.addLabel(165, 48, 'Closed-Loop Biosphere (O2 / CO2)');
+    return true;
+  }
+
+  if (presetId === 'oasis') {
+    const sand = id('sand');
+    const stone = id('stone');
+    const water = id('water');
+    const cactus = id('cactus');
+
+    fillBox(world, 20, 168, 310, 178, stone);
+    fillBox(world, 20, 138, 310, 167, sand);
+    // Oasis basin
+    fillBox(world, 125, 142, 205, 160, water);
+
+    for (const cx of [55, 85, 235, 265, 285]) {
+      for (let h = 0; h < 10; h++) world.setCell(cx, 137 - h, cactus);
+    }
+    for (let k = 0; k < 4; k++) world.critters.spawn('ant', 65 + k * 12, 134, { energy: 120 });
+    for (let k = 0; k < 3; k++) world.critters.spawn('worm', 140 + k * 25, 162, { energy: 120 });
+
+    world.addLabel(165, 128, 'Desert Oasis');
+    world.addLabel(70, 118, 'Spiky Cactus');
+    return true;
+  }
+
+  if (presetId === 'reef') {
+    const glass = id('glass');
+    const stone = id('stone');
+    const sand = id('sand');
+    const water = id('water');
+    const coral = id('coral');
+    const algae = id('algae');
+    const co2 = id('co2');
+    const heater = id('heater');
+
+    fillBox(world, 45, 50, 285, 52, glass);
+    fillBox(world, 45, 50, 47, 175, glass);
+    fillBox(world, 283, 50, 285, 175, glass);
+    fillBox(world, 45, 173, 285, 175, glass);
+
+    fillBox(world, 48, 162, 282, 172, sand);
+    fillBox(world, 48, 70, 282, 161, water);
+    fillBox(world, 80, 158, 120, 162, stone);
+    fillBox(world, 180, 158, 230, 162, stone);
+
+    for (let x = 85; x <= 115; x += 6) {
+      for (let h = 0; h < 8; h++) world.setCell(x, 157 - h, coral);
+    }
+    for (let x = 185; x <= 225; x += 8) {
+      for (let h = 0; h < 10; h++) world.setCell(x, 157 - h, coral);
+    }
+    for (let x = 135; x <= 165; x += 5) world.setCell(x, 160, algae);
+    fillBox(world, 140, 140, 155, 148, co2);
+    fillBox(world, 52, 154, 58, 160, heater);
+
+    for (let k = 0; k < 5; k++) world.critters.spawn('fish', 100 + k * 25, 110, { energy: 130 });
+    world.addLabel(165, 62, 'Coral Bleaches >45C');
+    world.addLabel(72, 144, 'Heater');
+    return true;
+  }
+
+  if (presetId === 'biodome') {
+    world.setMode('space');
+    const glass = id('glass');
+    const dirt = id('dirt');
+    const water = id('water');
+    const plant = id('plant');
+    const glowFlora = id('glow_flora');
+    const heater = id('heater');
+    const wire = id('copper');
+
+    // Orbital glass habitat dome in -200C vacuum
+    fillBox(world, 80, 55, 250, 57, glass);
+    fillBox(world, 80, 55, 82, 155, glass);
+    fillBox(world, 248, 55, 250, 155, glass);
+    fillBox(world, 80, 153, 250, 155, glass);
+
+    fillBox(world, 83, 138, 247, 152, dirt);
+    fillBox(world, 145, 138, 185, 148, water);
+    fillBox(world, 86, 132, 92, 136, heater);
+    fillBox(world, 238, 132, 244, 136, heater);
+    for (let x = 93; x <= 105; x++) world.setCell(x, 134, wire);
+    world.machines.addMachine(world, 'cpu', 106, 133, { rule: 'temp < 20', dir: 2 });
+
+    // Warm interior to 22C at T=0
+    for (let y = 58; y < 153; y++) {
+      for (let x = 83; x < 248; x++) {
+        world.heat[world.idx(x, y)] = 22;
+      }
+    }
+
+    for (let x = 105; x <= 135; x += 10) {
+      world.setCell(x, 137, plant);
+      world.state[world.idx(x, 137)] = 6;
+    }
+    for (let x = 195; x <= 225; x += 10) {
+      world.setCell(x, 137, glowFlora);
+    }
+    world.critters.spawn('bee', 165, 95, { energy: 130 });
+    world.critters.spawn('ant', 120, 135, { energy: 130 });
+
+    // Outer vacuum Tardigrades (dormant until warmed in water)
+    world.critters.spawn('tardigrade', 50, 100, { energy: 120 });
+    world.critters.spawn('tardigrade', 280, 100, { energy: 120 });
+
+    world.addLabel(165, 44, 'Orbital Bio-Dome (-200C Vacuum)');
+    world.addLabel(45, 86, 'Tardigrade');
+    return true;
+  }
+
+  if (presetId === 'evolution_lab') {
+    const wall = id('wall');
+    const dirt = id('dirt');
+    const water = id('water');
+    const plant = id('plant');
+    const rad = id('radioactive');
+    const wire = id('copper');
+    const sw = id('switch');
+    const door = id('door');
+
+    fillBox(world, 40, 165, 290, 175, wall);
+    fillBox(world, 40, 50, 44, 175, wall);
+    fillBox(world, 286, 50, 290, 175, wall);
+    fillBox(world, 40, 50, 290, 54, wall);
+
+    // Dividing wall with controllable Door
+    fillBox(world, 185, 54, 188, 125, wall);
+    fillBox(world, 185, 126, 188, 164, door);
+    world.setCell(186, 48, sw);
+    for (let y = 49; y <= 55; y++) world.setCell(186, y, wire);
+
+    // Left: lush habitat; Right: Radioactive chamber
+    fillBox(world, 45, 148, 184, 164, dirt);
+    fillBox(world, 95, 148, 135, 160, water);
+    for (let x = 60; x <= 170; x += 18) {
+      world.setCell(x, 147, plant);
+      world.state[world.idx(x, 147)] = 6;
+    }
+    fillBox(world, 225, 145, 265, 164, rad);
+
+    for (let k = 0; k < 6; k++) world.critters.spawn('ant', 65 + k * 15, 144, { energy: 140 });
+    for (let k = 0; k < 4; k++) world.critters.spawn('firefly', 80 + k * 20, 100, { energy: 140 });
+
+    world.addLabel(115, 65, 'Habitat (Click Switch to open Door)');
+    world.addLabel(240, 130, 'Radioactive Mutator');
     return true;
   }
 
