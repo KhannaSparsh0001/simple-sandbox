@@ -28,14 +28,6 @@ function tryDisplace(world, a, b, allowSameClass = true) {
 export function movePowder(world, x, y, i, rng = Math.random) {
   const g = world.gravity ?? 1;
   if (g === 0) {
-    if (rng() < 0.15) {
-      const dx = rng() < 0.5 ? -1 : 1;
-      const dy = rng() < 0.5 ? -1 : 1;
-      if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === EMPTY_ID) {
-        world.swap(i, world.idx(x + dx, y + dy));
-        return true;
-      }
-    }
     return false;
   }
 

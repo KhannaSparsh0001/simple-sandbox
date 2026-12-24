@@ -196,8 +196,12 @@ export class Simulation {
       w.machines.step(w, this.tick);
     }
 
-    // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up.
-    for (let y = w.height - 1; y >= 0; y--) {
+    // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up (or top-down under inverted gravity).
+    const grav = w.gravity ?? 1;
+    const yStart = grav < 0 ? 0 : w.height - 1;
+    const yEnd = grav < 0 ? w.height : -1;
+    const yStep = grav < 0 ? 1 : -1;
+    for (let y = yStart; y !== yEnd; y += yStep) {
       const cy = y >> 4;
       for (let k = 0; k < w.width; k++) {
         const x = leftToRight ? k : w.width - 1 - k;
@@ -258,10 +262,10 @@ export class Simulation {
               }
             }
             if (Math.abs(gx) > 0.002) {
-              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + gx * 0.45));
+              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + gx * 0.65));
             }
             if (Math.abs(gy) > 0.002) {
-              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + gy * 0.45));
+              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + gy * 0.65));
             }
           }
           if (w.vx[i] !== 0 || w.vy[i] !== 0) {

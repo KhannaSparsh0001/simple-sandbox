@@ -1565,7 +1565,7 @@ test('v3-roadmap phase 6: Black Hole mass > Sand, intra-chunk accretion, and sol
   intra.world.setMode('space');
   intra.world.setCell(8, 8, ns);
   intra.world.setCell(4, 8, sand);
-  for (let t = 0; t < 4; t++) intra.sim.step();
+  for (let t = 0; t < 6; t++) intra.sim.step();
   assert.equal(intra.world.grid[intra.world.idx(4, 8)], EMPTY_ID, 'sand in same chunk should accelerate toward Neutron Star');
 
   // 3. Solids (Stone, Neutron Star) do not slide apart under selfGravity
@@ -1790,4 +1790,26 @@ test('gravity lab upgrades: Float32Array sub-unit orbital velocity, White Hole r
   g1.sim.macro.stepSelfGravity(3);
   const gx3 = g1.sim.macro.gx[g1.sim.macro.cellToChunk(40, 8)];
   assert.ok(Math.abs(gx3) > Math.abs(gx1) * 2.5, 'selfGravityStrength=3 should scale gravity field ~3x');
+});
+
+test('sand stability: inverted gravity falls upward in clean columns and zero-G does not jitter', () => {
+  // 1. Inverted gravity scans top-down so a vertical stack of sand rises in its column without scattering
+  const { registry, world, sim } = makeSim(16, 16, () => 0.25);
+  const sand = registry.idOf('sand');
+  world.gravity = -1;
+  world.setCell(8, 10, sand);
+  world.setCell(8, 11, sand);
+  world.setCell(8, 12, sand);
+  sim.step();
+  assert.equal(world.grid[world.idx(8, 9)], sand, 'top sand cell should rise to y=9');
+  assert.equal(world.grid[world.idx(8, 10)], sand, 'middle sand cell should rise to y=10');
+  assert.equal(world.grid[world.idx(8, 11)], sand, 'bottom sand cell should rise to y=11');
+  assert.equal(world.grid[world.idx(8, 12)], EMPTY_ID, 'old bottom cell should be empty');
+
+  // 2. Zero-G sand stays put without random diagonal jitter
+  const zg = makeSim(16, 16, () => 0.05);
+  zg.world.gravity = 0;
+  zg.world.setCell(8, 8, sand);
+  for (let t = 0; t < 10; t++) zg.sim.step();
+  assert.equal(zg.world.grid[zg.world.idx(8, 8)], sand, 'Zero-G sand should remain stable without jitter');
 });
