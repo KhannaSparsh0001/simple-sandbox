@@ -1980,3 +1980,34 @@ test('v4 phase 5: Frog hunts Ant/Firefly and Bee pollinates Plant into Seed and 
   beeSim.sim.step();
   assert.equal(beeSim.world.grid[beeSim.world.idx(14, 11)], honey, 'Bee near Wood should deposit Honey');
 });
+
+test('v4 phase 6: Spider lays Web trapping Firefly and Tardigrade enters/exits cryptobiosis in Space vacuum', () => {
+  // 1. Spider lays Web near Wall and Web traps Firefly CritterAgent
+  const { registry, world, sim } = makeSim(20, 20, () => 0.02);
+  const wall = registry.idOf('wall');
+  const web = registry.idOf('web');
+  world.setCell(10, 8, wall);
+  world.critters.spawn('spider', 10, 9, { energy: 100 });
+  sim.step();
+  assert.equal(world.grid[world.idx(10, 9)], web, 'Spider near Wall should lay Web');
+
+  const fly = world.critters.spawn('firefly', 10, 9, { vx: 1.5, vy: 1.5, energy: 100 });
+  sim.step();
+  assert.equal(fly.vx, 0, 'Web should trap Firefly vx');
+  assert.equal(fly.vy, 0, 'Web should trap Firefly vy');
+
+  // 2. Tardigrade survives -200C Space vacuum in cryptobiosis and wakes in warm Water
+  const tarSim = makeSim(20, 20, () => 0.1);
+  tarSim.world.setMode('space');
+  const water = tarSim.registry.idOf('water');
+  const tardigrade = tarSim.world.critters.spawn('tardigrade', 10, 10, { energy: 100 });
+  for (let t = 0; t < 10; t++) tarSim.sim.step();
+  assert.equal(tardigrade.alive, true, 'Tardigrade should survive -200C Space vacuum');
+  assert.equal(tardigrade.dormant, true, 'Tardigrade should enter cryptobiosis in cold vacuum');
+  assert.equal(tardigrade.energy, 100, 'Dormant Tardigrade should not lose energy');
+
+  tarSim.world.setCell(10, 10, water);
+  tarSim.world.heat[tarSim.world.idx(10, 10)] = 25;
+  tarSim.sim.step();
+  assert.equal(tardigrade.dormant, false, 'Tardigrade should wake up in warm Water');
+});

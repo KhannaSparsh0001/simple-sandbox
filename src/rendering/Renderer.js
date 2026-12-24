@@ -390,6 +390,14 @@ export class Renderer {
           d[p] = clampByte(242 + (glow >> 1)); d[p + 1] = clampByte(142 + glow); d[p + 2] = clampByte(64 + glow);
         } else if (a.species === 'firefly') {
           d[p] = clampByte(225 + glow); d[p + 1] = 255; d[p + 2] = clampByte(95 + glow);
+        } else if (a.species === 'frog') {
+          d[p] = clampByte(74 + (glow >> 1)); d[p + 1] = clampByte(222 + glow); d[p + 2] = clampByte(128 + glow);
+        } else if (a.species === 'bee') {
+          d[p] = clampByte(250); d[p + 1] = clampByte(204 + (glow >> 1)); d[p + 2] = clampByte(21 + glow);
+        } else if (a.species === 'spider') {
+          d[p] = clampByte(110 + (glow >> 1)); d[p + 1] = clampByte(120 + (glow >> 1)); d[p + 2] = clampByte(138 + glow);
+        } else if (a.species === 'tardigrade') {
+          d[p] = clampByte(167 + glow); d[p + 1] = clampByte(139 + glow); d[p + 2] = clampByte(250);
         } else {
           d[p] = clampByte(218 + (glow >> 1)); d[p + 1] = clampByte(136 + glow); d[p + 2] = clampByte(153 + glow);
         }

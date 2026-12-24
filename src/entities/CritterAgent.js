@@ -32,6 +32,8 @@ export const SPECIES_DEFAULT_GENOME = {
   firefly: 0b0001_111_00_0010_100,
   frog: 0b0011_001_01_0011_100,
   bee: 0b0010_011_00_0010_101,
+  spider: 0b0100_010_01_0010_100,
+  tardigrade: 0b0001_000_11_1111_010,
 };
 
 /**
@@ -50,6 +52,7 @@ export class CritterAgent {
     this.age = age;
     this.maxAge = maxAge;
     this.genome = genome ?? SPECIES_DEFAULT_GENOME[species] ?? 0x1234;
+    this.dormant = false;
     this.alive = true;
   }
 
@@ -60,15 +63,31 @@ export class CritterAgent {
   step(world, rng = Math.random, allAgents = null) {
     if (!this.alive) return null;
     const traits = this.traits;
-    this.age++;
-    this.energy -= 0.25 + 0.08 * traits.speed;
-
     const ix = Math.max(0, Math.min(world.width - 1, Math.round(this.x)));
     const iy = Math.max(0, Math.min(world.height - 1, Math.round(this.y)));
     const curIdx = world.idx(ix, iy);
     const localHeat = world.heat[curIdx];
+    const reg = world.registry;
+    const waterId = reg.idOf('water');
+    const inWater = world.grid[curIdx] === waterId;
 
-    if (localHeat > traits.heatTolerance || localHeat < -15) {
+    // Tardigrade cryptobiosis: survives -200C vacuum & radiation dormant, wakes in warm water
+    if (this.species === 'tardigrade') {
+      if (localHeat < -15 || (world.physics?.vacuum && !inWater)) {
+        this.dormant = true;
+        this.vx = 0;
+        this.vy = 0;
+        return null;
+      }
+      if (inWater && localHeat >= 0) {
+        this.dormant = false;
+      }
+    }
+
+    this.age++;
+    this.energy -= 0.25 + 0.08 * traits.speed;
+
+    if (this.species !== 'tardigrade' && (localHeat > traits.heatTolerance || localHeat < -15)) {
       this.energy -= (localHeat > traits.heatTolerance ? (localHeat - traits.heatTolerance) * 0.2 : 1.5);
     }
 
@@ -77,7 +96,6 @@ export class CritterAgent {
       return null;
     }
 
-    const reg = world.registry;
     const foodIds = new Set([
       reg.idOf('plant'),
       reg.idOf('seed'),
@@ -89,15 +107,23 @@ export class CritterAgent {
     if (this.species === 'bee') foodIds.add(reg.idOf('honey'));
     const radId = reg.idOf('radioactive');
     const toxicId = reg.idOf('toxic');
-    const waterId = reg.idOf('water');
     const cactusId = reg.idOf('cactus');
     const plantId = reg.idOf('plant');
     const leafId = reg.idOf('leaf');
     const seedId = reg.idOf('seed');
     const woodId = reg.idOf('wood');
+    const wallId = reg.idOf('wall');
+    const webId = reg.idOf('web');
     const honeyId = reg.idOf('honey');
     const antId = reg.idOf('ant');
     const fireflyId = reg.idOf('firefly');
+
+    // Web trap slows/stops flying insects
+    if ((this.species === 'firefly' || this.species === 'bee') && world.grid[curIdx] === webId) {
+      this.vx = 0;
+      this.vy = 0;
+      return null;
+    }
 
     // Frog predator: hunt nearby Ant / Firefly CritterAgents
     if (this.species === 'frog' && Array.isArray(allAgents) && this.energy < this.maxEnergy) {
@@ -146,6 +172,11 @@ export class CritterAgent {
             world.grid[world.idx(xx, yy + 1)] = honeyId;
             world.wake(xx, yy + 1);
             this.energy -= 15;
+          }
+        } else if (this.species === 'spider' && (m === wallId || m === woodId) && rng() < 0.08) {
+          if (yy + 1 < world.height && world.grid[world.idx(xx, yy + 1)] === EMPTY_ID) {
+            world.grid[world.idx(xx, yy + 1)] = webId;
+            world.wake(xx, yy + 1);
           }
         } else if (!ate && this.species !== 'frog' && foodIds.has(m) && this.energy < (this.species === 'bee' && m === honeyId ? 80 : this.maxEnergy)) {
           world.grid[j] = EMPTY_ID;
@@ -203,6 +234,7 @@ export class CritterAgent {
       nMat === EMPTY_ID ||
       nDef?.class === 'liquid' ||
       nDef?.class === 'gas' ||
+      ((this.species === 'spider' || this.species === 'firefly' || this.species === 'bee') && nMat === webId) ||
       (this.species === 'worm' && (nMat === reg.idOf('dirt') || nMat === reg.idOf('sand')));
 
     if (passable) {

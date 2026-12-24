@@ -12,9 +12,10 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
   const fireId = reg.idOf('fire');
   const lavaId = reg.idOf('lava');
   const acidId = reg.idOf('acid');
+  const tardigradeId = reg.idOf('tardigrade');
 
-  // Hazard check: extreme temperature or adjacent fire/lava/acid kills critters.
-  if (world.heat[i] > 65 || world.heat[i] < -10) {
+  // Hazard check: extreme temperature or adjacent fire/lava/acid kills critters (Tardigrade survives cold/vacuum).
+  if (world.heat[i] > 65 || (m !== tardigradeId && world.heat[i] < -10)) {
     world.grid[i] = EMPTY_ID;
     world.life[i] = 0;
     world.state[i] = 0;
@@ -42,6 +43,8 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
   const wormId = reg.idOf('worm');
   const frogId = reg.idOf('frog');
   const beeId = reg.idOf('bee');
+  const spiderId = reg.idOf('spider');
+  const webId = reg.idOf('web');
   const g = world.gravity ?? 1;
 
   if (m === antId) {

@@ -37,6 +37,7 @@ function getReactionIds(reg) {
     glow_flora: reg.idOf('glow_flora'),
     coral: reg.idOf('coral'),
     slime_mold: reg.idOf('slime_mold'),
+    web: reg.idOf('web'),
     seed: reg.idOf('seed'),
     worm: reg.idOf('worm'),
     dirt: reg.idOf('dirt'),
@@ -556,6 +557,23 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
     }
     movePowder(world, x, y, i, rng);
+    return;
+  }
+
+  if (m === ID.web) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        if (world.grid[world.idx(xx, yy)] === ID.water && rng() < 0.15) {
+          world.grid[i] = EMPTY_ID;
+          world.wake(x, y);
+          return;
+        }
+      }
+    }
     return;
   }
 

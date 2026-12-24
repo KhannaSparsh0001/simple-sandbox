@@ -453,7 +453,7 @@ export function mountPlayground(root = document) {
     }
   }
 
-  const hybridEntityKeys = new Set(['ant', 'fish', 'firefly', 'worm', 'piston', 'door', 'conveyor']);
+  const hybridEntityKeys = new Set(['ant', 'fish', 'firefly', 'worm', 'frog', 'bee', 'spider', 'tardigrade', 'piston', 'door', 'conveyor']);
   let entitySpawnMode = 'cell'; // 'cell' | 'entity'
   const entityModeBtn = root.getElementById('entityModeBtn');
   if (entityModeBtn) {
