@@ -952,14 +952,57 @@ export function mountPlayground(root = document) {
     renderFrame();
   };
 
-  const presetSelect = root.getElementById('presetSelect');
+  const presetBtn = root.getElementById('presetBtn');
   const replayPresetBtn = root.getElementById('replayPreset');
-  PRESETS.forEach((p) => {
-    const opt = document.createElement('option');
-    opt.value = p.id;
-    opt.textContent = p.label;
-    presetSelect.appendChild(opt);
-  });
+  const presetModal = root.getElementById('presetModal');
+  const presetSearch = root.getElementById('presetSearch');
+  const presetGrid = root.getElementById('presetGrid');
+  const presetCatTabs = root.getElementById('presetCatTabs');
+  let activePresetCategory = 'all';
+
+  const presetCategoryLabels = {
+    biosphere: 'Biosphere',
+    space: 'Space & Gravity',
+    circuits: 'Circuits & Logic',
+    physics: 'Physics & Chem',
+  };
+
+  function renderPresetCards() {
+    if (!presetGrid) return;
+    const q = (presetSearch?.value || '').trim().toLowerCase();
+    presetGrid.innerHTML = '';
+    const filtered = PRESETS.filter((p) => {
+      const catMatch = activePresetCategory === 'all' || p.category === activePresetCategory;
+      const textMatch = !q || p.label.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+      return catMatch && textMatch;
+    });
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'preset-empty';
+      empty.textContent = 'No presets match that filter.';
+      presetGrid.appendChild(empty);
+      return;
+    }
+    for (const p of filtered) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `preset-card${p.id === lastPresetId ? ' is-active' : ''}`;
+      card.innerHTML = `
+        <div class="preset-card-head">
+          <strong>${p.label}</strong>
+          <span class="preset-badge">${presetCategoryLabels[p.category] || 'Scene'}</span>
+        </div>
+        <p>${p.description}</p>
+      `;
+      card.onclick = () => {
+        lastPresetId = p.id;
+        applyPresetAtZero(p.id);
+        presetModal?.close();
+      };
+      presetGrid.appendChild(card);
+    }
+  }
+
   function applyPresetAtZero(id) {
     worldEpoch++;
     workerPending = false;
@@ -976,18 +1019,45 @@ export function mountPlayground(root = document) {
     modeEl.textContent = 'PAUSED (T=0)';
     bannerDismissed = false;
     syncLabBanner();
+    const activePreset = PRESETS.find((p) => p.id === id);
+    if (presetBtn && activePreset) {
+      presetBtn.title = `Active preset: ${activePreset.label}`;
+    }
     replayPresetBtn.disabled = false;
+    if (activePreset) {
+      replayPresetBtn.title = `Replay "${activePreset.label}" at T=0`;
+    }
     syncPhysicsUI();
     renderFrame();
     inspectInfoEl.textContent = 'Paused at T=0 — press Space or ▶ to run';
   }
 
-  presetSelect.addEventListener('change', () => {
-    if (!presetSelect.value) return;
-    lastPresetId = presetSelect.value;
-    applyPresetAtZero(lastPresetId);
-    presetSelect.value = '';
-  });
+  if (presetBtn && presetModal) {
+    presetBtn.onclick = () => {
+      renderPresetCards();
+      presetModal.showModal();
+      presetSearch?.focus();
+    };
+    root.getElementById('presetClose').onclick = () => presetModal.close();
+    presetModal.addEventListener('click', (e) => {
+      if (e.target === presetModal) presetModal.close();
+    });
+    presetSearch?.addEventListener('input', renderPresetCards);
+    presetCatTabs?.querySelectorAll('.cat-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activePresetCategory = tab.dataset.pcat;
+        presetCatTabs.querySelectorAll('.cat-tab').forEach((t) => t.classList.toggle('active', t === tab));
+        renderPresetCards();
+      });
+    });
+    root.getElementById('presetRandomBtn').onclick = () => {
+      const pick = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+      if (!pick) return;
+      lastPresetId = pick.id;
+      applyPresetAtZero(pick.id);
+      presetModal.close();
+    };
+  }
   replayPresetBtn.onclick = () => {
     if (!lastPresetId) return;
     applyPresetAtZero(lastPresetId);

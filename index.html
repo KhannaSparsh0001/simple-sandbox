@@ -73,9 +73,7 @@
           </section>
         </div>
         <div class="actions secondary-actions">
-          <select id="presetSelect" class="preset-select" aria-label="Load preset scene">
-            <option value="">Load preset...</option>
-          </select>
+          <button id="presetBtn" title="Browse curated presets">Presets…</button>
           <button id="replayPreset" title="Replay last loaded preset" disabled>↻ Replay</button>
           <button id="rain">Rain</button><button id="custom">+ Material</button>
           <select id="stampSelect" class="preset-select" aria-label="Load saved stamp">
@@ -223,6 +221,26 @@
       </section>
     </div>
   </div>
+  <dialog id="presetModal" class="modal modal-wide" aria-labelledby="presetModalTitle">
+    <div class="modal-body">
+      <div class="modal-head">
+        <h2 id="presetModalTitle">Preset Scenes</h2>
+        <button type="button" id="presetClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="preset-toolbar">
+        <input id="presetSearch" class="search" type="search" placeholder="Search presets..." aria-label="Search presets">
+        <button type="button" id="presetRandomBtn">🎲 Random</button>
+      </div>
+      <div class="cat-tabs" id="presetCatTabs" role="tablist" aria-label="Preset categories">
+        <button type="button" class="cat-tab active" data-pcat="all" role="tab">All</button>
+        <button type="button" class="cat-tab" data-pcat="biosphere" role="tab">Biosphere</button>
+        <button type="button" class="cat-tab" data-pcat="space" role="tab">Space &amp; Gravity</button>
+        <button type="button" class="cat-tab" data-pcat="circuits" role="tab">Circuits &amp; Logic</button>
+        <button type="button" class="cat-tab" data-pcat="physics" role="tab">Physics &amp; Chem</button>
+      </div>
+      <div id="presetGrid" class="preset-grid"></div>
+    </div>
+  </dialog>
   <dialog id="customModal" class="modal" aria-labelledby="customModalTitle">
     <form id="customForm" method="dialog" novalidate>
       <div class="modal-head">
