@@ -1249,11 +1249,28 @@ export function mountPlayground(root = document) {
 
   const guideModal = root.getElementById('guideModal');
   const guideSearch = root.getElementById('guideSearch');
+  const guideCatTabs = root.getElementById('guideCatTabs');
+  let activeGuideCategory = 'all';
+
+  function filterGuide() {
+    const q = guideSearch.value.trim().toLowerCase();
+    root.querySelectorAll('#guideList .guide-group').forEach((group) => {
+      const catMatch = activeGuideCategory === 'all' || group.dataset.gcat === activeGuideCategory;
+      let visible = 0;
+      group.querySelectorAll('.guide-item').forEach((item) => {
+        const match = catMatch && (!q || item.textContent.toLowerCase().includes(q));
+        item.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      group.style.display = visible > 0 ? '' : 'none';
+    });
+  }
+
   root.getElementById('guideBtn').onclick = () => {
     guideSearch.value = '';
-    root.querySelectorAll('#guideList .guide-item, #guideList .guide-group').forEach((el) => {
-      el.style.display = '';
-    });
+    activeGuideCategory = 'all';
+    guideCatTabs?.querySelectorAll('.cat-tab').forEach((t) => t.classList.toggle('active', t.dataset.gcat === 'all'));
+    filterGuide();
     guideModal.showModal();
     guideSearch.focus();
   };
@@ -1261,16 +1278,12 @@ export function mountPlayground(root = document) {
   guideModal.addEventListener('click', (e) => {
     if (e.target === guideModal) guideModal.close();
   });
-  guideSearch.addEventListener('input', () => {
-    const q = guideSearch.value.trim().toLowerCase();
-    root.querySelectorAll('#guideList .guide-group').forEach((group) => {
-      let visible = 0;
-      group.querySelectorAll('.guide-item').forEach((item) => {
-        const match = !q || item.textContent.toLowerCase().includes(q);
-        item.style.display = match ? '' : 'none';
-        if (match) visible++;
-      });
-      group.style.display = visible > 0 ? '' : 'none';
+  guideSearch.addEventListener('input', filterGuide);
+  guideCatTabs?.querySelectorAll('.cat-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      activeGuideCategory = tab.dataset.gcat;
+      guideCatTabs.querySelectorAll('.cat-tab').forEach((t) => t.classList.toggle('active', t === tab));
+      filterGuide();
     });
   });
 

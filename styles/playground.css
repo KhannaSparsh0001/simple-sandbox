@@ -371,10 +371,15 @@ canvas {
   gap: 10px;
   max-height: 82vh;
 }
-.guide-box { padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 80vh; }
-.guide-list { overflow: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+.guide-box { padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 84vh; }
+.guide-list { overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; flex: 1; min-height: 0; }
+.guide-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
 .guide-group h3 {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -383,15 +388,15 @@ canvas {
 .guide-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
-  background: #111720;
-  border: 1px solid #26313d;
-  border-radius: 7px;
-  margin-bottom: 5px;
+  gap: 4px;
+  padding: 9px 11px;
+  background: #131b25;
+  border: 1px solid #283544;
+  border-radius: 8px;
   font-size: 12px;
 }
-.guide-item span { color: var(--muted); font-size: 11px; }
+.guide-item strong { color: #f1f5f9; }
+.guide-item span { color: var(--muted); font-size: 11px; line-height: 1.45; }
 .lab-banner {
   display: flex;
   align-items: center;

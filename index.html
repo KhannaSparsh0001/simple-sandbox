@@ -357,82 +357,83 @@
   <dialog id="guideModal" class="modal modal-wide" aria-labelledby="guideModalTitle">
     <div class="guide-box">
       <div class="modal-head">
-        <h2 id="guideModalTitle">Reaction &amp; Circuit Guide</h2>
+        <h2 id="guideModalTitle">Help, Reactions &amp; Lab Guide</h2>
         <button type="button" id="guideClose" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <input id="guideSearch" class="search" type="search" placeholder="Search reactions, circuits, shortcuts..."
+      <input id="guideSearch" class="search" type="search" placeholder="Search reactions, circuits, tools, space, biosphere, shortcuts..."
         aria-label="Search guide">
+      <div class="cat-tabs" id="guideCatTabs" role="tablist" aria-label="Guide categories">
+        <button type="button" class="cat-tab active" data-gcat="all" role="tab">All</button>
+        <button type="button" class="cat-tab" data-gcat="reactions" role="tab">Reactions</button>
+        <button type="button" class="cat-tab" data-gcat="circuits" role="tab">Circuits</button>
+        <button type="button" class="cat-tab" data-gcat="tools" role="tab">Tools &amp; Views</button>
+        <button type="button" class="cat-tab" data-gcat="space" role="tab">Space &amp; Physics</button>
+        <button type="button" class="cat-tab" data-gcat="biosphere" role="tab">Biosphere</button>
+        <button type="button" class="cat-tab" data-gcat="controls" role="tab">Controls</button>
+      </div>
       <div class="guide-list" id="guideList">
-        <div class="guide-group">
+        <div class="guide-group" data-gcat="reactions">
           <h3>Reactions &amp; Phase Changes</h3>
-          <div class="guide-item"><strong>Lava + Water → Stone</strong><span>Solidifies immediately on contact with
-              steam &amp; sizzle.</span></div>
-          <div class="guide-item"><strong>Sand &gt; 480°C → Glass</strong><span>Heat Sand with Lava or Laser to fuse
-              into Glass.</span></div>
-          <div class="guide-item"><strong>Water &gt; 100°C ↔ Steam &lt; 85°C</strong><span>Water boils into rising
-              Steam; Cooler condenses it back to Water.</span></div>
-          <div class="guide-item"><strong>Snow &gt; 2°C ↔ Water &lt; -5°C</strong><span>Snow melts to Water and freezes
-              back below -5°C.</span></div>
-          <div class="guide-item"><strong>Plastic &gt; 165°C → Oil</strong><span>Melts into flammable Oil when
-              overheated.</span></div>
-          <div class="guide-item"><strong>Oxygen + Fire → Boost</strong><span>Consumes Oxygen to extend Fire life and
-              heat.</span></div>
-          <div class="guide-item"><strong>CO₂ + Fire → Extinguish</strong><span>Heavy CO₂ sinks and smothers Fire into
-              Smoke.</span></div>
-          <div class="guide-item"><strong>Salt + Water → Dissolves</strong><span>Salt dissolves cleanly on contact with
-              Water.</span></div>
-          <div class="guide-item"><strong>Radioactive + Seed/Plant → Mutation</strong><span>Emits heat, sparks wires,
-              and mutates plants into Mushroom/Toxic gas.</span></div>
-          <div class="guide-item"><strong>Acid + Metal/Stone/Wood → Smoke</strong><span>Corrodes up to 6 cells per drop;
-              Glass resists Acid.</span></div>
+          <div class="guide-items">
+            <div class="guide-item"><strong>Lava + Water → Stone</strong><span>Solidifies immediately on contact, releasing rising Steam &amp; thermal heat.</span></div>
+            <div class="guide-item"><strong>Sand &gt; 480°C → Glass</strong><span>Heat Sand with Lava, Heater, or Laser to fuse it into transparent Glass.</span></div>
+            <div class="guide-item"><strong>Water ↔ Steam &amp; Ice/Snow</strong><span>Water boils above 100°C (or ~20°C in Space vacuum) and freezes below -5°C; Steam condenses below 85°C.</span></div>
+            <div class="guide-item"><strong>Plastic &gt; 165°C → Oil</strong><span>Melts into flammable liquid Oil when overheated; Iron melts above 1538°C.</span></div>
+            <div class="guide-item"><strong>Oxygen &amp; CO₂ vs Fire</strong><span>Oxygen fuels hotter, longer-lasting Fire; heavy CO₂ sinks and smothers Fire into Smoke.</span></div>
+            <div class="guide-item"><strong>Acid, Salt &amp; Radioactive</strong><span>Acid corrodes Metal/Stone/Wood (Glass resists); Salt dissolves in Water; Radioactive heats &amp; mutates plants/critters.</span></div>
+          </div>
         </div>
-        <div class="guide-group">
-          <h3>Circuits &amp; Devices</h3>
-          <div class="guide-item"><strong>Switch</strong><span>Click an existing Switch cell to toggle ON/OFF
-              permanently.</span></div>
-          <div class="guide-item"><strong>NOT Gate &amp; AND Gate</strong><span>NOT outputs right when left/top/bottom
-              are OFF; AND requires both top &amp; bottom ON.</span></div>
-          <div class="guide-item"><strong>Delay</strong><span>Buffers an incoming pulse for 10 ticks before emitting to
-              the right.</span></div>
-          <div class="guide-item"><strong>Pressure Plate, Sensor &amp; Timer</strong><span>Plate triggers on resting
-              matter; Sensor triggers on &gt;60°C or matter; Timer pulses every 20 ticks.</span></div>
-          <div class="guide-item"><strong>Door &amp; Lamp</strong><span>Powered Doors pass matter through; powered Lamps
-              glow bright yellow.</span></div>
-          <div class="guide-item"><strong>Conveyor, Fan &amp; Piston</strong><span>Press <code>R</code> or
-              <code>↻ Dir</code> (or drag) to orient direction.</span></div>
+        <div class="guide-group" data-gcat="circuits">
+          <h3>Circuits, Logic &amp; Machines</h3>
+          <div class="guide-items">
+            <div class="guide-item"><strong>Generator, Battery &amp; Switch</strong><span>Generator/Battery pulse power into adjacent Copper/Mercury wires; click an existing Switch cell to toggle ON/OFF.</span></div>
+            <div class="guide-item"><strong>NOT, AND &amp; Delay Gates</strong><span>NOT inverts inputs to the right; AND requires both top &amp; bottom ON; Delay buffers pulses by 10 ticks.</span></div>
+            <div class="guide-item"><strong>Plate, Sensor &amp; Timer</strong><span>Pressure Plate fires on resting weight; Sensor triggers on &gt;60°C or nearby matter; Timer pulses every 20 ticks.</span></div>
+            <div class="guide-item"><strong>Door, Lamp &amp; Conveyor</strong><span>Powered Doors let matter pass through; Lamps glow bright yellow; Conveyors carry matter along their direction.</span></div>
+            <div class="guide-item"><strong>Piston (Cell vs Entity)</strong><span>Pushes up to 3 cells; switch to <code>Spawn: Entity</code> for a rigid multi-cell extending/retracting Piston arm.</span></div>
+            <div class="guide-item"><strong>CPU Block</strong><span>Click to place a 2×2 programmable controller; click again to edit rules like <code>A &amp;&amp; temp &gt; 100</code> or <code>pressure &gt; 5</code>.</span></div>
+          </div>
         </div>
-        <div class="guide-group">
-          <h3>Special Tools &amp; Fields</h3>
-          <div class="guide-item"><strong>Wall</strong><span>Indestructible static barrier that blocks matter, blasts,
-              and black holes.</span></div>
-          <div class="guide-item"><strong>Heater &amp; Cooler</strong><span>Continuously heats or cools cells within a
-              ±4 pixel radius.</span></div>
-          <div class="guide-item"><strong>Generator &amp; Battery</strong><span>Power sources that energize connected
-              conductive wires and devices.</span></div>
-          <div class="guide-item"><strong>Laser &amp; Mirror</strong><span>Laser reflects off flat/diagonal Mirrors &amp; Steel, passes through Glass, refracts in Water, and bends near Black Holes/Neutron Stars.</span></div>
-          <div class="guide-item"><strong>Magnet &amp; Superconductors</strong><span>Pulls Iron/Steel; Copper/Metal cooled below -150°C sustains zero-resistance current &amp; levitates above Magnets.</span></div>
-          <div class="guide-item"><strong>Sponge &amp; Pump</strong><span>Sponge absorbs up to 10 Water (releases
-              &gt;60°C); Pump lifts liquids upward.</span></div>
-          <div class="guide-item"><strong>Black Hole, White Hole, Void &amp; Portal</strong><span>Black Hole pulls, tears solids at ±6px (Roche limit) &amp; consumes matter; White Hole repels matter &amp; injects pressure; Void deletes nearby cells; Portals teleport to nearest paired Portal.</span></div>
-          <div class="guide-item"><strong>Slingshot Tool</strong><span>Select <code>Slingshot</code> in the Tool menu, then drag from a launch point to throw orbiting clusters with custom initial velocity.</span></div>
-          <div class="guide-item"><strong>CPU Block</strong><span>Click to place a 2×2 programmable controller; click again to edit its condition (e.g. <code>A &amp;&amp; temp &gt; 100</code>).</span></div>
+        <div class="guide-group" data-gcat="tools">
+          <h3>Tools, Overlays &amp; Views</h3>
+          <div class="guide-items">
+            <div class="guide-item"><strong>Slingshot, Line &amp; Rect</strong><span>Select <code>Slingshot</code> in Tool, then drag from a point to launch orbiting clusters with custom velocity.</span></div>
+            <div class="guide-item"><strong>View Modes (6 Overlays)</strong><span><code>Material</code>, <code>Temperature</code> (heat map), <code>Density</code>, <code>Electric</code>, <code>Pressure</code> (red high / blue low + wind ticks), and <code>Fields</code> (orange mass / cyan charge).</span></div>
+            <div class="guide-item"><strong>🔍 Inspect &amp; 🏷 X-Ray Tags</strong><span><code>🔍</code> shows exact cell heat, flora stage/hydration, and critter genome; <code>🏷</code> shows floating material labels around your cursor on any view.</span></div>
+            <div class="guide-item"><strong>Laser, Mirror &amp; Water</strong><span>Laser reflects off flat/diagonal Mirrors &amp; Steel, passes through Glass, refracts in Water, and curves near Black Holes.</span></div>
+            <div class="guide-item"><strong>Heater, Cooler, Sponge &amp; Pump</strong><span>Heater/Cooler shift ±4px temp; Sponge absorbs 10 Water (releases &gt;60°C); Pump lifts liquids upward; Fan blows gases/light powders.</span></div>
+            <div class="guide-item"><strong>📝 Notes &amp; Canvas Labels</strong><span>Write lab descriptions in <code>📝</code>, or pick the <code>Label</code> tool to pin persistent callouts directly onto the canvas.</span></div>
+          </div>
         </div>
-        <div class="guide-group">
+        <div class="guide-group" data-gcat="space">
           <h3>Physics Modes, Space &amp; Exotic Matter</h3>
-          <div class="guide-item"><strong>Modes &amp; Physics Drawer</strong><span>Switch between <code>Earth</code>, <code>Space</code> (-200°C vacuum + self-gravity), <code>EM / Plasma</code>, and <code>Pressure Lab</code>, and tune <code>Self-Gravity</code> (<code>0.25×–4×</code>) or <code>Thermal rate</code>.</span></div>
-          <div class="guide-item"><strong>Stellar Fusion &amp; Neutron Stars</strong><span>Hot dense Hydrogen → Helium → Iron cores collapse into White Dwarfs, spinning Pulsar Neutron Stars, or Black Holes (Kilonova on collision).</span></div>
-          <div class="guide-item"><strong>Neutron Fission</strong><span>Radioactive emits Neutrons; Water moderates them, Wall absorbs them, and Radioactive fuel spikes in heat.</span></div>
-          <div class="guide-item"><strong>EM Induction, Electrolysis &amp; Clouds</strong><span>EM mode induces current across air gaps, splits Water into Hydrogen/Oxygen, and high Steam forms lightning Clouds.</span></div>
-          <div class="guide-item"><strong>Crystal, Oobleck &amp; Antimatter</strong><span>Crystal grows in cool Water; Oobleck hardens on impact; Antimatter annihilates matter into Plasma + shockwave.</span></div>
+          <div class="guide-items">
+            <div class="guide-item"><strong>4 Physics Modes + Sliders</strong><span><code>Earth</code>, <code>Space</code> (-200°C vacuum + self-gravity), <code>EM / Plasma</code>, and <code>Pressure Lab</code>. Open <code>Physics</code> to tune <code>Self-Gravity</code> (<code>0.25×–4×</code>) or <code>Thermal rate</code>.</span></div>
+            <div class="guide-item"><strong>Black Hole &amp; White Hole</strong><span>Black Hole pulls matter, shreds solids into Gravel at ±6px (Roche limit), and consumes at the horizon; White Hole repels matter &amp; injects pressure.</span></div>
+            <div class="guide-item"><strong>Stellar Fusion &amp; Neutron Stars</strong><span>Hot Hydrogen → Helium → Iron collapses into White Dwarfs or spinning Pulsar Neutron Stars (mergers trigger Kilonovas).</span></div>
+            <div class="guide-item"><strong>EM, Electrolysis &amp; Superconductors</strong><span>EM mode splits Water into H₂/O₂, induces current across air gaps, and cryocooled Copper/Metal (&lt;-150°C) levitates above Magnets.</span></div>
+            <div class="guide-item"><strong>Neutron Fission &amp; Shockwaves</strong><span>Radioactive emits Neutrons (Water moderates, Wall absorbs); high Pressure shatters Glass into Sand.</span></div>
+            <div class="guide-item"><strong>Crystal, Oobleck &amp; Antimatter</strong><span>Crystal grows in cool Water; Oobleck hardens on impact; Antimatter annihilates matter into Plasma + blast shockwave.</span></div>
+          </div>
         </div>
-        <div class="guide-group">
-          <h3>Biosphere, Critters, Timeline &amp; Shortcuts</h3>
-          <div class="guide-item"><strong>Photosynthesis &amp; Flora</strong><span>Hydrated Plants, Leaves &amp; Algae convert CO2 → Oxygen, branch canopies, and drop Seeds; Mushroom/Worm decay dead leaves into Dirt.</span></div>
-          <div class="guide-item"><strong>Biome Flora</strong><span>Vine hangs from ceilings, Cactus grows on Sand &amp; pricks critters, Glow Flora shines at night, Coral oxygenates water (bleaches &gt;45°C), and Slime Mold seeks nutrients.</span></div>
-          <div class="guide-item"><strong>Food Web &amp; Custom Life Forms</strong><span>Ant, Fish, Firefly, Worm, Frog (predator), Bee (pollinates + Honey), Spider (Web traps), and Tardigrade (Space cryptobiosis). Create custom species via <code>+ Material</code> → <code>Critter</code> and spawn with <code>Spawn: Entity</code>.</span></div>
-          <div class="guide-item"><strong>Presets, Timeline &amp; Split-Screen</strong><span>Presets load paused at <code>T=0</code> (press <code>Space</code> or <code>▶</code> to run); drag <code>Timeline</code> to rewind/replay, or click <code>Split</code> to compare two physics modes side-by-side.</span></div>
-          <div class="guide-item"><strong>Speed &amp; Manual Temp</strong><span>Run from <code>0.25×</code> up to <code>20×</code> speed, and click <code>✎</code> next to Temp to type exact ambient temperatures (<code>-200°C..2000°C</code>).</span></div>
-          <div class="guide-item"><strong>Navigation &amp; Reset View</strong><span>Wheel to zoom (1×–8×), <code>Space+Drag</code> to pan, <code>Reset view</code> recenters camera, <code>Ctrl+Z/Y</code> undo/redo, <code>Ctrl+C/V</code> copy/paste.</span></div>
+        <div class="guide-group" data-gcat="biosphere">
+          <h3>Biosphere, Flora &amp; Food Web</h3>
+          <div class="guide-items">
+            <div class="guide-item"><strong>Photosynthesis &amp; Decay</strong><span>Hydrated Plants, Leaves &amp; Algae convert CO₂ → Oxygen (pauses &lt;2°C or Night); Mushroom/Worm decompose dead Leaves &amp; Wood into Dirt.</span></div>
+            <div class="guide-item"><strong>Multi-Stage Plant Lifecycle</strong><span>Hydrated Seeds draw soil moisture, grow stems, branch anchored Leaf canopies, and drop new Seeds; Acid/Salt/Toxic wilt flora.</span></div>
+            <div class="guide-item"><strong>Biome Flora (5 Species)</strong><span><code>Vine</code> hangs from ceilings; <code>Cactus</code> grows on Sand &amp; pricks critters; <code>Glow Flora</code> shines at night; <code>Coral</code> oxygenates water (bleaches &gt;45°C); <code>Slime Mold</code> seeks nutrients.</span></div>
+            <div class="guide-item"><strong>Critters &amp; Food Web</strong><span><code>Ant</code>, <code>Fish</code>, <code>Firefly</code>, <code>Worm</code>, <code>Frog</code> (hunts Ants/Fireflies), <code>Bee</code> (pollinates Plants + makes <code>Honey</code>), <code>Spider</code> (spins <code>Web</code> traps), and <code>Tardigrade</code> (Space cryptobiosis).</span></div>
+            <div class="guide-item"><strong>Custom Life Forms (+ Material)</strong><span>Click <code>+ Material</code> → choose <code>Critter</code> class to set Habitat, Diet, Speed, Heat Tolerance &amp; Glow; spawn as evolving <code>CritterAgent</code>s via <code>Spawn: Entity</code>.</span></div>
+          </div>
+        </div>
+        <div class="guide-group" data-gcat="controls">
+          <h3>Presets, Timeline &amp; Shortcuts</h3>
+          <div class="guide-items">
+            <div class="guide-item"><strong>Presets at T=0 &amp; Replay</strong><span><code>Presets…</code> opens 35 categorized scenes, all paused at <code>T=0</code> so you can inspect or edit before pressing <code>Space</code> / <code>▶</code>; <code>↺ Replay</code> resets to <code>T=0</code>.</span></div>
+            <div class="guide-item"><strong>Timeline &amp; Split-Screen</strong><span>Drag <code>Timeline</code> to rewind/replay frames (scales automatically at high speeds); click <code>◫</code> Split to compare two physics modes side-by-side.</span></div>
+            <div class="guide-item"><strong>Speed &amp; Exact Temperature</strong><span>Run from <code>0.25×</code> up to <code>20×</code> speed; click <code>✎</code> next to Temp to type exact ambient temperatures (<code>-200°C..2000°C</code>).</span></div>
+            <div class="guide-item"><strong>Camera, History &amp; Stamps</strong><span><code>Wheel</code> zoom (1×–8×), <code>Space+Drag</code> pan, <code>⌖</code> reset view, <code>R</code> rotate tool, <code>Ctrl+Z/Y</code> undo/redo, <code>Ctrl+C/V</code> copy/paste, <code>File &amp; Tools</code> for JSON/PNG/Share/WebM.</span></div>
+          </div>
         </div>
       </div>
     </div>
