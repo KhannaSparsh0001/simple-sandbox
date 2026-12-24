@@ -1063,13 +1063,17 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.neutron) {
-    if (world.life[i] > 0 && --world.life[i] === 0) {
+    if (world.life[i] === 0) {
+      world.life[i] = 55;
+      world.wake(x, y);
+    } else if (--world.life[i] === 0) {
       world.grid[i] = EMPTY_ID;
       return;
     }
     if (world.vx[i] === 0 && world.vy[i] === 0) {
       world.vx[i] = rng() < 0.5 ? 2 : -2;
       world.vy[i] = rng() < 0.5 ? 1 : -1;
+      world.wake(x, y);
     }
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {

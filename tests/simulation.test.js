@@ -2082,3 +2082,13 @@ test('statsTracker: collects material, temp, bleached coral, critter evolution s
   for (let k = 0; k < 75; k++) tracker.sample(world, k);
   assert.equal(tracker.history.length, 60, 'StatsTracker history should be capped at maxSamples=60');
 });
+
+test('neutron single-cell: painted 1px Neutron wakes, keeps velocity in Earth mode, and moves without needing 2 blocks', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.1);
+  const neutron = registry.idOf('neutron');
+  world.setCell(6, 12, neutron);
+  sim.step();
+  sim.step();
+  assert.equal(world.grid[world.idx(6, 12)], EMPTY_ID, 'Single painted Neutron should move away from origin');
+  assert.ok(world.grid.includes(neutron), 'Single painted Neutron should stay alive and moving');
+});

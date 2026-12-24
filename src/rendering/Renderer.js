@@ -308,7 +308,7 @@ export class Renderer {
           d[p + 1] = 226;
           d[p + 2] = 220;
         } else if (grainIds.has(m)) {
-          const delta = ((hash2D(x, y) % 36) - 18);
+          const delta = ((hash2D(x, y) % 17) - 8);
           const c = m * 3;
           const lush = (m === plantId || m === leafId) && w.state[i] >= 4 ? 18 : 0;
           d[p] = clampByte(rgb[c] + delta);

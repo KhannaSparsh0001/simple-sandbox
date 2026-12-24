@@ -304,7 +304,7 @@ export class Simulation {
             }
 
             if (!blocked && steps > 0) {
-              if (!w.physics?.vacuum) {
+              if (!w.physics?.vacuum && cls !== 'energy') {
                 w.vx[curIdx] = Math.abs(w.vx[curIdx]) <= 1 ? 0 : w.vx[curIdx] - Math.sign(w.vx[curIdx]);
                 w.vy[curIdx] = Math.abs(w.vy[curIdx]) <= 1 ? 0 : w.vy[curIdx] - Math.sign(w.vy[curIdx]);
               }
