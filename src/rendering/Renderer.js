@@ -61,7 +61,7 @@ function getRendererIds(reg) {
       reg.idOf('metal'), reg.idOf('steel'), reg.idOf('copper'), reg.idOf('brick'),
     ]),
     grainIds: new Set([
-      reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
+      reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
       reg.idOf('clay'), reg.idOf('concrete'), reg.idOf('snow'), reg.idOf('ash'),
       reg.idOf('salt'), reg.idOf('plant'), reg.idOf('leaf'), reg.idOf('seed'),
       reg.idOf('gunpowder'), reg.idOf('algae'), reg.idOf('vine'), reg.idOf('cactus'), reg.idOf('glow_flora'),

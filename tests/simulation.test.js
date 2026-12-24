@@ -2092,3 +2092,33 @@ test('neutron single-cell: painted 1px Neutron wakes, keeps velocity in Earth mo
   assert.equal(world.grid[world.idx(6, 12)], EMPTY_ID, 'Single painted Neutron should move away from origin');
   assert.ok(world.grid.includes(neutron), 'Single painted Neutron should stay alive and moving');
 });
+
+test('sand unglitch: ballistic sand arcs under Earth gravity and keeps tangential velocity on floor graze', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.1);
+  const sand = registry.idOf('sand');
+  const wall = registry.idOf('wall');
+  for (let x = 0; x < 24; x++) world.setCell(x, 16, wall);
+
+  // Thrown horizontally at y=8 arcs downward under gravity
+  world.setCell(4, 8, sand);
+  world.vx[world.idx(4, 8)] = 2.5;
+  world.vy[world.idx(4, 8)] = 0;
+  for (let t = 0; t < 4; t++) sim.step();
+  let foundY = -1;
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
+      if (world.grid[world.idx(x, y)] === sand) foundY = y;
+    }
+  }
+  assert.ok(foundY > 8, 'Horizontally thrown Sand in Earth mode should arc downward under gravity');
+
+  // Vertical floor collision zeroes vy while preserving damped horizontal vx
+  const slideSim = makeSim(20, 20, () => 0.1);
+  for (let x = 0; x < 20; x++) slideSim.world.setCell(x, 12, wall);
+  slideSim.world.setCell(8, 11, sand);
+  slideSim.world.vx[slideSim.world.idx(8, 11)] = 2.0;
+  slideSim.world.vy[slideSim.world.idx(8, 11)] = 1.0;
+  slideSim.sim.step();
+  assert.equal(slideSim.world.vy[slideSim.world.idx(8, 11)], 0, 'Vertical collision should zero vy');
+  assert.ok(slideSim.world.vx[slideSim.world.idx(8, 11)] > 0, 'Vertical floor collision should preserve damped vx');
+});

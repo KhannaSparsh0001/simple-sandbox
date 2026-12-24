@@ -269,6 +269,9 @@ export class Simulation {
             }
           }
           if (w.vx[i] !== 0 || w.vy[i] !== 0) {
+            if (grav !== 0 && cls !== 'energy' && cls !== 'tool' && cls !== 'solid') {
+              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + 0.25 * grav));
+            }
             w.rx[i] += w.vx[i];
             w.ry[i] += w.vy[i];
             const sx = Math.trunc(w.rx[i]);
@@ -330,10 +333,22 @@ export class Simulation {
               if (m === reg.idOf('oobleck') && Math.abs(w.vx[curIdx]) + Math.abs(w.vy[curIdx]) >= 2) {
                 w.state[curIdx] = 8;
               }
-              w.vx[curIdx] = 0;
-              w.vy[curIdx] = 0;
-              w.rx[curIdx] = 0;
-              w.ry[curIdx] = 0;
+              const sideOpen = w.inside(hitX, curY) && w.grid[w.idx(hitX, curY)] === EMPTY_ID;
+              const vertOpen = w.inside(curX, hitY) && w.grid[w.idx(curX, hitY)] === EMPTY_ID;
+              if (hitX !== curX && (hitY === curY || vertOpen)) {
+                w.vx[curIdx] = 0;
+                w.rx[curIdx] = 0;
+                w.vy[curIdx] *= 0.6;
+              } else if (hitY !== curY && (hitX === curX || sideOpen)) {
+                w.vy[curIdx] = 0;
+                w.ry[curIdx] = 0;
+                w.vx[curIdx] *= 0.6;
+              } else {
+                w.vx[curIdx] = 0;
+                w.vy[curIdx] = 0;
+                w.rx[curIdx] = 0;
+                w.ry[curIdx] = 0;
+              }
             }
           }
           if (cls === 'critter') {

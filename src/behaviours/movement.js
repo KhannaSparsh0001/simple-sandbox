@@ -51,6 +51,10 @@ export function movePowder(world, x, y, i, rng = Math.random) {
   }
 
   if (tryDisplace(world, i, world.idx(x, ny))) return true;
+  // Only slide diagonally if the cell below is actually settled/supported (prevents mid-air stream gaps).
+  if (world.inside(x, ny + g) && world.grid[world.idx(x, ny + g)] === EMPTY_ID) {
+    return false;
+  }
   const dir = rng() < 0.5 ? -1 : 1;
   for (let k = 0; k < 2; k++) {
     const xx = x + (k ? -dir : dir);
