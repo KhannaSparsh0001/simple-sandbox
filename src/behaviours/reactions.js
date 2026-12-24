@@ -32,6 +32,9 @@ function getReactionIds(reg) {
     leaf: reg.idOf('leaf'),
     mushroom: reg.idOf('mushroom'),
     algae: reg.idOf('algae'),
+    vine: reg.idOf('vine'),
+    cactus: reg.idOf('cactus'),
+    glow_flora: reg.idOf('glow_flora'),
     seed: reg.idOf('seed'),
     worm: reg.idOf('worm'),
     dirt: reg.idOf('dirt'),
@@ -1206,6 +1209,62 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           world.grid[target] = ID.algae;
         }
       }
+    }
+    return;
+  }
+
+  if (m === ID.vine) {
+    if (world.heat[i] > 80 && rng() < 0.05) {
+      world.grid[i] = ID.ash;
+      world.state[i] = 0;
+      return;
+    }
+    if (stepPhotosynthesis(world, x, y, i, m, ID, rng)) return;
+    if (world.heat[i] < 2 || world.nightMode) return;
+    const above = y > 0 ? world.grid[i - world.width] : EMPTY_ID;
+    const anchored = above === ID.wall || above === ID.wood || above === ID.vine;
+    if (anchored && world.state[i] < 24 && y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID && rng() < 0.04) {
+      const below = i + world.width;
+      world.grid[below] = ID.vine;
+      world.state[below] = world.state[i] + 1;
+      world.wake(x, y + 1);
+    }
+    return;
+  }
+
+  if (m === ID.cactus) {
+    if (world.heat[i] > 140 && rng() < 0.04) {
+      world.grid[i] = ID.ash;
+      world.state[i] = 0;
+      return;
+    }
+    if (stepPhotosynthesis(world, x, y, i, m, ID, rng)) return;
+    if (world.heat[i] < 2 || world.nightMode) return;
+    const below = y + 1 < world.height ? world.grid[i + world.width] : EMPTY_ID;
+    if ((below === ID.sand || below === ID.cactus) && world.state[i] < 8 && y > 0 && world.grid[i - world.width] === EMPTY_ID && rng() < 0.025) {
+      const above = i - world.width;
+      world.grid[above] = ID.cactus;
+      world.state[above] = world.state[i] + 1;
+      world.wake(x, y - 1);
+    }
+    return;
+  }
+
+  if (m === ID.glow_flora) {
+    if (world.heat[i] > 90 && rng() < 0.05) {
+      world.grid[i] = ID.ash;
+      world.state[i] = 0;
+      return;
+    }
+    if (world.heat[i] < -10) return;
+    if (world.state[i] < 6 && y > 0 && world.grid[i - world.width] === EMPTY_ID && rng() < 0.03) {
+      const above = i - world.width;
+      world.grid[above] = ID.glow_flora;
+      world.state[above] = world.state[i] + 1;
+      world.wake(x, y - 1);
+    } else if (y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID && rng() < 0.015) {
+      world.grid[i + world.width] = ID.seed;
+      world.wake(x, y + 1);
     }
     return;
   }

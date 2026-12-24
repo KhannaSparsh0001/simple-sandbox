@@ -1882,3 +1882,39 @@ test('v4 phase 2: hydrated Seed grows upward, branches Leaf canopy, and drops ne
   dropSim.sim.step();
   assert.equal(dropSim.world.grid[dropSim.world.idx(9, 9)], seed, 'Mature attached Leaf canopy should drop a new Seed');
 });
+
+test('v4 phase 3: Vine grows downward, Cactus grows on Sand and pricks critters, Glow Flora stays bright at night', () => {
+  const { registry, world, sim } = makeSim(20, 20, () => 0.01);
+  const wall = registry.idOf('wall');
+  const vine = registry.idOf('vine');
+  const sand = registry.idOf('sand');
+  const cactus = registry.idOf('cactus');
+  const glowFlora = registry.idOf('glow_flora');
+
+  // 1. Vine grows downward from ceiling Wall
+  world.setCell(5, 2, wall);
+  world.setCell(5, 3, vine);
+  sim.step();
+  assert.equal(world.grid[world.idx(5, 4)], vine, 'Vine anchored to Wall should grow downward');
+
+  // 2. Cactus grows upward on Sand and damages CritterAgent
+  const cacSim = makeSim(20, 20, () => 0.01);
+  cacSim.world.setCell(9, 16, wall);
+  cacSim.world.setCell(10, 16, wall);
+  cacSim.world.setCell(11, 16, wall);
+  cacSim.world.setCell(10, 15, sand);
+  cacSim.world.setCell(10, 14, cactus);
+  cacSim.sim.step();
+  assert.equal(cacSim.world.grid[cacSim.world.idx(10, 13)], cactus, 'Cactus on Sand should grow upward');
+
+  const agent = cacSim.world.critters.spawn('ant', 10, 13, { energy: 100 });
+  cacSim.sim.step();
+  assert.ok(agent.energy < 99, 'CritterAgent touching Cactus should take spike damage');
+
+  // 3. Glow Flora grows even in Night mode
+  const gfSim = makeSim(20, 20, () => 0.01);
+  gfSim.world.nightMode = true;
+  gfSim.world.setCell(8, 12, glowFlora);
+  gfSim.sim.step();
+  assert.equal(gfSim.world.grid[gfSim.world.idx(8, 11)], glowFlora, 'Glow Flora should grow even in Night mode');
+});

@@ -54,6 +54,7 @@ function getRendererIds(reg) {
     antimatterId: reg.idOf('antimatter'),
     plantId: reg.idOf('plant'),
     leafId: reg.idOf('leaf'),
+    glowFloraId: reg.idOf('glow_flora'),
     blackbodyIds: new Set([
       reg.idOf('iron'), reg.idOf('stone'), reg.idOf('glass'),
       reg.idOf('metal'), reg.idOf('steel'), reg.idOf('copper'), reg.idOf('brick'),
@@ -62,7 +63,7 @@ function getRendererIds(reg) {
       reg.idOf('sand'), reg.idOf('dirt'), reg.idOf('gravel'), reg.idOf('stone'),
       reg.idOf('clay'), reg.idOf('concrete'), reg.idOf('snow'), reg.idOf('ash'),
       reg.idOf('salt'), reg.idOf('plant'), reg.idOf('leaf'), reg.idOf('seed'),
-      reg.idOf('gunpowder'), reg.idOf('algae'),
+      reg.idOf('gunpowder'), reg.idOf('algae'), reg.idOf('vine'), reg.idOf('cactus'), reg.idOf('glow_flora'),
     ]),
   };
   RENDERER_ID_CACHE.set(reg, cached);
@@ -89,7 +90,7 @@ export class Renderer {
       fireId, plasmaId, lavaId, waterId, acidId, smokeId, steamId, fogId, toxicId,
       cloudId, conveyorId, fanId, pistonId, switchId, plateId, sensorId, timerId,
       lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId,
-      neutronId, crystalId, oobleckId, antimatterId, plantId, leafId, blackbodyIds, grainIds,
+      neutronId, crystalId, oobleckId, antimatterId, plantId, leafId, glowFloraId, blackbodyIds, grainIds,
     } = getRendererIds(reg);
 
     for (let y = 0; y < w.height; y++) {
@@ -331,6 +332,7 @@ export class Renderer {
           m !== lavaId &&
           m !== plasmaId &&
           m !== elecId &&
+          m !== glowFloraId &&
           !(m === lampId && w.state[i] >= 4) &&
           !(m === fireflyId && (w.state[i] & 4)) &&
           !(w.state[i] >= 4 && reg.get(m)?.conductivity > 0)

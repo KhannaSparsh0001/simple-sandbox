@@ -87,6 +87,7 @@ export class CritterAgent {
     const radId = reg.idOf('radioactive');
     const toxicId = reg.idOf('toxic');
     const waterId = reg.idOf('water');
+    const cactusId = reg.idOf('cactus');
 
     // Check 3x3 neighborhood for food, radiation mutations, and hazards
     let ate = false;
@@ -97,7 +98,9 @@ export class CritterAgent {
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
         const m = world.grid[j];
-        if (m === radId || m === toxicId) {
+        if (m === cactusId) {
+          this.energy -= 6;
+        } else if (m === radId || m === toxicId) {
           if (rng() < 0.25) {
             this.genome = mutateGenome(this.genome, rng, 1);
           }
