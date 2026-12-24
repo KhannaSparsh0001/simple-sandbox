@@ -34,6 +34,10 @@ export const PRESETS = [
   { id: 'reef', label: 'Coral Reef Thermal Stress', description: 'Underwater Coral & Algae oxygenating Fish; flip the Switch or heat >45C to observe coral bleaching.' },
   { id: 'biodome', label: 'Orbital Bio-Dome (Space)', description: 'Space Mode: pressurized Glass habitat in -200C vacuum with CPU thermostat, Glow Flora, and outer Tardigrades.' },
   { id: 'evolution_lab', label: 'Radiation Evolution Lab', description: 'CritterAgents forage inside a Glass lab; open the Door to expose them to Radioactive genome mutations.' },
+  { id: 'junglecave', label: 'Hanging Vine & Glow Cave', description: 'Underground cavern with hanging Vines, bioluminescent Glow Flora, Slime Mold, Spider Webs, and Fireflies.' },
+  { id: 'slingshotring', label: 'White Hole & Black Hole Arena', description: 'Space Mode: central Black Hole flanked by repulsive White Holes bending orbiting Sand & Iron streams.' },
+  { id: 'beehive', label: 'Pollinator Meadow & Hive', description: 'Wood hive with Bees pollinating Plants, dripping Honey, and Frogs/Spiders around a meadow pond.' },
+  { id: 'terraformer', label: 'Automated Mars Terraformer', description: 'Space Mode: CPU/Sensor-driven airlock melts Ice/Water onto Dirt to spark Plant growth & wake Tardigrades.' },
 ];
 
 function mulberry32(seed) {
@@ -1216,6 +1220,142 @@ export function loadPreset(world, presetId) {
 
     world.addLabel(115, 65, 'Habitat (Click Switch to open Door)');
     world.addLabel(240, 130, 'Radioactive Mutator');
+    return true;
+  }
+
+  if (presetId === 'junglecave') {
+    const wall = id('wall');
+    const dirt = id('dirt');
+    const water = id('water');
+    const vine = id('vine');
+    const glowFlora = id('glow_flora');
+    const slimeMold = id('slime_mold');
+    const mushroom = id('mushroom');
+    const wood = id('wood');
+
+    fillBox(world, 10, 20, 320, 32, wall);
+    fillBox(world, 10, 20, 22, 185, wall);
+    fillBox(world, 308, 20, 320, 185, wall);
+    fillBox(world, 10, 172, 320, 185, wall);
+    fillBox(world, 23, 158, 307, 171, dirt);
+    fillBox(world, 135, 158, 195, 168, water);
+
+    for (const vx of [55, 95, 145, 205, 255, 285]) {
+      for (let h = 0; h < 14; h++) world.setCell(vx, 33 + h, vine);
+    }
+    for (const gx of [45, 80, 115, 220, 265, 290]) {
+      world.setCell(gx, 157, glowFlora);
+    }
+    fillBox(world, 165, 152, 175, 157, wood);
+    world.setCell(170, 151, mushroom);
+    world.setCell(158, 157, slimeMold);
+
+    world.critters.spawn('spider', 55, 42, { energy: 130 });
+    world.critters.spawn('spider', 255, 42, { energy: 130 });
+    for (let k = 0; k < 5; k++) world.critters.spawn('firefly', 75 + k * 40, 105, { energy: 140 });
+
+    world.addLabel(165, 42, 'Try Night Mode (Moon Icon)');
+    return true;
+  }
+
+  if (presetId === 'slingshotring') {
+    world.setMode('space');
+    const bh = id('blackhole');
+    const wh = id('whitehole');
+    const sand = id('sand');
+    const iron = id('iron');
+    const water = id('water');
+
+    world.setCell(165, 100, bh);
+    world.setCell(95, 100, wh);
+    world.setCell(235, 100, wh);
+
+    for (let k = 0; k < 24; k++) {
+      const x = 135 + k * 3;
+      world.setCell(x, 45, k % 4 === 0 ? iron : k % 3 === 0 ? water : sand);
+      world.vx[world.idx(x, 45)] = 2.4;
+      world.vy[world.idx(x, 45)] = 0.2;
+      world.setCell(x, 155, k % 4 === 0 ? iron : sand);
+      world.vx[world.idx(x, 155)] = -2.4;
+      world.vy[world.idx(x, 155)] = -0.2;
+    }
+
+    world.addLabel(165, 84, 'Black Hole');
+    world.addLabel(95, 84, 'White Hole');
+    world.addLabel(235, 84, 'White Hole');
+    return true;
+  }
+
+  if (presetId === 'beehive') {
+    const dirt = id('dirt');
+    const water = id('water');
+    const wood = id('wood');
+    const plant = id('plant');
+    const leaf = id('leaf');
+    const wall = id('wall');
+
+    fillBox(world, 10, 165, 320, 178, wall);
+    fillBox(world, 10, 148, 320, 164, dirt);
+    fillBox(world, 195, 148, 275, 161, water);
+
+    // Wood beehive structure
+    fillBox(world, 65, 65, 95, 85, wood);
+    fillBox(world, 72, 70, 88, 79, id('honey'));
+
+    for (const px of [125, 155, 290]) {
+      for (let h = 0; h < 12; h++) world.setCell(px, 147 - h, plant);
+      world.setCell(px - 1, 136, leaf);
+      world.setCell(px + 1, 136, leaf);
+      world.state[world.idx(px, 147)] = 6;
+    }
+
+    for (let k = 0; k < 6; k++) world.critters.spawn('bee', 75 + k * 25, 100, { energy: 130 });
+    world.critters.spawn('frog', 220, 145, { energy: 140 });
+    world.critters.spawn('ant', 140, 145, { energy: 130 });
+
+    world.addLabel(80, 54, 'Beehive & Honey');
+    world.addLabel(235, 136, 'Meadow Pond');
+    return true;
+  }
+
+  if (presetId === 'terraformer') {
+    world.setMode('space');
+    const wall = id('wall');
+    const glass = id('glass');
+    const dirt = id('dirt');
+    const water = id('water');
+    const co2 = id('co2');
+    const plant = id('plant');
+    const heater = id('heater');
+    const wire = id('copper');
+    const sw = id('switch');
+    const door = id('door');
+
+    // Outer sealed terraforming dome
+    fillBox(world, 50, 40, 280, 42, glass);
+    fillBox(world, 50, 40, 52, 170, glass);
+    fillBox(world, 278, 40, 280, 170, glass);
+    fillBox(world, 50, 168, 280, 170, wall);
+
+    fillBox(world, 53, 150, 277, 167, dirt);
+    // Upper ice/water reservoir gated by Switch + Door
+    fillBox(world, 135, 50, 195, 72, glass);
+    fillBox(world, 138, 53, 192, 68, water);
+    fillBox(world, 158, 70, 172, 72, door);
+    world.setCell(125, 60, sw);
+    for (let x = 126; x <= 157; x++) world.setCell(x, 60, wire);
+
+    fillBox(world, 60, 142, 68, 148, heater);
+    fillBox(world, 262, 142, 270, 148, heater);
+    fillBox(world, 100, 130, 135, 145, co2);
+    for (let x = 90; x <= 240; x += 25) {
+      world.setCell(x, 149, plant);
+      world.state[world.idx(x, 149)] = 5;
+    }
+
+    world.critters.spawn('tardigrade', 150, 145, { energy: 120 });
+    world.critters.spawn('tardigrade', 180, 145, { energy: 120 });
+    world.addLabel(165, 30, 'Click Switch to Flood & Terraform');
     return true;
   }
 

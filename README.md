@@ -37,7 +37,7 @@ Runs `node --test tests/*.test.js` (**81 unit tests** covering movement, density
 - **Astrophysics, Optics & Nuclear Fission:** `Hydrogen → Helium → Iron` stellar fusion, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar/magnetar jets, `Black Hole`, and `Kilonova` mergers), gravitational lensing & time dilation, directional `Laser` reflection/refraction, and `Neutron` moderation/fission/absorption.
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
 - **Living Biosphere & Hybrid Entities (`MachineManager` & `CritterAgent`):** Photosynthesis (`CO2 + Water → Oxygen`), branching `Leaf` canopies, decomposer soil decay, `Frog`/`Bee`/`Spider`/`Tardigrade` food web, multi-cell rigid `Piston`/`Door`/`Conveyor`/`CPU Block`, plus evolvable & user-created `CritterAgent`s with 16-bit genomes.
-- **31 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Closed-Loop Terrarium*, *Orbital Bio-Dome (Space)*, *Coral Reef Thermal Stress*, *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Tidal Shredding (Roche Limit)*, *Full Logic & Power Lab*, *Radioactive Reactor*, *Procedural Terrain*, and more.
+- **35 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Closed-Loop Terrarium*, *Orbital Bio-Dome (Space)*, *Automated Mars Terraformer*, *White Hole & Black Hole Arena*, *Hanging Vine & Glow Cave*, *Pollinator Meadow & Hive*, *Coral Reef Thermal Stress*, *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Full Logic & Power Lab*, *Procedural Terrain*, and more.
 - **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 6 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`) + independent `🏷` Cursor X-Ray Tags toggle, **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---
@@ -82,7 +82,7 @@ Runs `node --test tests/*.test.js` (**81 unit tests** covering movement, density
 │   │   ├── Simulation.js       # 6-step tick pipeline, time dilation, vacuum cooling
 │   │   ├── TimelineBuffer.js   # 120-frame ring buffer for timeline scrubbing
 │   │   ├── sim.worker.js       # Web Worker simulation offload
-│   │   └── presets.js          # 31 curated presets & procedural terrain generator
+│   │   └── presets.js          # 35 curated presets & procedural terrain generator
 │   ├── entities/
 │   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
 │   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome
