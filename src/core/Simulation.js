@@ -177,6 +177,7 @@ export class Simulation {
     }
 
     // 3. Update special tools and devices.
+    if (w.laserBeams) w.laserBeams.length = 0;
     for (let y = 0; y < w.height; y++) {
       const cy = y >> 4;
       for (let k = 0; k < w.width; k++) {

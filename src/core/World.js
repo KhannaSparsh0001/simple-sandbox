@@ -86,6 +86,7 @@ export class World {
     this.soundFlags = 0; // bit 1 = spark, bit 2 = sizzle, bit 4 = pop
     this.notes = '';
     this.labels = []; // [{ x, y, text }]
+    this.laserBeams = []; // [{ x0, y0, x1, y1 }]
     this.machines = new MachineManager();
     this.critters = new CritterManager();
     this.undoStack = [];
@@ -494,6 +495,7 @@ export class World {
     this.ry.fill(0);
     this.notes = '';
     this.labels = [];
+    this.laserBeams = [];
     this.machines.clear();
     this.critters.clear();
     this.activeChunks.fill(0);

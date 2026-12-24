@@ -200,57 +200,103 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     const steelId = reg.idOf('steel');
     const waterId = reg.idOf('water');
 
-    let cx = x;
-    let cy = y;
+    let rx = x;
+    let ry = y;
     const dirCode = world.state[i] & 3;
     let dx = dirCode === 2 ? -1 : dirCode === 1 || dirCode === 3 ? 0 : 1;
     let dy = dirCode === 1 ? 1 : dirCode === 3 ? -1 : 0;
+    let segStartX = x;
+    let segStartY = y;
     let bounces = 0;
+    let lastJ = -1;
+
+    const pushSeg = (x1, y1) => {
+      if (world.laserBeams && (x1 !== segStartX || y1 !== segStartY)) {
+        world.laserBeams.push({ x0: segStartX, y0: segStartY, x1, y1 });
+      }
+      segStartX = x1;
+      segStartY = y1;
+    };
 
     for (let step = 0; step < 140; step++) {
-      cx += dx;
-      cy += dy;
-      if (world.physics?.selfGravity && world._macro && (step & 3) === 0 && world.inside(cx, cy)) {
-        const c = world._macro.cellToChunk(cx, cy);
-        const gx = world._macro.gx[c];
-        const gy = world._macro.gy[c];
-        if (world._macro.mass[c] > 6000 || Math.abs(gx) + Math.abs(gy) > 0.25) {
-          cx += Math.sign(gx);
-          cy += Math.sign(gy);
+      rx += dx;
+      ry += dy;
+      if (world.physics?.selfGravity && world._macro) {
+        const ix = Math.round(rx);
+        const iy = Math.round(ry);
+        if (world.inside(ix, iy)) {
+          let ax = world._macro.gx[world._macro.cellToChunk(ix, iy)] * 0.08;
+          let ay = world._macro.gy[world._macro.cellToChunk(ix, iy)] * 0.08;
+          for (let a = 0; a < world._macro.attractors.length; a++) {
+            const att = world._macro.attractors[a];
+            const adx = att.x - rx;
+            const ady = att.y - ry;
+            const d2 = adx * adx + ady * ady;
+            if (d2 > 2 && d2 <= 400) {
+              const invD = 1 / Math.sqrt(d2 + 1.5);
+              const f = (att.mass * 0.000018) / (d2 + 1.5);
+              ax += adx * invD * f;
+              ay += ady * invD * f;
+            }
+          }
+          if (Math.abs(ax) > 0.001 || Math.abs(ay) > 0.001) {
+            dx += ax;
+            dy += ay;
+            const mag = Math.hypot(dx, dy) || 1;
+            dx /= mag;
+            dy /= mag;
+            if ((step & 3) === 0) pushSeg(rx, ry);
+          }
         }
       }
-      if (!world.inside(cx, cy)) break;
+
+      const cx = Math.round(rx);
+      const cy = Math.round(ry);
+      if (!world.inside(cx, cy)) {
+        pushSeg(rx - dx, ry - dy);
+        break;
+      }
       const j = world.idx(cx, cy);
+      if (j === lastJ) continue;
+      lastJ = j;
       const cell = world.grid[j];
 
-      if (cell === glassId) continue; // Laser passes straight through transparent glass
+      if (cell === glassId) continue;
       if (cell === waterId) {
-        // Refract slightly in Water
-        world.heat[j] = Math.min(2000, world.heat[j] + 25);
-        if (dy === 0 && (step & 3) === 0 && world.inside(cx, cy + 1)) cy += 1;
+        world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 25);
+        if (Math.abs(dy) < 0.25 && (step & 3) === 0) {
+          pushSeg(cx, cy);
+          dy += 0.12;
+          const mag = Math.hypot(dx, dy) || 1;
+          dx /= mag;
+          dy /= mag;
+        }
         continue;
       }
 
       if (cell === mirrorId || cell === steelId) {
+        pushSeg(cx, cy);
         if (++bounces > 4) break;
-        world.heat[j] = Math.min(2000, world.heat[j] + 15);
+        world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 15);
         world.wake(cx, cy);
-        if (dx !== 0) {
-          if (world.inside(cx + dx, cy - 1) && world.grid[world.idx(cx + dx, cy - 1)] === cell) {
-            dy = -dx;
+        const sdx = Math.sign(dx);
+        const sdy = Math.sign(dy);
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          if (world.inside(cx + sdx, cy - 1) && world.grid[world.idx(cx + sdx, cy - 1)] === cell) {
+            dy = -sdx;
             dx = 0;
-          } else if (world.inside(cx + dx, cy + 1) && world.grid[world.idx(cx + dx, cy + 1)] === cell) {
-            dy = dx;
+          } else if (world.inside(cx + sdx, cy + 1) && world.grid[world.idx(cx + sdx, cy + 1)] === cell) {
+            dy = sdx;
             dx = 0;
           } else {
             dx = -dx;
           }
         } else {
-          if (world.inside(cx - 1, cy + dy) && world.grid[world.idx(cx - 1, cy + dy)] === cell) {
-            dx = -dy;
+          if (world.inside(cx - 1, cy + sdy) && world.grid[world.idx(cx - 1, cy + sdy)] === cell) {
+            dx = -sdy;
             dy = 0;
-          } else if (world.inside(cx + 1, cy + dy) && world.grid[world.idx(cx + 1, cy + dy)] === cell) {
-            dx = dy;
+          } else if (world.inside(cx + 1, cy + sdy) && world.grid[world.idx(cx + 1, cy + sdy)] === cell) {
+            dx = sdy;
             dy = 0;
           } else {
             dy = -dy;
@@ -262,8 +308,12 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
       world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 65);
       igniteCell(world, j, rng);
       if (cell !== EMPTY_ID) world.wake(cx, cy);
-      if (cell === stoneId || cell === metalId || cell === wallId || cell === brickId) break;
+      if (cell === stoneId || cell === metalId || cell === wallId || cell === brickId) {
+        pushSeg(cx, cy);
+        break;
+      }
     }
+    pushSeg(rx, ry);
     return;
   }
 

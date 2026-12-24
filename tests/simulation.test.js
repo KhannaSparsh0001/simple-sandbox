@@ -1662,3 +1662,27 @@ test('v3-roadmap phase 8: crystal water consumption, full cloud lightning, cohes
   sup.sim.step();
   assert.equal(sup.world.grid[sup.world.idx(5, 5)], copper, 'cold copper with state=0 should self-levitate above magnet');
 });
+
+test('v3-roadmap phase 9: visible laser beam segments and smooth gravitational ray curving', () => {
+  const { registry, world, sim } = makeSim(24, 24);
+  const laser = registry.idOf('laser');
+  const mirror = registry.idOf('mirror');
+  const bh = registry.idOf('blackhole');
+
+  // 1. Mirror reflection records >= 2 laserBeam segments
+  world.setCell(2, 12, laser);
+  world.setCell(10, 12, mirror);
+  world.setCell(11, 11, mirror);
+  for (let t = 0; t < 3; t++) sim.step();
+  assert.ok(world.laserBeams.length >= 2, 'reflected laser should record multiple visible beam segments');
+
+  // 2. Curved gravitational ray deflection past a Black Hole
+  const grav = makeSim(32, 32);
+  grav.world.setMode('space');
+  grav.world.setCell(14, 10, bh);
+  grav.world.setCell(2, 16, laser);
+  for (let t = 0; t < 3; t++) grav.sim.step();
+  assert.ok(grav.world.laserBeams.length >= 2, 'gravitationally lensed laser should emit curved multi-segment ray');
+  const lastSeg = grav.world.laserBeams[grav.world.laserBeams.length - 1];
+  assert.ok(lastSeg.y1 < 16, `expected laser beam to curve upward toward blackhole at y=10, got y1=${lastSeg.y1}`);
+});

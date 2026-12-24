@@ -386,29 +386,59 @@ export class Renderer {
       }
     }
 
-    // Relativistic gravitational lensing shimmer around massive cores in Space mode
-    if (w.physics?.selfGravity && macro && (this.overlayMode === 'material' || this.overlayMode === 'tags')) {
-      for (let cy = 0; cy < macro.chunksY; cy++) {
-        for (let cx = 0; cx < macro.chunksX; cx++) {
-          const c = cy * macro.chunksX + cx;
-          if (macro.mass[c] <= 6000) continue;
-          const x0 = Math.max(1, cx * macro.chunkSize - 2);
-          const x1 = Math.min(w.width - 2, (cx + 1) * macro.chunkSize + 2);
-          const y0 = Math.max(1, cy * macro.chunkSize - 2);
-          const y1 = Math.min(w.height - 2, (cy + 1) * macro.chunkSize + 2);
-          for (let y = y0; y < y1; y++) {
-            for (let x = x0; x < x1; x++) {
-              if (((x + y + tick) & 3) !== 0) continue;
-              const p = w.idx(x, y) * 4;
-              d[p] = clampByte(d[p] + 8);
-              d[p + 1] = clampByte(d[p + 1] + 10);
-              d[p + 2] = clampByte(d[p + 2] + 22);
-            }
+    // True radial pixel-displacement gravitational lensing around compact attractors
+    if (w.physics?.selfGravity && macro?.attractors?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags')) {
+      const snap = new Uint8ClampedArray(d);
+      for (let a = 0; a < macro.attractors.length; a++) {
+        const att = macro.attractors[a];
+        if (att.mass < 6000) continue;
+        const R = 12;
+        for (let dy = -R; dy <= R; dy++) {
+          for (let dx = -R; dx <= R; dx++) {
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= 4 || d2 > R * R) continue;
+            const px = att.x + dx;
+            const py = att.y + dy;
+            if (!w.inside(px, py)) continue;
+            const dist = Math.sqrt(d2);
+            const pull = (R - dist) * 0.25;
+            const sx = Math.round(px + (dx / dist) * pull);
+            const sy = Math.round(py + (dy / dist) * pull);
+            if (!w.inside(sx, sy)) continue;
+            const dstP = w.idx(px, py) * 4;
+            const srcP = w.idx(sx, sy) * 4;
+            d[dstP] = clampByte(snap[srcP] + 8);
+            d[dstP + 1] = clampByte(snap[srcP + 1] + 6);
+            d[dstP + 2] = clampByte(snap[srcP + 2] + 18);
           }
         }
       }
     }
 
     this.ctx.putImageData(this.imgData, 0, 0);
+
+    // Draw visible laser beam segments (with mirror bounces and gravitational bending)
+    if (w.laserBeams?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags') && this.ctx.beginPath) {
+      this.ctx.save();
+      this.ctx.lineCap = 'round';
+      this.ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+      this.ctx.lineWidth = 2.5;
+      this.ctx.beginPath();
+      for (const seg of w.laserBeams) {
+        this.ctx.moveTo(seg.x0 + 0.5, seg.y0 + 0.5);
+        this.ctx.lineTo(seg.x1 + 0.5, seg.y1 + 0.5);
+      }
+      this.ctx.stroke();
+
+      this.ctx.strokeStyle = 'rgba(255, 190, 210, 0.92)';
+      this.ctx.lineWidth = 1;
+      this.ctx.beginPath();
+      for (const seg of w.laserBeams) {
+        this.ctx.moveTo(seg.x0 + 0.5, seg.y0 + 0.5);
+        this.ctx.lineTo(seg.x1 + 0.5, seg.y1 + 0.5);
+      }
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
   }
 }
