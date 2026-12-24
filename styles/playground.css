@@ -493,7 +493,11 @@ canvas {
   .layout { grid-template-columns: 1fr; }
   .stage { min-height: 55vh; order: 1; }
   .canvas-wrap { min-height: 45vh; }
+  .toolbar { gap: 4px; padding: 6px; }
+  .tb-sliders { gap: 8px; }
+  .tb-select select { padding: 5px 6px; font-size: 11px; }
   aside { order: 2; max-height: none; }
+  .cat-tabs { gap: 3px; }
   .tools { grid-template-columns: repeat(3, 1fr); }
   header { align-items: start; flex-direction: column; }
   .status { text-align: left; }

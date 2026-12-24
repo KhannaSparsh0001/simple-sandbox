@@ -950,6 +950,7 @@ export function mountPlayground(root = document) {
     replayPresetBtn.disabled = false;
     syncPhysicsUI();
     renderFrame();
+    inspectInfoEl.textContent = 'Paused at T=0 — press Space or ▶ to run';
   }
 
   presetSelect.addEventListener('change', () => {

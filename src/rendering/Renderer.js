@@ -442,6 +442,36 @@ export class Renderer {
       this.ctx.restore();
     }
 
+    // Draw subtle gravitational halos for Black Holes and White Holes
+    if (macro?.attractors?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags') && this.ctx.beginPath && this.ctx.arc) {
+      this.ctx.save();
+      for (let a = 0; a < macro.attractors.length; a++) {
+        const att = macro.attractors[a];
+        if (att.mass >= 20000) {
+          this.ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
+          this.ctx.lineWidth = 1.5;
+          this.ctx.beginPath();
+          this.ctx.arc(att.x + 0.5, att.y + 0.5, 4.5, 0, Math.PI * 2);
+          this.ctx.stroke();
+          this.ctx.fillStyle = 'rgba(6, 4, 14, 0.88)';
+          this.ctx.beginPath();
+          this.ctx.arc(att.x + 0.5, att.y + 0.5, 2.2, 0, Math.PI * 2);
+          this.ctx.fill();
+        } else if (att.mass < 0) {
+          this.ctx.strokeStyle = 'rgba(254, 240, 138, 0.32)';
+          this.ctx.lineWidth = 2;
+          this.ctx.beginPath();
+          this.ctx.arc(att.x + 0.5, att.y + 0.5, 4.5, 0, Math.PI * 2);
+          this.ctx.stroke();
+          this.ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+          this.ctx.beginPath();
+          this.ctx.arc(att.x + 0.5, att.y + 0.5, 1.8, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+      }
+      this.ctx.restore();
+    }
+
     // Draw visible laser beam segments (with mirror bounces and gravitational bending)
     if (w.laserBeams?.length && (this.overlayMode === 'material' || this.overlayMode === 'tags') && this.ctx.beginPath) {
       this.ctx.save();
