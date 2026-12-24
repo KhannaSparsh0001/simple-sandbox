@@ -1855,3 +1855,30 @@ test('v4 phase 1: photosynthesis converts CO2 to Oxygen, plants wilt on Acid/Tox
   decaySim.sim.step();
   assert.equal(decaySim.world.grid[decaySim.world.idx(10, 10)], dirt, 'Leaf near Mushroom should decay into fertile Dirt');
 });
+
+test('v4 phase 2: hydrated Seed grows upward, branches Leaf canopy, and drops new Seed', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.01);
+  const seed = registry.idOf('seed');
+  const plant = registry.idOf('plant');
+  const leaf = registry.idOf('leaf');
+  const dirt = registry.idOf('dirt');
+  const water = registry.idOf('water');
+
+  for (let x = 6; x <= 18; x++) world.setCell(x, 20, dirt);
+  world.setCell(12, 19, seed);
+  world.setCell(11, 19, water);
+  world.setCell(13, 19, water);
+
+  for (let t = 0; t < 16; t++) sim.step();
+
+  assert.ok(world.grid.includes(plant), 'Hydrated Seed should grow into Plant stem');
+  assert.ok(world.grid.includes(leaf), 'Mature Plant stem should branch into Leaf canopy');
+
+  // Verify attached Leaf canopy drops a Seed below
+  const dropSim = makeSim(16, 16, () => 0.01);
+  dropSim.world.setCell(8, 8, plant);
+  dropSim.world.setCell(9, 8, leaf);
+  dropSim.world.state[dropSim.world.idx(9, 8)] = 3;
+  dropSim.sim.step();
+  assert.equal(dropSim.world.grid[dropSim.world.idx(9, 9)], seed, 'Mature attached Leaf canopy should drop a new Seed');
+});

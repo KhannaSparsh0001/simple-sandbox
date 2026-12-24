@@ -52,6 +52,8 @@ function getRendererIds(reg) {
     crystalId: reg.idOf('crystal'),
     oobleckId: reg.idOf('oobleck'),
     antimatterId: reg.idOf('antimatter'),
+    plantId: reg.idOf('plant'),
+    leafId: reg.idOf('leaf'),
     blackbodyIds: new Set([
       reg.idOf('iron'), reg.idOf('stone'), reg.idOf('glass'),
       reg.idOf('metal'), reg.idOf('steel'), reg.idOf('copper'), reg.idOf('brick'),
@@ -87,7 +89,7 @@ export class Renderer {
       fireId, plasmaId, lavaId, waterId, acidId, smokeId, steamId, fogId, toxicId,
       cloudId, conveyorId, fanId, pistonId, switchId, plateId, sensorId, timerId,
       lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId,
-      neutronId, crystalId, oobleckId, antimatterId, blackbodyIds, grainIds,
+      neutronId, crystalId, oobleckId, antimatterId, plantId, leafId, blackbodyIds, grainIds,
     } = getRendererIds(reg);
 
     for (let y = 0; y < w.height; y++) {
@@ -301,9 +303,10 @@ export class Renderer {
         } else if (grainIds.has(m)) {
           const delta = ((hash2D(x, y) % 36) - 18);
           const c = m * 3;
+          const lush = (m === plantId || m === leafId) && w.state[i] >= 4 ? 18 : 0;
           d[p] = clampByte(rgb[c] + delta);
-          d[p + 1] = clampByte(rgb[c + 1] + delta);
-          d[p + 2] = clampByte(rgb[c + 2] + delta);
+          d[p + 1] = clampByte(rgb[c + 1] + delta + lush);
+          d[p + 2] = clampByte(rgb[c + 2] + delta - (lush >> 1));
         } else {
           const c = m * 3;
           d[p] = rgb[c];

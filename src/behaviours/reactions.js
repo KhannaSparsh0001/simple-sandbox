@@ -562,6 +562,20 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   if (m === ID.leaf) {
     if (stepPhotosynthesis(world, x, y, i, m, ID, rng)) return;
     if (stepOrganicDecay(world, x, y, i, m, ID, rng)) return;
+    const attached =
+      (x > 0 && (world.grid[i - 1] === ID.plant || world.grid[i - 1] === ID.wood)) ||
+      (x + 1 < world.width && (world.grid[i + 1] === ID.plant || world.grid[i + 1] === ID.wood)) ||
+      (y + 1 < world.height && (world.grid[i + world.width] === ID.plant || world.grid[i + world.width] === ID.wood || world.grid[i + world.width] === ID.leaf));
+    if (attached) {
+      if (world.heat[i] >= 2 && !world.nightMode && world.state[i] >= 2 && y + 1 < world.height && world.grid[i + world.width] === EMPTY_ID && rng() < 0.015) {
+        const below = i + world.width;
+        world.grid[below] = ID.seed;
+        world.state[below] = 0;
+        world.state[i]--;
+        world.wake(x, y + 1);
+      }
+      return;
+    }
     movePowder(world, x, y, i, rng);
     return;
   }
@@ -1136,7 +1150,33 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     }
+    // Root moisture uptake through underlying Dirt
+    if (world.state[i] < 6 && y + 1 < world.height && world.grid[i + world.width] === ID.dirt) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + 2;
+        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === ID.water) {
+          world.grid[world.idx(xx, yy)] = EMPTY_ID;
+          world.state[i] = Math.min(8, world.state[i] + 3);
+          break;
+        }
+      }
+    }
     if (world.state[i] > 0 && rng() < 0.06) {
+      const mature = world.state[i] <= 2 || world.life[i] >= 3;
+      if (mature) {
+        const branchDir = rng() < 0.5 ? -1 : 1;
+        const bx = x + branchDir;
+        const by = rng() < 0.4 ? y - 1 : y;
+        if (world.inside(bx, by) && world.grid[world.idx(bx, by)] === EMPTY_ID) {
+          const bIdx = world.idx(bx, by);
+          world.grid[bIdx] = ID.leaf;
+          world.state[bIdx] = 3;
+          world.state[i]--;
+          world.wake(bx, by);
+          return;
+        }
+      }
       const xx = x + (rng() < 0.34 ? -1 : rng() < 0.5 ? 1 : 0);
       const yy = y - 1;
       if (world.inside(xx, yy)) {
@@ -1144,6 +1184,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (world.grid[target] === EMPTY_ID) {
           world.grid[target] = ID.plant;
           world.state[target] = world.state[i] - 1;
+          world.life[target] = Math.min(255, world.life[i] + 1);
           world.state[i]--;
         }
       }
