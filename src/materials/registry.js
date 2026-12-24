@@ -55,6 +55,9 @@ export class MaterialRegistry {
       thermalConductivity: def.thermalConductivity ?? 0.08,
       viscosity: def.viscosity ?? 0,
       phaseChange: def.phaseChange ?? null,
+      habitat: def.habitat ?? null,
+      diet: def.diet ?? null,
+      genome: def.genome ?? null,
       isCustom: Boolean(def.isCustom),
     };
     this.byId.set(id, normalized);
@@ -77,6 +80,9 @@ export class MaterialRegistry {
         thermalConductivity: normalized.thermalConductivity,
         viscosity: normalized.viscosity,
         phaseChange: normalized.phaseChange,
+        habitat: normalized.habitat,
+        diet: normalized.diet,
+        genome: normalized.genome,
       });
     }
     return normalized;
@@ -96,12 +102,12 @@ export class MaterialRegistry {
       throw new RangeError('Maximum custom material limit reached.');
     }
     const cls = spec.class ?? 'solid';
-    const defaultDensity = cls === 'gas' ? 10 : cls === 'liquid' ? 95 : cls === 'powder' ? 150 : 200;
+    const defaultDensity = cls === 'gas' ? 10 : cls === 'liquid' ? 95 : cls === 'powder' ? 150 : cls === 'critter' ? 110 : 200;
     return this.register({
       id,
       key: spec.key ?? `custom_${id}`,
       name: spec.name,
-      category: 'special',
+      category: spec.category ?? (cls === 'critter' ? 'critters' : 'special'),
       color: spec.color,
       class: cls,
       density: spec.density ?? defaultDensity,
@@ -110,6 +116,9 @@ export class MaterialRegistry {
       thermalConductivity: spec.thermalConductivity ?? 0.08,
       viscosity: spec.viscosity ?? (cls === 'liquid' ? 4 : 0),
       phaseChange: spec.phaseChange ?? null,
+      habitat: cls === 'critter' ? (spec.habitat ?? 'land') : null,
+      diet: cls === 'critter' ? (spec.diet ?? 'herbivore') : null,
+      genome: cls === 'critter' ? (spec.genome ?? null) : null,
       isCustom: true,
     });
   }
@@ -127,6 +136,9 @@ export class MaterialRegistry {
     existing.thermalConductivity = spec.thermalConductivity ?? existing.thermalConductivity;
     existing.viscosity = cls === 'liquid' ? (spec.viscosity ?? existing.viscosity) : 0;
     existing.phaseChange = spec.phaseChange ?? null;
+    existing.habitat = cls === 'critter' ? (spec.habitat ?? existing.habitat ?? 'land') : null;
+    existing.diet = cls === 'critter' ? (spec.diet ?? existing.diet ?? 'herbivore') : null;
+    existing.genome = cls === 'critter' ? (spec.genome ?? existing.genome ?? null) : null;
     this._setColorRGB(id, existing.color);
 
     const cm = this.customMaterials.find((c) => c.id === id);
@@ -141,6 +153,9 @@ export class MaterialRegistry {
         thermalConductivity: existing.thermalConductivity,
         viscosity: existing.viscosity,
         phaseChange: existing.phaseChange,
+        habitat: existing.habitat,
+        diet: existing.diet,
+        genome: existing.genome,
       });
     }
     return existing;

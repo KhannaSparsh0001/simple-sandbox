@@ -39,7 +39,7 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   }
 
   const validCustomDefs = [];
-  const allowedClasses = new Set(['solid', 'powder', 'liquid', 'gas']);
+  const allowedClasses = new Set(['solid', 'powder', 'liquid', 'gas', 'critter']);
   if (Array.isArray(data.customMaterials)) {
     for (const cm of data.customMaterials) {
       if (
@@ -62,6 +62,9 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
           thermalConductivity: Number.isFinite(cm.thermalConductivity) ? cm.thermalConductivity : 0.08,
           viscosity: Number.isFinite(cm.viscosity) ? cm.viscosity : 0,
           phaseChange: cm.phaseChange && typeof cm.phaseChange === 'object' ? cm.phaseChange : null,
+          habitat: typeof cm.habitat === 'string' ? cm.habitat : null,
+          diet: typeof cm.diet === 'string' ? cm.diet : null,
+          genome: Number.isInteger(cm.genome) ? cm.genome : null,
         });
       }
     }

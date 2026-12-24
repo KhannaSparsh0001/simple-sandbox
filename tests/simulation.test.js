@@ -2011,3 +2011,43 @@ test('v4 phase 6: Spider lays Web trapping Firefly and Tardigrade enters/exits c
   tarSim.sim.step();
   assert.equal(tardigrade.dormant, false, 'Tardigrade should wake up in warm Water');
 });
+
+test('v4 phase 7: custom critter class supports habitat/diet, maxAgents=120 cap, and save/share round-trip', () => {
+  const { registry, world, sim } = makeSim(20, 20, () => 0.1);
+  const customPred = registry.registerCustom({
+    name: 'Sky Hawk',
+    color: '#ef4444',
+    class: 'critter',
+    habitat: 'air',
+    diet: 'predator',
+  });
+  assert.equal(customPred.habitat, 'air');
+  assert.equal(customPred.diet, 'predator');
+
+  const hawk = world.critters.spawn(customPred.key, 10, 10, { energy: 100, genome: customPred.genome ?? 0x1234 });
+  const prey = world.critters.spawn('ant', 11, 10, { energy: 100 });
+  sim.step();
+  assert.equal(prey.alive, false, 'Custom predator CritterAgent should hunt nearby prey');
+  assert.ok(hawk.energy > 140, 'Custom predator should gain energy from hunting');
+
+  // Verify maxAgents=120 cap
+  assert.equal(world.critters.maxAgents, 120);
+  for (let k = 0; k < 150; k++) world.critters.spawn('ant', 5, 5);
+  assert.equal(world.critters.agents.length, 120, 'CritterManager should enforce maxAgents=120 cap');
+
+  // Verify JSON save/load & lossless share link preserve custom critter metadata
+  const json = serializeWorld(world);
+  const restoredWorld = new World(createDefaultRegistry(), 20, 20);
+  loadWorldData(restoredWorld, json);
+  const rDef = restoredWorld.registry.get(restoredWorld.registry.idOf(customPred.key));
+  assert.equal(rDef.class, 'critter');
+  assert.equal(rDef.habitat, 'air');
+  assert.equal(rDef.diet, 'predator');
+
+  const hash = encodeWorldShareHash(world);
+  const fromHashWorld = new World(createDefaultRegistry(), 20, 20);
+  decodeWorldShareHash(fromHashWorld, hash);
+  const hDef = fromHashWorld.registry.get(fromHashWorld.registry.idOf(customPred.key));
+  assert.equal(hDef.habitat, 'air');
+  assert.equal(hDef.diet, 'predator');
+});

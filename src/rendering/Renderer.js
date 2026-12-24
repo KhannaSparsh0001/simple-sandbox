@@ -399,7 +399,13 @@ export class Renderer {
         } else if (a.species === 'tardigrade') {
           d[p] = clampByte(167 + glow); d[p + 1] = clampByte(139 + glow); d[p + 2] = clampByte(250);
         } else {
-          d[p] = clampByte(218 + (glow >> 1)); d[p + 1] = clampByte(136 + glow); d[p + 2] = clampByte(153 + glow);
+          const cDef = reg.get(reg.idOf(a.species));
+          if (cDef) {
+            const c = cDef.id * 3;
+            d[p] = clampByte(rgb[c] + glow); d[p + 1] = clampByte(rgb[c + 1] + glow); d[p + 2] = clampByte(rgb[c + 2] + glow);
+          } else {
+            d[p] = clampByte(218 + (glow >> 1)); d[p + 1] = clampByte(136 + glow); d[p + 2] = clampByte(153 + glow);
+          }
         }
         d[p + 3] = 255;
       }

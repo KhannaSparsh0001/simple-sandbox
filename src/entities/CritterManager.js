@@ -4,7 +4,7 @@ import { CritterAgent } from './CritterAgent.js';
  * Manages continuous evolvable critter agents alongside the pixel grid.
  */
 export class CritterManager {
-  constructor(maxAgents = 200) {
+  constructor(maxAgents = 120) {
     this.agents = [];
     this.nextId = 1;
     this.maxAgents = maxAgents;
