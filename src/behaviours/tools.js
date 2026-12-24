@@ -356,22 +356,29 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
       world._macro.injectPressure(x, y, -2.5);
     }
     const wallId = reg.idOf('wall');
-    for (let dy = -8; dy <= 8; dy++) {
-      for (let dx = -8; dx <= 8; dx++) {
+    for (let dy = -14; dy <= 14; dy++) {
+      for (let dx = -14; dx <= 14; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 === 0 || d2 > 196) continue;
         const xx = x + dx;
         const yy = y + dy;
-        if (!world.inside(xx, yy) || (!dx && !dy)) continue;
+        if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
-        if (world.grid[j] !== EMPTY_ID && world.grid[j] !== wallId && rng() < 0.025) {
+        const v = world.grid[j];
+        if (v === EMPTY_ID || v === wallId || v === blackholeId) continue;
+        if (d2 <= 4) {
+          // Event horizon: consume adjacent non-wall matter immediately
+          world.grid[j] = EMPTY_ID;
+          world.life[j] = 0;
+          world.state[j] = 0;
+          world.vx[j] = 0;
+          world.vy[j] = 0;
+          world.wake(xx, yy);
+        } else if (rng() < 0.35) {
           const tx = xx - Math.sign(dx);
           const ty = yy - Math.sign(dy);
           if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
             world.swap(j, world.idx(tx, ty));
-          } else if (Math.abs(dx) + Math.abs(dy) < 2) {
-            world.grid[j] = EMPTY_ID;
-            world.life[j] = 0;
-            world.state[j] = 0;
-            world.wake(xx, yy);
           }
         }
       }

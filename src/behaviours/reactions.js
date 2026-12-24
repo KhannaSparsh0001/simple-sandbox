@@ -159,7 +159,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   // Roche-limit tidal tearing near Black Holes in Space mode
-  if (world.physics?.selfGravity && def.class === 'solid' && m !== ID.wall) {
+  if (world.physics?.selfGravity && def.class === 'solid' && m !== ID.wall && m !== ID.whitedwarf && m !== ID.neutronstar) {
     for (let dy = -3; dy <= 3; dy++) {
       for (let dx = -3; dx <= 3; dx++) {
         const xx = x + dx;
@@ -176,6 +176,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 
   if (m === ID.neutronstar) {
     world.heat[i] = 6000;
+    let hasEmptyEdge = false;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
@@ -184,36 +185,39 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
         const v = world.grid[j];
-        if (v === ID.neutronstar) {
-          // Kilonova: two colliding Neutron Stars collapse symmetrically into a Black Hole + ejecta ring
-          world.grid[i] = ID.blackhole;
-          world.grid[j] = ID.blackhole;
-          for (let ky = -3; ky <= 3; ky++) {
-            for (let kx = -3; kx <= 3; kx++) {
-              const d2 = kx * kx + ky * ky;
-              if (d2 < 4 || d2 > 9) continue;
-              const tx = x + kx;
-              const ty = y + ky;
-              if (!world.inside(tx, ty)) continue;
-              const kj = world.idx(tx, ty);
-              if (world.grid[kj] === EMPTY_ID) {
-                world.grid[kj] = (kx + ky) & 1 ? ID.plasma : ID.radioactive;
-                world.life[kj] = world.grid[kj] === ID.plasma ? 18 : 200;
-                world.heat[kj] = 3200;
-                world.wake(tx, ty);
+        if (v === EMPTY_ID) {
+          hasEmptyEdge = true;
+        } else if (v === ID.neutronstar) {
+          if (world.life[i] === 0 || world.life[j] === 0 || world.life[i] !== world.life[j]) {
+            // Kilonova: two separate Neutron Stars collapse symmetrically into a Black Hole + ejecta ring
+            world.grid[i] = ID.blackhole;
+            world.grid[j] = ID.blackhole;
+            for (let ky = -3; ky <= 3; ky++) {
+              for (let kx = -3; kx <= 3; kx++) {
+                const d2 = kx * kx + ky * ky;
+                if (d2 < 4 || d2 > 9) continue;
+                const tx = x + kx;
+                const ty = y + ky;
+                if (!world.inside(tx, ty)) continue;
+                const kj = world.idx(tx, ty);
+                if (world.grid[kj] === EMPTY_ID) {
+                  world.grid[kj] = (kx + ky) & 1 ? ID.plasma : ID.radioactive;
+                  world.life[kj] = world.grid[kj] === ID.plasma ? 18 : 200;
+                  world.heat[kj] = 3200;
+                  world.wake(tx, ty);
+                }
               }
             }
+            applyBlastShockwave(world, x, y, 6, 18, 6);
+            return;
           }
-          applyBlastShockwave(world, x, y, 6, 18, 6);
-          return;
-        }
-        if (v !== EMPTY_ID && v !== ID.wall && v !== ID.blackhole && v !== ID.whitedwarf) {
+        } else if (v !== ID.wall && v !== ID.blackhole && v !== ID.whitedwarf) {
           world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 120);
         }
       }
     }
     world.state[i] = (world.state[i] + 1) & 15;
-    if ((world.state[i] & 3) === 0) {
+    if (hasEmptyEdge && (world.state[i] & 3) === 0) {
       const theta = (world.state[i] / 16) * Math.PI * 2;
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
@@ -256,11 +260,20 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
-        world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 25);
+        const v = world.grid[j];
+        if (v === ID.hydrogen || v === ID.helium) {
+          // Accreting stellar fuel heats White Dwarf toward Type Ia threshold
+          world.grid[j] = ID.plasma;
+          world.life[j] = 12;
+          world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 180);
+        } else if (v !== ID.whitedwarf && v !== ID.neutronstar && v !== ID.blackhole) {
+          world.heat[j] = Math.min(1400, world.heat[j] + 25);
+        }
       }
     }
-    if (world.heat[i] > 1800 && rng() < 0.05) {
+    if (world.heat[i] > 1850 && rng() < 0.08) {
       world.grid[i] = ID.iron;
+      world.heat[i] = 900; // Cool below re-collapse threshold to prevent infinite oscillation
       applyBlastShockwave(world, x, y, 5, 14, 5);
     }
     return;

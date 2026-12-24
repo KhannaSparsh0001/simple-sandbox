@@ -1706,3 +1706,37 @@ test('v3-roadmap phase 10: MacroGrid snapshot export/import preserves pressure, 
   assert.equal(target.attractors.length, 1);
   assert.equal(target.attractors[0].x, 6);
 });
+
+test('compact remnants: Black Hole pulls/consumes reliably, painted Neutron Star stays intact, White Dwarf does not self-explode', () => {
+  // 1. Black Hole consumes adjacent matter and pulls within 14px
+  const { registry, world, sim } = makeSim(32, 32, () => 0.1);
+  const bh = registry.idOf('blackhole');
+  const sand = registry.idOf('sand');
+  const ns = registry.idOf('neutronstar');
+  const wd = registry.idOf('whitedwarf');
+
+  world.setCell(16, 16, bh);
+  world.setCell(17, 16, sand);
+  world.setCell(24, 16, sand);
+  sim.step();
+  assert.equal(world.grid[world.idx(17, 16)], EMPTY_ID, 'Black Hole should consume adjacent sand');
+  assert.notEqual(world.grid[world.idx(24, 16)], sand, 'Black Hole should pull sand from 8px away');
+
+  // 2. Brush-painted Neutron Star cluster stays a cohesive Neutron Star (no self-kilonova)
+  const nsSim = makeSim(20, 20);
+  nsSim.world.setMode('space');
+  nsSim.world.paintBrush(10, 10, ns, 2);
+  for (let t = 0; t < 10; t++) nsSim.sim.step();
+  let nsCount = 0;
+  for (let i = 0; i < nsSim.world.size; i++) if (nsSim.world.grid[i] === ns) nsCount++;
+  assert.ok(nsCount >= 5, 'brush-painted Neutron Star should remain a cohesive Neutron Star');
+
+  // 3. White Dwarf cluster does not self-heat into an exploding Iron loop
+  const wdSim = makeSim(20, 20);
+  wdSim.world.setMode('space');
+  wdSim.world.paintBrush(10, 10, wd, 2);
+  for (let t = 0; t < 40; t++) wdSim.sim.step();
+  let wdCount = 0;
+  for (let i = 0; i < wdSim.world.size; i++) if (wdSim.world.grid[i] === wd) wdCount++;
+  assert.ok(wdCount >= 5, 'White Dwarf cluster should remain stable without self-exploding');
+});

@@ -89,6 +89,7 @@ export class World {
     this.laserBeams = []; // [{ x0, y0, x1, y1 }]
     this.machines = new MachineManager();
     this.critters = new CritterManager();
+    this._nsStrokeId = 0;
     this.undoStack = [];
     this.redoStack = [];
     this.maxUndo = 30;
@@ -205,6 +206,9 @@ export class World {
 
   paintBrush(x, y, materialId, radius = 5, shapeMode = 'circle', rng = Math.random, dir = 0) {
     if (!this.inside(x, y)) return;
+    if (materialId === this.registry.idOf('neutronstar')) {
+      this._nsStrokeId = (this._nsStrokeId % 250) + 1;
+    }
     const r = Math.max(1, radius);
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
@@ -277,6 +281,8 @@ export class World {
         this.heat[i] = 650;
       } else if (materialId === this.registry.idOf('acid')) {
         this.life[i] = 6;
+      } else if (materialId === this.registry.idOf('neutronstar')) {
+        this.life[i] = this._nsStrokeId || 1;
       } else if (def?.class === 'critter') {
         this.life[i] = 180;
         this.state[i] = rng() < 0.5 ? 0 : 1;
