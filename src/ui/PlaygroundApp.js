@@ -391,6 +391,7 @@ export function mountPlayground(root = document) {
               ry: world.ry,
               gravity: world.gravity,
               ambientTemp: world.ambientTemp,
+              nightMode: Boolean(world.nightMode),
               physics: { ...world.physics },
               machines: world.machines.serialize(),
               critters: world.critters.serialize(),
@@ -930,7 +931,9 @@ export function mountPlayground(root = document) {
     panY = 0;
     applyTransform();
     lastPresetId = '';
+    if (presetBtn) presetBtn.title = 'Browse curated presets';
     replayPresetBtn.disabled = true;
+    replayPresetBtn.title = 'Replay last loaded preset';
     root.getElementById('pause').textContent = '⏸';
     root.getElementById('pause').classList.remove('is-active');
     modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
@@ -1018,8 +1021,11 @@ export function mountPlayground(root = document) {
     pauseBtn.classList.add('is-active');
     modeEl.textContent = 'PAUSED (T=0)';
     bannerDismissed = false;
-    syncLabBanner();
     const activePreset = PRESETS.find((p) => p.id === id);
+    if (!world.notes && activePreset?.description) {
+      world.notes = activePreset.description;
+    }
+    syncLabBanner();
     if (presetBtn && activePreset) {
       presetBtn.title = `Active preset: ${activePreset.label}`;
     }
@@ -1792,8 +1798,13 @@ export function mountPlayground(root = document) {
 
   cmDelete.onclick = () => {
     if (editingCustomId === null) return;
+    const delDef = registry.get(editingCustomId);
     world.pushUndo();
     world.purgeMaterial(editingCustomId);
+    if (delDef?.key && world.critters?.agents?.length) {
+      world.critters.agents = world.critters.agents.filter((a) => a.species !== delDef.key);
+    }
+    if (delDef?.key) hybridEntityKeys.delete(delDef.key);
     registry.removeCustom(editingCustomId);
     const btn = root.querySelector(`.tools button[data-mat-id="${editingCustomId}"]`);
     btn?.remove();

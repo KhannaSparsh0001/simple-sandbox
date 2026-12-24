@@ -37,6 +37,7 @@ self.onmessage = (e) => {
     if (msg.ry) world.ry.set(msg.ry);
     world.gravity = msg.gravity;
     world.ambientTemp = msg.ambientTemp;
+    world.nightMode = Boolean(msg.nightMode);
     if (msg.physics) Object.assign(world.physics, msg.physics);
     if (Array.isArray(msg.machines)) world.machines.deserialize(msg.machines);
     if (Array.isArray(msg.critters)) world.critters.deserialize(msg.critters);
