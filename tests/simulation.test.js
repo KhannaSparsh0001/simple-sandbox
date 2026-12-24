@@ -6,6 +6,7 @@ import { AMBIENT_TEMP, EMPTY_ID, ERASER_ID } from '../src/materials/registry.js'
 import { World } from '../src/core/World.js';
 import { Simulation } from '../src/core/Simulation.js';
 import { TimelineBuffer } from '../src/core/TimelineBuffer.js';
+import { StatsTracker } from '../src/core/StatsTracker.js';
 import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../src/persistence/worldStorage.js';
 import { SoundEngine } from '../src/audio/soundEngine.js';
 import { collectCursorTags } from '../src/rendering/tagLabels.js';
@@ -2050,4 +2051,34 @@ test('v4 phase 7: custom critter class supports habitat/diet, maxAgents=120 cap,
   const hDef = fromHashWorld.registry.get(fromHashWorld.registry.idOf(customPred.key));
   assert.equal(hDef.habitat, 'air');
   assert.equal(hDef.diet, 'predator');
+});
+
+test('statsTracker: collects material, temp, bleached coral, critter evolution stats, and caps history at 60', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.1);
+  const tracker = new StatsTracker(60);
+  const sand = registry.idOf('sand');
+  const oxygen = registry.idOf('oxygen');
+  const coral = registry.idOf('coral');
+
+  world.setCell(4, 4, sand);
+  world.heat[world.idx(4, 4)] = 100;
+  world.setCell(6, 6, oxygen);
+  world.setCell(8, 8, coral, 0, 1); // Bleached Coral
+  world.critters.spawn('ant', 10, 10, { energy: 140 });
+  world.critters.spawn('tardigrade', 12, 12, { energy: 100 });
+  world.critters.agents[1].dormant = true;
+
+  const snap = tracker.collectSnapshot(world, 42, sim.macro);
+  assert.equal(snap.tick, 42);
+  assert.equal(snap.totalFilled, 3);
+  assert.equal(snap.gases.o2, 1);
+  assert.equal(snap.flora.total, 1);
+  assert.equal(snap.flora.bleachedCoral, 1);
+  assert.equal(snap.critters.total, 2);
+  assert.equal(snap.critters.dormant, 1);
+  assert.ok(snap.critters.avgSpeed > 0);
+  assert.equal(snap.maxTemp, 100);
+
+  for (let k = 0; k < 75; k++) tracker.sample(world, k);
+  assert.equal(tracker.history.length, 60, 'StatsTracker history should be capped at maxSamples=60');
 });

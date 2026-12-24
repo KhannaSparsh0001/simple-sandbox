@@ -188,6 +188,7 @@
             </label>
             <button id="inspect" class="icon-tool" title="Inspect cell / critter genome">🔍</button>
             <button id="tagsBtn" class="icon-tool" title="Toggle Cursor X-Ray Tags">🏷</button>
+            <button id="statsBtn" class="icon-tool" title="World &amp; Biosphere Stats">📊</button>
             <button id="nightBtn" class="icon-tool" title="Toggle Night Mode">🌙</button>
             <button id="sound" class="icon-tool" title="Toggle Sound SFX">🔊</button>
             <button id="notesBtn" class="icon-tool" title="Lab notes &amp; annotations">📝</button>
@@ -221,6 +222,35 @@
       </section>
     </div>
   </div>
+  <dialog id="statsModal" class="modal modal-wide" aria-labelledby="statsModalTitle">
+    <div class="modal-body">
+      <div class="modal-head">
+        <h2 id="statsModalTitle">World &amp; Biosphere Stats</h2>
+        <button type="button" id="statsClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="statsKpis" class="stats-kpis"></div>
+      <div class="stats-chart-wrap">
+        <div class="stats-legend">
+          <span style="color:#60a5fa">● O₂</span>
+          <span style="color:#94a3b8">● CO₂</span>
+          <span style="color:#4ade80">● Flora</span>
+          <span style="color:#facc15">● Critters</span>
+          <span style="color:#fb7185">● Avg Temp</span>
+        </div>
+        <canvas id="statsChart" class="stats-chart" width="580" height="105"></canvas>
+      </div>
+      <div class="stats-cols">
+        <div class="stats-panel">
+          <h3>Top Materials &amp; Gases</h3>
+          <div id="statsMaterials" class="stats-bars"></div>
+        </div>
+        <div class="stats-panel">
+          <h3>Biosphere &amp; Evolution</h3>
+          <div id="statsBiosphere" class="stats-bio"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="presetModal" class="modal modal-wide" aria-labelledby="presetModalTitle">
     <div class="modal-body">
       <div class="modal-head">
