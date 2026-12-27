@@ -6,6 +6,8 @@ import { EMPTY_ID } from '../src/materials/registry.js';
 import { World } from '../src/core/World.js';
 import { MacroGrid } from '../src/core/MacroGrid.js';
 import { Renderer } from '../src/rendering/Renderer.js';
+import { BODY_KINDS, BodyStore } from '../src/engines/cosmos/BodyStore.js';
+import { CosmosRenderer } from '../src/engines/cosmos/CosmosRenderer.js';
 
 function createMockCanvas(width, height) {
   let lastImageData = null;
@@ -253,4 +255,39 @@ test('renderer: v5 ParticleOverlay renders Photon in Material view and Neutrino 
   renderer.render(1, macro);
   const nuFields = pixelAt(canvas.getLastImageData(), 24, 12, 12);
   assert.deepEqual(nuFields, [90, 240, 210, 255], 'Neutrino should render cyan-mint in Fields view');
+});
+
+test('renderer: v6 CosmosRenderer draws bodies, starfield, trails, and picks bodies accurately', () => {
+  const store = new BodyStore(32);
+  const star = store.addBody({ x: 0, y: 0, mass: 300, radius: 3, temp: 5800, lum: 1, kind: BODY_KINDS.STAR });
+  const dm = store.addBody({ x: 20, y: 0, mass: 50, radius: 2, kind: BODY_KINDS.DARK_MATTER });
+  store.recordTrail(star);
+
+  const draws = [];
+  const mockCtx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    fillRect(x, y, w, h) { draws.push(['rect', x, y, w, h]); },
+    beginPath() {},
+    arc() {},
+    moveTo() {},
+    lineTo() {},
+    fill() { draws.push(['fill', this.fillStyle]); },
+    stroke() { draws.push(['stroke', this.strokeStyle]); },
+    save() {},
+    restore() {},
+    setLineDash() {},
+    createRadialGradient() {
+      return { addColorStop() {} };
+    },
+  };
+
+  const cRenderer = new CosmosRenderer();
+  cRenderer.selectedBody = star;
+  cRenderer.render(mockCtx, store, 330, 200, { showDarkMatter: false, showHabitableZones: true });
+  assert.ok(draws.length > 100, 'CosmosRenderer should render background, starfield, star, and inspector');
+
+  assert.equal(cRenderer.pickBodyAt(store, 0.5, 0.5, 6), star, 'pickBodyAt should find Star near origin');
+  assert.equal(cRenderer.pickBodyAt(store, 20, 0, 6), dm, 'pickBodyAt should find Dark Matter body');
 });
