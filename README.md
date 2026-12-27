@@ -10,7 +10,7 @@ Paint powders, fluids, gases, living ecosystems, programmable circuits, subatomi
 [![Engines](https://img.shields.io/badge/engines-3%20(Sandbox%20·%20Cosmos%20·%20Quantum)-6366f1?style=flat-square)](#whats-inside)
 [![Materials](https://img.shields.io/badge/materials-100-3b82f6?style=flat-square)](#whats-inside)
 [![Presets](https://img.shields.io/badge/presets-58-8b5cf6?style=flat-square)](#preset-library)
-[![Tests](https://img.shields.io/badge/tests-124%20passing-10b981?style=flat-square)](#run-tests)
+[![Tests](https://img.shields.io/badge/tests-130%20passing-10b981?style=flat-square)](#run-tests)
 [![ES Modules](https://img.shields.io/badge/runtime-HTML%20Canvas%20%2B%20ES%20Modules-f59e0b?style=flat-square)](#architecture)
 
 [**Quick Start**](#-quick-start) · [**What's Inside**](#-whats-inside) · [**Presets**](#-preset-library) · [**Controls**](#-controls--shortcuts) · [**Architecture**](#-architecture) · [**Docs**](#-documentation)
@@ -23,7 +23,7 @@ Paint powders, fluids, gases, living ecosystems, programmable circuits, subatomi
 
 | Engines | Sandbox Grid | Built-in Materials | Preset Scenes | Unit Tests | Dependencies |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3** *(Sandbox · Cosmos · Quantum)* | `330 × 200` | **100** *(9 categories)* | **58** *(47 Sandbox + 6 Cosmos + 5 Quantum)* | **124 / 124** | **0** |
+| **3** *(Sandbox · Cosmos · Quantum)* | `330 × 200` | **100** *(9 categories)* | **58** *(47 Sandbox + 6 Cosmos + 5 Quantum)* | **130 / 130** | **0** |
 
 ---
 
@@ -47,7 +47,7 @@ Requires Node.js (tested on `v24.20.0`) with zero external packages:
 npm test
 ```
 
-Runs `node --test tests/*.test.js` (**124 passing tests**) covering the 3 multi-scale engines (`SandboxEngine`, `CosmosEngine` Velocity Verlet + Barnes-Hut + GW inspiral + Hubble + Roche, and `QuantumEngine` Boris pusher + thresholded pair production + WKB tunneling + quark flux tubes), `EngineHost`, `v4` unified save/load, cross-scale bridges, movement, fluids/sealed pressure, circuits, biosphere, timeline rewind, renderer views, share links, and all presets.
+Runs `node --test tests/*.test.js` (**130 passing tests**) covering the 3 multi-scale engines (`SandboxEngine`, `CosmosEngine` Velocity Verlet + Barnes-Hut + dust-to-Star accretion + GW inspiral + Hubble + Roche, and `QuantumEngine` Boris pusher + thresholded pair production + WKB tunneling + quark flux tubes), `EngineHost`, `v4` unified save/load, cross-scale bridges, `MusicEngine`, movement, fluids/sealed pressure, circuits, biosphere, timeline rewind, renderer views, share links, and all presets.
 
 ---
 
@@ -70,9 +70,9 @@ Plus an in-app **Custom Material & Critter Studio** modal to define custom solid
 
 ### 🌍 3 Isolated Multi-Scale Engines (`EngineHost`)
 - **`Sandbox`** (`330×200` cellular grid) — 5 sub-modes (`Earth`, `Space`, `Cosmos`, `EM / Plasma`, `Pressure Lab`) with 4-edge face-permeable air pressure, circuits/CPU, living biosphere, and 100 materials.
-- **`Cosmos`** (continuous `Float64` N-body) — Symplectic Velocity Verlet (`< 0.1%` energy drift over 10k ticks), pooled Barnes-Hut quadtree, collisionless `Dark Matter` halos, Roche tidal disruption, GW inspiral mergers, linear Hubble expansion ($v = H_0 d$), vector zoom/pan, and clickable Body Inspector.
-- **`Quantum`** (continuous `Float32` collider) — Symplectic Boris pusher on signed `Ex/Ey/Bz` grids, $E_\gamma \ge 1.022\text{ MeV}$ pair production, $e^-e^+ \to 2\gamma$ annihilation, `pairId` quark flux tubes, WKB barrier tunneling, and placeable `Dipole Magnet` / `Heavy Target` / `WKB Barrier` elements.
-- **Cross-Scale Zoom-In Bridges** — Inspecting a `Planet` in `Cosmos` offers **`Inspect Surface → Sandbox`**; inspecting a `Star`/remnant offers **`Inspect Core → Quantum`**.
+- **`Cosmos`** (continuous `Float64` N-body) — Symplectic Velocity Verlet (`< 0.1%` energy drift over 10k ticks), pooled Barnes-Hut quadtree, dust-to-Planet/Star accretion, collisionless `Dark Matter` halos, Roche tidal disruption, GW inspiral mergers, linear Hubble expansion ($v = H_0 d$), elastic canvas bounds, vector zoom/pan, and clickable Body Inspector.
+- **`Quantum`** (continuous `Float32` collider) — Symplectic Boris pusher on signed `Ex/Ey/Bz` grids, $E_\gamma \ge 1.022\text{ MeV}$ pair production, $e^-e^+ \to 2\gamma$ annihilation, `pairId` quark flux tubes, WKB barrier tunneling, elastic wall bounds, and placeable `Dipole Magnet` / `Heavy Target` / `WKB Barrier` elements.
+- **Cross-Scale Zoom-In Bridges** — Inspecting a `Planet` in `Cosmos` offers **`Inspect Surface → Sandbox`**; inspecting a `Star`/remnant offers **`Inspect Core → Quantum`**, with **`← Back to Cosmos`** and **`✕`** to exit cleanly.
 
 ### 🔭 Astrophysics, Quantum & Optics
 - **Stellar Lifecycle:** Cold `Hydrogen` nebula compression ignition → slow, stable main-sequence burn (`H → He → Fe`) → single-core remnant collapse (`White Dwarf`, `Neutron Star` pulsar jets, or `Black Hole` quasar jets) with kilonova gravitational-wave ripples.
@@ -84,10 +84,11 @@ Plus an in-app **Custom Material & Critter Studio** modal to define custom solid
 - **Hybrid Entities:** Multi-cell rigid `Piston`, `Door`, `Conveyor`, and programmable `CPU Block` managed by `MachineManager`, plus continuous `CritterAgent`s with energy, aging, reproduction, and 16-bit genomes mutated by radiation.
 
 ### 🎨 Observatory UI & Rendering
-- **6 View Modes:** `Material`, `Temperature`, `Density`, `Electric`, `Pressure`, and `Fields` *(with color legend banner)*.
+- **6 View Modes (All Engines):** `Material`, `Temperature`, `Density`, `Electric`, `Pressure`, and `Fields` *(with color legend banner)* across Sandbox, Cosmos, and Quantum.
 - **Quick Temp Chips:** One-click ambient presets inside the `✎` popover: `-270° (BEC)`, `-200° (Space)`, `20° (Room)`, `1500° (Star)`, `4000° (QGP)`.
-- **Brush & Inspection Tools:** Dashed `±6px` Roche-limit preview for `Black Hole`, orbit predictor for `Slingshot`, `🏷` Cursor X-Ray tags, `🔍` cell inspector, and `🌙` Night Mode with blackbody hot-solid glow.
-- **Playback & Sharing:** Paused `T=0` preset loads, `120`-frame **Timeline Scrubber**, chunked `⏩ +500` fast-forward, **Split-Screen Multiverse**, live **Stats** sparklines, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` URL share links.
+- **Brush & Inspection Tools:** Dashed `±6px` Roche-limit preview for `Black Hole`, orbit predictor for `Slingshot`, `🏷` Cursor X-Ray tags, `🔍` inspector, `Label` callouts, and `🌙` Night Mode across all engines.
+- **Audio & Music:** Procedural WebAudio SFX (`🔊`), engine-adaptive ambient music (`🎵` — Earth, Cosmos, Quantum with pause fade), and local MP3/OGG/WAV track playback (`File & Tools → Load Music`).
+- **Playback & Sharing:** Paused `T=0` preset loads, `120`-frame **Timeline Scrubber**, chunked `⏩ +500` fast-forward, **Split-Screen Multiverse**, live **Stats** sparklines (all engines), `.webm` timelapse recording, Web Worker offload, and `#w=` URL share links.
 
 ---
 
@@ -118,7 +119,7 @@ Browse **58 curated presets** scoped to the active engine (**47 Sandbox** across
 | **Speed** slider | `0.25×` → `20×` (`0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 10, 20`) |
 | **Gravity / Temp** | `Normal / Zero-G / Inverted` gravity and ambient temp slider + `✎` manual input & quick chips |
 | **`R` / `↻ Dir`** | Rotate direction for `Conveyor`, `Fan`, and `Piston` (or auto-orient by drag) |
-| **Stats / Sound / `?`** | Live population & thermal sparklines, procedural WebAudio SFX, or interactive Reaction Guide |
+| **Stats / SFX / Music / `?`** | Live engine stats (`📊`), WebAudio SFX (`🔊`), ambient music (`🎵`) / local track, or Guide (`?`) |
 | **Record / Worker** | Record `.webm` timelapse video or offload simulation ticks to a Web Worker |
 | **`Mouse Wheel`** | Zoom (`1×–8×`) centered on cursor |
 | **`Space + Drag` / Middle-Drag** | Pan zoomed canvas (`Reset view` recenters) |
