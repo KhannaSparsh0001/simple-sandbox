@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { BODY_KINDS, BodyStore } from '../src/engines/cosmos/BodyStore.js';
 import { computeAccel, predictOrbit, stepVerlet } from '../src/engines/cosmos/integrator.js';
 import { spawnGalaxy } from '../src/engines/cosmos/barnesHut.js';
+import { stepHubbleExpansion, stepRocheDisruption, stepStellarEvolution, tempToRGB } from '../src/engines/cosmos/stellar.js';
 
 test('v6 phase 5: equal-mass binary circular orbit preserves energy (<0.1%) and angular momentum (<0.01%) over 10,000 ticks', () => {
   const store = new BodyStore(64);
@@ -89,4 +90,37 @@ test('v6 phase 6: Barnes-Hut matches direct summation (<2% RMS) and 500-body gal
   }
   const elapsed = performance.now() - t0;
   assert.ok(elapsed < 350, `Expected 500-body galaxy 60 ticks <350ms, took ${elapsed.toFixed(1)}ms`);
+});
+
+test('v6 phase 7: Hubble expansion scales linearly with distance, star collapses to 1 remnant, and Roche shreds crossing planet', () => {
+  // 1. Linear Hubble law v = H0 * d (exact proportionality)
+  const hStore = new BodyStore(16);
+  const distances = [10, 25, 50, 100];
+  for (const d of distances) {
+    hStore.addBody({ x: d, y: 0, vx: 0, vy: 0, mass: 0.001, radius: 0.5, kind: BODY_KINDS.DUST });
+  }
+  const H0 = 0.5;
+  const dt = 0.1;
+  stepHubbleExpansion(hStore, H0, dt, 0, 0);
+  for (let i = 0; i < distances.length; i++) {
+    const vRec = (hStore.x[i] - distances[i]) / dt;
+    const expected = H0 * distances[i];
+    assert.ok(Math.abs(vRec - expected) < 1e-9, `Hubble recession at d=${distances[i]} should equal ${expected}, got ${vRec}`);
+  }
+
+  // 2. Single-body stellar collapse (no duplicate clusters)
+  const sStore = new BodyStore(16);
+  const starIdx = sStore.addBody({ x: 0, y: 0, mass: 360, radius: 2, fuel: 0.1, kind: BODY_KINDS.STAR });
+  for (let t = 0; t < 5; t++) stepStellarEvolution(sStore, 0.5, 0.5);
+  assert.equal(sStore.aliveCount, 1, 'Collapsing star must remain 1 single remnant');
+  assert.equal(sStore.kind[starIdx], BODY_KINDS.BLACK_HOLE, 'High-mass star should collapse into a Black Hole');
+  assert.equal(tempToRGB(5800)[0], 255);
+
+  // 3. Roche limit disruption shreds crossing planet into orbiting dust ring
+  const rStore = new BodyStore(32);
+  rStore.addBody({ x: 0, y: 0, mass: 500, radius: 1.5, kind: BODY_KINDS.BLACK_HOLE });
+  rStore.addBody({ x: 3, y: 0, vx: 0, vy: 4, mass: 2, radius: 1.2, kind: BODY_KINDS.PLANET });
+  const disrupted = stepRocheDisruption(rStore, () => 0.5);
+  assert.equal(disrupted, 1, 'Planet inside Roche limit should be tidally disrupted');
+  assert.ok(rStore.aliveCount >= 6, 'Disrupted planet should spawn orbiting dust fragments');
 });

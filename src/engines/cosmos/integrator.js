@@ -1,5 +1,6 @@
 import { BODY_KINDS } from './BodyStore.js';
 import { BarnesHutTree } from './barnesHut.js';
+import { stepHubbleExpansion, stepRocheDisruption, stepStellarEvolution } from './stellar.js';
 
 const SHARED_TREE = new BarnesHutTree();
 const DIRECT_THRESHOLD = 128;
@@ -120,7 +121,21 @@ export function resolveMergers(store) {
 /**
  * Advance the BodyStore by one tick using adaptive-substepped symplectic Velocity Verlet.
  */
-export function stepVerlet(store, { G = 1, eps = 0.5, dt = 0.05, maxSubsteps = 8, maxDisp = 0.75, recordTrails = true } = {}) {
+export function stepVerlet(store, {
+  G = 1,
+  eps = 0.5,
+  dt = 0.05,
+  maxSubsteps = 8,
+  maxDisp = 0.75,
+  recordTrails = true,
+  hubbleRate = 0,
+  hubbleOriginX = 0,
+  hubbleOriginY = 0,
+  enableStellar = false,
+  enableRoche = false,
+  fuelBurnRate = 0.05,
+  rng = Math.random,
+} = {}) {
   let maxSpeed = 0;
   for (let i = 0; i < store.count; i++) {
     if (!store.alive[i]) continue;
@@ -156,6 +171,19 @@ export function stepVerlet(store, { G = 1, eps = 0.5, dt = 0.05, maxSubsteps = 8
 
   if (resolveMergers(store)) {
     store._accelDirty = true;
+  }
+
+  if (hubbleRate > 0) {
+    stepHubbleExpansion(store, hubbleRate, dt, hubbleOriginX, hubbleOriginY);
+    store._accelDirty = true;
+  }
+  if (enableStellar) {
+    stepStellarEvolution(store, dt, fuelBurnRate);
+  }
+  if (enableRoche) {
+    if (stepRocheDisruption(store, rng) > 0) {
+      store._accelDirty = true;
+    }
   }
 
   for (let i = store.ripples.length - 1; i >= 0; i--) {
