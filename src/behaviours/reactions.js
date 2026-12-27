@@ -62,7 +62,9 @@ function getReactionIds(reg) {
     crystal: reg.idOf('crystal'),
     oobleck: reg.idOf('oobleck'),
     antimatter: reg.idOf('antimatter'),
+    glass: reg.idOf('glass'),
   };
+  ids.commonPowders = new Set([ids.sand, ids.dirt, ids.gravel, ids.ash]);
   REACTION_ID_CACHE.set(reg, ids);
   return ids;
 }
@@ -181,6 +183,12 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   if (!def || def.class === 'tool') return;
 
   const ID = getReactionIds(reg);
+
+  // Fast-path common falling powders (Sand, Dirt, Gravel, Ash) to skip unrelated checks.
+  if (ID.commonPowders.has(m)) {
+    movePowder(world, x, y, i, rng);
+    return;
+  }
 
   // Non-destructive electrical propagation through conductors using state (4..6 active, 1..3 cooldown).
   if (def.conductivity > 0 && world.state[i] > 0 && m !== ID.neutronstar) {
@@ -1452,12 +1460,13 @@ export function resolvePhaseTransition(world, i, rng = Math.random) {
     const y = (i / world.width) | 0;
     const localP = Math.abs(world._macro.pressure[world._macro.cellToChunk(x, y)]);
     if (localP > 12) {
-      if (m === reg.idOf('glass') && rng() < 0.25) {
-        world.grid[i] = reg.idOf('sand');
+      const RID = getReactionIds(reg);
+      if (m === RID.glass && rng() < 0.25) {
+        world.grid[i] = RID.sand;
         return;
       }
-      if (m === reg.idOf('brick') && rng() < 0.15) {
-        world.grid[i] = reg.idOf('gravel');
+      if (m === RID.brick && rng() < 0.15) {
+        world.grid[i] = RID.gravel;
         return;
       }
     }

@@ -1,18 +1,52 @@
 import { EMPTY_ID } from '../materials/registry.js';
 
+const CRITTER_ID_CACHE = new WeakMap();
+
+function getCritterIds(reg) {
+  let ids = CRITTER_ID_CACHE.get(reg);
+  if (ids) return ids;
+  ids = {
+    fire: reg.idOf('fire'),
+    lava: reg.idOf('lava'),
+    acid: reg.idOf('acid'),
+    tardigrade: reg.idOf('tardigrade'),
+    ant: reg.idOf('ant'),
+    fish: reg.idOf('fish'),
+    firefly: reg.idOf('firefly'),
+    worm: reg.idOf('worm'),
+    frog: reg.idOf('frog'),
+    bee: reg.idOf('bee'),
+    spider: reg.idOf('spider'),
+    web: reg.idOf('web'),
+    seed: reg.idOf('seed'),
+    leaf: reg.idOf('leaf'),
+    dirt: reg.idOf('dirt'),
+    clay: reg.idOf('clay'),
+    water: reg.idOf('water'),
+    algae: reg.idOf('algae'),
+    mushroom: reg.idOf('mushroom'),
+    plant: reg.idOf('plant'),
+    wood: reg.idOf('wood'),
+    honey: reg.idOf('honey'),
+  };
+  CRITTER_ID_CACHE.set(reg, ids);
+  return ids;
+}
+
 export function updateCritterCell(world, x, y, tick, rng = Math.random) {
   const i = world.idx(x, y);
   const m = world.grid[i];
   const reg = world.registry;
+  const CID = getCritterIds(reg);
 
   if (world.life[i] === 0) {
     world.life[i] = 180;
   }
 
-  const fireId = reg.idOf('fire');
-  const lavaId = reg.idOf('lava');
-  const acidId = reg.idOf('acid');
-  const tardigradeId = reg.idOf('tardigrade');
+  const fireId = CID.fire;
+  const lavaId = CID.lava;
+  const acidId = CID.acid;
+  const tardigradeId = CID.tardigrade;
 
   // Hazard check: extreme temperature or adjacent fire/lava/acid kills critters (Tardigrade survives cold/vacuum).
   if (world.heat[i] > 65 || (m !== tardigradeId && world.heat[i] < -10)) {
@@ -37,14 +71,14 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
     }
   }
 
-  const antId = reg.idOf('ant');
-  const fishId = reg.idOf('fish');
-  const fireflyId = reg.idOf('firefly');
-  const wormId = reg.idOf('worm');
-  const frogId = reg.idOf('frog');
-  const beeId = reg.idOf('bee');
-  const spiderId = reg.idOf('spider');
-  const webId = reg.idOf('web');
+  const antId = CID.ant;
+  const fishId = CID.fish;
+  const fireflyId = CID.firefly;
+  const wormId = CID.worm;
+  const frogId = CID.frog;
+  const beeId = CID.bee;
+  const spiderId = CID.spider;
+  const webId = CID.web;
   const g = world.gravity ?? 1;
 
   if (m === antId) {

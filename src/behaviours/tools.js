@@ -2,6 +2,52 @@ import { EMPTY_ID, MAX_TEMP } from '../materials/registry.js';
 import { igniteCell } from './reactions.js';
 
 const BFS_QUEUE = new Int32Array(256);
+const TOOL_ID_CACHE = new WeakMap();
+
+function getToolIds(reg) {
+  let ids = TOOL_ID_CACHE.get(reg);
+  if (ids) return ids;
+  ids = {
+    heater: reg.idOf('heater'),
+    cooler: reg.idOf('cooler'),
+    fan: reg.idOf('fan'),
+    generator: reg.idOf('generator'),
+    battery: reg.idOf('battery'),
+    laser: reg.idOf('laser'),
+    magnet: reg.idOf('magnet'),
+    pump: reg.idOf('pump'),
+    blackhole: reg.idOf('blackhole'),
+    whitehole: reg.idOf('whitehole'),
+    void: reg.idOf('void'),
+    portal: reg.idOf('portal'),
+    switch: reg.idOf('switch'),
+    door: reg.idOf('door'),
+    plate: reg.idOf('pressure_plate'),
+    sensor: reg.idOf('sensor'),
+    conveyor: reg.idOf('conveyor'),
+    timer: reg.idOf('timer'),
+    piston: reg.idOf('piston'),
+    lamp: reg.idOf('lamp'),
+    notGate: reg.idOf('not_gate'),
+    andGate: reg.idOf('and_gate'),
+    delay: reg.idOf('delay'),
+    leaf: reg.idOf('leaf'),
+    ash: reg.idOf('ash'),
+    snow: reg.idOf('snow'),
+    fire: reg.idOf('fire'),
+    stone: reg.idOf('stone'),
+    metal: reg.idOf('metal'),
+    wall: reg.idOf('wall'),
+    brick: reg.idOf('brick'),
+    glass: reg.idOf('glass'),
+    mirror: reg.idOf('mirror'),
+    steel: reg.idOf('steel'),
+    water: reg.idOf('water'),
+    iron: reg.idOf('iron'),
+  };
+  TOOL_ID_CACHE.set(reg, ids);
+  return ids;
+}
 export const DIRS_4 = [
   [1, 0],  // 0: Right
   [0, 1],  // 1: Down
@@ -20,10 +66,11 @@ const PISTON_DIRS = [
  */
 export function propagatePower(world, startX, startY, maxHops = 128) {
   const reg = world.registry;
-  const switchId = reg.idOf('switch');
-  const pistonId = reg.idOf('piston');
-  const doorId = reg.idOf('door');
-  const delayId = reg.idOf('delay');
+  const TID = getToolIds(reg);
+  const switchId = TID.switch;
+  const pistonId = TID.piston;
+  const doorId = TID.door;
+  const delayId = TID.delay;
   let head = 0;
   let tail = 0;
 
@@ -106,30 +153,31 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   const i = world.idx(x, y);
   const m = world.grid[i];
   const reg = world.registry;
+  const TID = getToolIds(reg);
 
-  const heaterId = reg.idOf('heater');
-  const coolerId = reg.idOf('cooler');
-  const fanId = reg.idOf('fan');
-  const generatorId = reg.idOf('generator');
-  const batteryId = reg.idOf('battery');
-  const laserId = reg.idOf('laser');
-  const magnetId = reg.idOf('magnet');
-  const pumpId = reg.idOf('pump');
-  const blackholeId = reg.idOf('blackhole');
-  const whiteholeId = reg.idOf('whitehole');
-  const voidId = reg.idOf('void');
-  const portalId = reg.idOf('portal');
-  const switchId = reg.idOf('switch');
-  const doorId = reg.idOf('door');
-  const plateId = reg.idOf('pressure_plate');
-  const sensorId = reg.idOf('sensor');
-  const conveyorId = reg.idOf('conveyor');
-  const timerId = reg.idOf('timer');
-  const pistonId = reg.idOf('piston');
-  const lampId = reg.idOf('lamp');
-  const notGateId = reg.idOf('not_gate');
-  const andGateId = reg.idOf('and_gate');
-  const delayId = reg.idOf('delay');
+  const heaterId = TID.heater;
+  const coolerId = TID.cooler;
+  const fanId = TID.fan;
+  const generatorId = TID.generator;
+  const batteryId = TID.battery;
+  const laserId = TID.laser;
+  const magnetId = TID.magnet;
+  const pumpId = TID.pump;
+  const blackholeId = TID.blackhole;
+  const whiteholeId = TID.whitehole;
+  const voidId = TID.void;
+  const portalId = TID.portal;
+  const switchId = TID.switch;
+  const doorId = TID.door;
+  const plateId = TID.plate;
+  const sensorId = TID.sensor;
+  const conveyorId = TID.conveyor;
+  const timerId = TID.timer;
+  const pistonId = TID.piston;
+  const lampId = TID.lamp;
+  const notGateId = TID.notGate;
+  const andGateId = TID.andGate;
+  const delayId = TID.delay;
 
   if (m === heaterId || m === coolerId) {
     const delta = m === heaterId ? 4.5 : -4.5;

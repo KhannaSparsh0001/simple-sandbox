@@ -106,10 +106,9 @@ Runs `node --test tests/*.test.js` (**81 unit tests** covering movement, density
 │   ├── simulation.test.js      # Simulation, reaction, circuit, critter & preset tests
 │   └── renderer.test.js        # Renderer view modes, nightMode & custom material tests
 └── docs/
-    ├── suggestions.md          # Completed v1 enhancement checklist
-    ├── roadmap-v2.md           # Multi-phase v2 enhancement plan
-    ├── enhancements.md         # Long-term physics & simulation vision
-    └── roadmap-v3.md           # Multi-mode physics & hybrid engine roadmap (Phases 1–10)
+    ├── v5.md                   # Cosmos, Quantum & Space-Condition Sandbox roadmap
+    ├── refactor-plan.md        # 2-phase optimisation & modularisation plan
+    └── archive/                # Completed v1–v4 roadmaps & enhancement logs
 ```
 
 ---
