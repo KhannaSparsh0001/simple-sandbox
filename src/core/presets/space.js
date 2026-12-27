@@ -1,4 +1,5 @@
 import { fillBox, mulberry32 } from './helpers.js';
+import { paintGalaxy } from '../../behaviours/tools.js';
 
 export function loadSpacePreset(world, presetId, id) {
   if (presetId === 'portals') {
@@ -356,6 +357,78 @@ export function loadSpacePreset(world, presetId, id) {
     world.critters.spawn('tardigrade', 150, 145, { energy: 120 });
     world.critters.spawn('tardigrade', 180, 145, { energy: 120 });
     world.addLabel(165, 30, 'Click Switch to Flood & Grow');
+    return true;
+  }
+
+  if (presetId === 'cosmos_nebula') {
+    world.setMode('cosmos');
+    const hydrogen = id('hydrogen');
+    const ice = id('ice');
+    for (let dy = -12; dy <= 12; dy++) {
+      for (let dx = -12; dx <= 12; dx++) {
+        if (dx * dx + dy * dy <= 144) {
+          world.setCell(145 + dx, 100 + dy, hydrogen);
+          world.heat[world.idx(145 + dx, 100 + dy)] = -250;
+        }
+      }
+    }
+    fillBox(world, 182, 97, 188, 103, ice);
+    world.addLabel(145, 76, 'Cold Nebula (-250C)');
+    world.addLabel(185, 88, 'Ice Comet');
+    return true;
+  }
+
+  if (presetId === 'cosmos_galaxy') {
+    world.setMode('cosmos');
+    const hydrogen = id('hydrogen');
+    const dm = id('darkmatter');
+    paintGalaxy(world, 165, 100, hydrogen, 28);
+    for (let a = 0; a < 36; a++) {
+      const ang = (a / 36) * Math.PI * 2;
+      const r = 18 + (a % 3) * 8;
+      const gx = Math.round(165 + Math.cos(ang) * r);
+      const gy = Math.round(100 + Math.sin(ang) * r);
+      if (world.inside(gx, gy) && world.grid[world.idx(gx, gy)] === 0) {
+        world.setCell(gx, gy, dm);
+      }
+    }
+    world.addLabel(165, 58, 'Spiral Galaxy + Dark Matter (toggle Fields view)');
+    return true;
+  }
+
+  if (presetId === 'cosmos_big_bang') {
+    world.setMode('cosmos');
+    const qgp = id('qgp');
+    const dm = id('darkmatter');
+    for (let dy = -9; dy <= 9; dy++) {
+      for (let dx = -9; dx <= 9; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > 9) continue;
+        const x = 165 + dx;
+        const y = 100 + dy;
+        const mat = ((dx + dy) & 3) === 0 && d > 3 ? dm : qgp;
+        world.setCell(x, y, mat);
+        const idx = world.idx(x, y);
+        world.heat[idx] = 4200;
+        if (d > 0.5) {
+          world.vx[idx] = (dx / d) * 1.8;
+          world.vy[idx] = (dy / d) * 1.8;
+        }
+      }
+    }
+    world.addLabel(165, 76, 'Big Bang Singularity (QGP → H₂)');
+    return true;
+  }
+
+  if (presetId === 'cosmos_hubble_race') {
+    world.setMode('cosmos');
+    world.physics.hubbleRate = 0.8;
+    const hydrogen = id('hydrogen');
+    const dm = id('darkmatter');
+    paintGalaxy(world, 105, 100, hydrogen, 18);
+    paintGalaxy(world, 225, 100, dm, 18);
+    world.addLabel(105, 68, 'Baryonic Galaxy');
+    world.addLabel(225, 68, 'Dark Matter Halo');
     return true;
   }
 

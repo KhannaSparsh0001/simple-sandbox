@@ -43,6 +43,10 @@ export const PRESETS = [
   { id: 'slingshotring', category: 'space', label: 'White Hole & Black Hole Arena', description: 'Space Mode: central Black Hole flanked by repulsive White Holes bending orbiting Sand & Iron streams.' },
   { id: 'beehive', category: 'biosphere', label: 'Pollinator Meadow & Hive', description: 'Wood hive with Bees pollinating Plants, dripping Honey, and Frogs/Spiders around a meadow pond.' },
   { id: 'terraformer', category: 'space', label: 'Automated Mars Terraformer', description: 'Space Mode: CPU/Sensor-driven airlock melts Ice/Water onto Dirt to spark Plant growth & wake Tardigrades.' },
+  { id: 'cosmos_nebula', category: 'space', label: 'Cold Nebula Ignition (Cosmos)', description: 'Cosmos Mode: -270C Hydrogen nebula collapses and self-ignites into a star, warming a nearby Ice comet.' },
+  { id: 'cosmos_galaxy', category: 'space', label: 'Spiral Galaxy + Dark Matter', description: 'Cosmos Mode: Rotating Keplerian spiral galaxy stabilized by an invisible Dark Matter halo (view in Fields).' },
+  { id: 'cosmos_big_bang', category: 'space', label: 'Big Bang → Cosmic Web', description: 'Cosmos Mode: Ultra-hot QGP singularity expands and cools into Hydrogen, Photons, and Dark Matter filaments.' },
+  { id: 'cosmos_hubble_race', category: 'space', label: 'Multiverse H₀ Expansion Race', description: 'Cosmos Mode: Twin galaxies under H₀ = 0.8 Dark Energy; compare against Space Mode in Split-Screen (◫).' },
 ];
 
 export { generateProceduralTerrain };

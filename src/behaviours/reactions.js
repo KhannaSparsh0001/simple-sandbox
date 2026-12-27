@@ -63,6 +63,7 @@ function getReactionIds(reg) {
     oobleck: reg.idOf('oobleck'),
     antimatter: reg.idOf('antimatter'),
     darkmatter: reg.idOf('darkmatter'),
+    qgp: reg.idOf('qgp'),
     glass: reg.idOf('glass'),
   };
   ids.commonPowders = new Set([ids.sand, ids.dirt, ids.gravel, ids.ash]);
@@ -968,6 +969,29 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     if (y > 0 && world.grid[i - world.width] === EMPTY_ID && rng() < 0.25) {
       world.grid[i - world.width] = ID.smoke;
       world.life[i - world.width] = 30;
+    }
+    return;
+  }
+
+  if (m === ID.qgp) {
+    // Quark-Gluon Plasma cools and hadronizes into Hydrogen + Photon flash
+    const cool = world.physics?.vacuum ? 55 : 40;
+    world.heat[i] = Math.max(world.ambientTemp ?? -270, world.heat[i] - cool);
+    if (world.heat[i] < 1400 || (world.heat[i] < 1800 && rng() < 0.08)) {
+      world.grid[i] = ID.hydrogen;
+      world.heat[i] = 520;
+      world.wake(x, y);
+      if (world.particles) {
+        const a = rng() * Math.PI * 2;
+        world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 45);
+      }
+      return;
+    }
+    const dx = rng() < 0.5 ? -1 : 1;
+    const dy = rng() < 0.5 ? -1 : 1;
+    if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === EMPTY_ID) {
+      world.swap(i, world.idx(x + dx, y + dy));
+      world.wake(x + dx, y + dy);
     }
     return;
   }

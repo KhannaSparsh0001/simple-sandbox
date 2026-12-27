@@ -88,6 +88,8 @@ export function initStatsModal({ root, world, sim, statsTracker, getFps }) {
         <div class="stats-bio-row"><span>Avg Energy</span><strong>${snap.critters.avgEnergy.toFixed(1)}</strong></div>
         <div class="stats-bio-row"><span>Avg Speed</span><strong>${snap.critters.avgSpeed.toFixed(2)}</strong></div>
         <div class="stats-bio-row"><span>Avg Heat Tol / Glow</span><strong>${Math.round(snap.critters.avgHeatTolerance)}° / ${snap.critters.avgGlow.toFixed(1)}</strong></div>
+        <div class="stats-bio-row"><span>Photons / Neutrinos / GW Ripples</span><strong>${snap.cosmic.photons} / ${snap.cosmic.neutrinos} / ${snap.cosmic.ripples}</strong></div>
+        <div class="stats-bio-row"><span>QGP / Dark Matter</span><strong>${snap.cosmic.qgp} / ${snap.cosmic.darkMatter}</strong></div>
         <div class="stats-bio-row"><span>Species</span><strong>${spSummary}</strong></div>
       `;
     }

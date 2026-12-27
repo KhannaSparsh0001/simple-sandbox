@@ -140,6 +140,13 @@ export class StatsTracker {
         avgEnergy: aliveAgents > 0 ? energySum / aliveAgents : 0,
       },
       macro: { peakPressure, totalMass, totalCharge },
+      cosmic: {
+        photons: world.particles?.items.reduce((n, p) => n + (p.kind === 'photon' ? 1 : 0), 0) || 0,
+        neutrinos: world.particles?.items.reduce((n, p) => n + (p.kind === 'neutrino' ? 1 : 0), 0) || 0,
+        ripples: macro?.ripples?.length || 0,
+        qgp: this._counts[reg.idOf('qgp')] || 0,
+        darkMatter: this._counts[reg.idOf('darkmatter')] || 0,
+      },
     };
   }
 

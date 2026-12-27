@@ -2354,3 +2354,26 @@ test('v5 phase 7: feeding Black Hole fires polar quasar jets and Portals bridge 
   const teleportedPhoton = pSim.world.particles.items.some((p) => p.x >= 18 && p.y >= 14);
   assert.ok(teleportedPhoton, 'Photon overlay particle should traverse paired Portals');
 });
+
+test('v5 phase 8: QGP cools into Hydrogen + Photon flash and StatsTracker tracks cosmic counts', () => {
+  const { registry, world, sim } = makeSim(24, 24);
+  const qgp = registry.idOf('qgp');
+  const hydrogen = registry.idOf('hydrogen');
+  const dm = registry.idOf('darkmatter');
+  world.setMode('cosmos');
+  world.setCell(12, 12, qgp);
+  world.heat[world.idx(12, 12)] = 1500;
+  world.setCell(6, 6, dm);
+
+  const tracker = new StatsTracker(10);
+  const snapBefore = tracker.collectSnapshot(world, sim.tick, sim.macro);
+  assert.equal(snapBefore.cosmic.qgp, 1);
+  assert.equal(snapBefore.cosmic.darkMatter, 1);
+
+  for (let t = 0; t < 4; t++) sim.step();
+  assert.ok(world.grid.includes(hydrogen), 'Cooling QGP should hadronize into Hydrogen');
+  assert.ok(world.particles.items.some((p) => p.kind === 'photon'), 'QGP hadronization should emit Photon flash');
+
+  const snapAfter = tracker.collectSnapshot(world, sim.tick, sim.macro);
+  assert.ok(snapAfter.cosmic.photons >= 1, 'StatsTracker should count active overlay Photons');
+});
