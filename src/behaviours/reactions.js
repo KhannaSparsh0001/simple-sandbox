@@ -412,11 +412,11 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const v = world.grid[world.idx(xx, yy)];
-        if (v === ID.iron || v === ID.helium || v === ID.hydrogen || v === ID.plasma || v === ID.whitedwarf || v === ID.neutronstar) coreCount++;
+        if (v === ID.iron || v === ID.whitedwarf || v === ID.neutronstar) coreCount++;
       }
     }
-    if (coreCount >= 14) {
-      const collapseToBH = coreCount >= 22 && world.heat[i] > 1750;
+    if (coreCount >= 10) {
+      const collapseToBH = coreCount >= 18 && world.heat[i] > 1750;
       world.grid[i] = collapseToBH ? ID.blackhole : ID.neutronstar;
       world.heat[i] = 1900;
       world.state[i] = 0;
@@ -457,7 +457,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
       return;
-    } else if (coreCount >= 5 && world.heat[i] > 1650 && rng() < 0.05) {
+    } else if (coreCount >= 4 && world.heat[i] > 1650 && rng() < 0.05) {
       world.grid[i] = ID.whitedwarf;
       world.heat[i] = 1400;
       return;
@@ -867,9 +867,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         world.wake(x, y);
         return;
       }
-      // Stellar core fusion in Space mode: Hydrogen -> Helium
+      // Stellar core fusion in Space mode: Hydrogen -> Helium (capped near 950C equilibrium)
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
-        world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 22);
+        if (world.heat[i] < 950) world.heat[i] = Math.min(950, world.heat[i] + 18);
         if (world.heat[i] > 700 && rng() < 0.012) {
           world.grid[i] = ID.helium;
           world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 80);
@@ -932,7 +932,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
         if (starNeighbors >= 4) {
-          world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 35);
+          if (world.heat[i] < 1500) world.heat[i] = Math.min(1500, world.heat[i] + 25);
           if (world.heat[i] > 1300 && rng() < 0.04) {
             // Red Giant / Planetary Nebula expansion: puff outer Hydrogen shell radially outward
             for (let dy = -3; dy <= 3; dy++) {

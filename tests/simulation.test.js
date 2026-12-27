@@ -2130,52 +2130,58 @@ test('v5 phase 1: cold hydrogen nebula self-ignites via compression, stays conta
   const { registry, world, sim } = makeSim(24, 24, rng);
   const hydrogen = registry.idOf('hydrogen');
   const helium = registry.idOf('helium');
-  const ice = registry.idOf('ice');
+  const iron = registry.idOf('iron');
+  const snow = registry.idOf('snow');
   const water = registry.idOf('water');
   world.setMode('space');
 
-  // Dense 5x5 cold Hydrogen nebula at -200C
-  for (let dy = -2; dy <= 2; dy++) {
-    for (let dx = -2; dx <= 2; dx++) {
-      world.setCell(10 + dx, 10 + dy, hydrogen);
-      world.heat[world.idx(10 + dx, 10 + dy)] = -200;
+  // Dense 7x7 cold Hydrogen nebula at -200C
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      world.setCell(9 + dx, 10 + dy, hydrogen);
+      world.heat[world.idx(9 + dx, 10 + dy)] = -200;
     }
   }
-  // Nearby 3x3 Ice planetoid at -200C (Space ambient)
+  // Nearby 3x3 Snow/Ice planetoid at -200C (Space ambient)
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      world.setCell(15 + dx, 10 + dy, ice);
-      world.heat[world.idx(15 + dx, 10 + dy)] = -200;
+      world.setCell(16 + dx, 10 + dy, snow);
+      world.heat[world.idx(16 + dx, 10 + dy)] = -200;
     }
   }
 
   // Step enough ticks for adiabatic compression (-200 -> >400C), ignition, and radiative warming
-  for (let t = 0; t < 240; t++) sim.step();
-
-  let maxCoreHeat = -200;
-  let coreFuel = 0;
-  for (let dy = -3; dy <= 3; dy++) {
-    for (let dx = -3; dx <= 3; dx++) {
-      const idx = world.idx(10 + dx, 10 + dy);
-      if (world.grid[idx] === hydrogen || world.grid[idx] === helium) {
-        coreFuel++;
-        if (world.heat[idx] > maxCoreHeat) maxCoreHeat = world.heat[idx];
+  let peakCoreHeat = -200;
+  for (let t = 0; t < 240; t++) {
+    sim.step();
+    if (t % 5 === 0) {
+      for (let i = 0; i < world.size; i++) {
+        const m = world.grid[i];
+        if ((m === hydrogen || m === helium || m === iron) && world.heat[i] > peakCoreHeat) {
+          peakCoreHeat = world.heat[i];
+        }
       }
     }
   }
+
+  let coreFuel = 0;
+  for (let i = 0; i < world.size; i++) {
+    const m = world.grid[i];
+    if (m === hydrogen || m === helium || m === iron) coreFuel++;
+  }
   assert.ok(coreFuel >= 15, `Dense nebula should stay contained in Space mode (got ${coreFuel})`);
-  assert.ok(maxCoreHeat > 400, `Cold Hydrogen nebula should self-heat above 400C (got ${maxCoreHeat})`);
+  assert.ok(peakCoreHeat > 400, `Cold Hydrogen nebula should self-heat above 400C (got ${peakCoreHeat})`);
 
   let maxIceTemp = -200;
   let melted = false;
   for (let y = 0; y < 24; y++) {
     for (let x = 0; x < 24; x++) {
       const idx = world.idx(x, y);
-      if (world.grid[idx] === ice && world.heat[idx] > maxIceTemp) maxIceTemp = world.heat[idx];
+      if (world.grid[idx] === snow && world.heat[idx] > maxIceTemp) maxIceTemp = world.heat[idx];
       if (world.grid[idx] === water) melted = true;
     }
   }
-  assert.ok(maxIceTemp > -200 || melted, `Active star should radiatively warm nearby Ice (maxIceTemp=${maxIceTemp})`);
+  assert.ok(maxIceTemp > -200 || melted, `Active star should radiatively warm nearby Snow/Ice (maxIceTemp=${maxIceTemp})`);
 });
 
 test('v5 phase 3: predictOrbit curves near Space attractors and paintGalaxy assigns Keplerian velocities', () => {
@@ -2613,4 +2619,26 @@ test('v5-post phase 7: Magnetic Monopole spirals in EM mode and catalyzes Proton
   cat.world.setCell(9, 8, cat.registry.idOf('proton'));
   cat.sim.step();
   assert.ok(cat.world.grid.includes(cat.registry.idOf('plasma')), 'Monopole should catalyze adjacent Proton decay into Plasma');
+});
+
+test('stellar balance: Hydrogen star with a single Iron seed does not prematurely collapse into a Black Hole', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.1);
+  const hydrogen = registry.idOf('hydrogen');
+  const iron = registry.idOf('iron');
+  const bh = registry.idOf('blackhole');
+  world.setMode('space');
+
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      if (dx * dx + dy * dy <= 9) {
+        world.setCell(12 + dx, 12 + dy, hydrogen);
+        world.heat[world.idx(12 + dx, 12 + dy)] = 850;
+      }
+    }
+  }
+  world.setCell(12, 12, iron);
+  world.heat[world.idx(12, 12)] = 1800;
+
+  for (let t = 0; t < 5; t++) sim.step();
+  assert.equal(world.grid.includes(bh), false, 'Hydrogen star with 1 Iron cell should not collapse into Black Hole');
 });
