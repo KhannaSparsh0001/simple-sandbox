@@ -1,0 +1,181 @@
+import { BODY_KINDS, BodyStore } from './BodyStore.js';
+import { predictOrbit, stepVerlet } from './integrator.js';
+import { spawnGalaxy } from './barnesHut.js';
+import { CosmosRenderer } from './CosmosRenderer.js';
+import { COSMOS_PRESETS, loadCosmosPreset } from './cosmosPresets.js';
+
+const COSMOS_PALETTE = [
+  { id: 'dust', name: 'Cosmic Dust', color: '#cbd5e1', kind: BODY_KINDS.DUST, mass: 0.5, radius: 0.6, temp: 120 },
+  { id: 'asteroid', name: 'Asteroid', color: '#94a3b8', kind: BODY_KINDS.ASTEROID, mass: 0.4, radius: 0.8, temp: 180 },
+  { id: 'planet', name: 'Planet', color: '#60a5fa', kind: BODY_KINDS.PLANET, mass: 2.0, radius: 1.4, temp: 288 },
+  { id: 'gas_giant', name: 'Gas Giant', color: '#f59e0b', kind: BODY_KINDS.GAS_GIANT, mass: 18, radius: 2.4, temp: 140 },
+  { id: 'star', name: 'Star', color: '#fde047', kind: BODY_KINDS.STAR, mass: 300, radius: 3.4, temp: 5800, lum: 1, fuel: 150 },
+  { id: 'white_dwarf', name: 'White Dwarf', color: '#e0f2fe', kind: BODY_KINDS.WHITE_DWARF, mass: 120, radius: 1.1, temp: 18000, lum: 0.3 },
+  { id: 'neutron_star', name: 'Neutron Star', color: '#7dd3fc', kind: BODY_KINDS.NEUTRON_STAR, mass: 220, radius: 0.9, temp: 45000, lum: 0.8, spin: 1 },
+  { id: 'black_hole', name: 'Black Hole', color: '#7c3aed', kind: BODY_KINDS.BLACK_HOLE, mass: 650, radius: 2.0, temp: 0 },
+  { id: 'dark_matter', name: 'Dark Matter', color: '#a855f7', kind: BODY_KINDS.DARK_MATTER, mass: 40, radius: 1.5, temp: 0 },
+];
+
+/**
+ * Scale 2 (Continuous N-Body Astrophysics & Cosmology) EngineHost adapter.
+ */
+export class CosmosEngine {
+  constructor({ capacity = 2048 } = {}) {
+    this.id = 'cosmos';
+    this.label = 'Cosmos (N-Body)';
+    this.store = new BodyStore(capacity);
+    this.renderer = new CosmosRenderer();
+    this.config = {
+      G: 1,
+      eps: 0.5,
+      dt: 0.04,
+      hubbleRate: 0,
+      enableStellar: true,
+      enableRoche: true,
+      fuelBurnRate: 0.04,
+    };
+    this.loadPreset('solar_system');
+  }
+
+  step(dtScale = 1) {
+    const steps = Math.max(1, Math.round(dtScale));
+    for (let s = 0; s < steps; s++) {
+      stepVerlet(this.store, this.config);
+    }
+    return this.store.tick;
+  }
+
+  render(ctx, width = 330, height = 200, viewState = {}) {
+    this.renderer.render(ctx, this.store, width, height, viewState);
+  }
+
+  clear() {
+    this.store.clear();
+    this.renderer.selectedBody = -1;
+    this.config.hubbleRate = 0;
+  }
+
+  predictOrbit(screenX, screenY, vx, vy, steps = 54, width = 330, height = 200) {
+    const { wx, wy } = this.renderer.screenToWorld(screenX, screenY, width, height);
+    const pts = predictOrbit(this.store, wx, wy, vx, vy, steps, this.config);
+    return pts.map((p) => {
+      const s = this.renderer.worldToScreen(p.x, p.y, width, height);
+      return { x: s.sx, y: s.sy };
+    });
+  }
+
+  handlePointer(type, pos, toolState = {}) {
+    if (!pos) return false;
+    const width = toolState.width ?? 330;
+    const height = toolState.height ?? 200;
+    const { wx, wy } = this.renderer.screenToWorld(pos.x, pos.y, width, height);
+    const spec = COSMOS_PALETTE.find((p) => p.id === toolState.cosmosItem) || COSMOS_PALETTE[2];
+
+    if (toolState.inspect) {
+      if (type === 'down') {
+        this.renderer.selectedBody = this.renderer.pickBodyAt(this.store, wx, wy, 10 / this.renderer.zoom);
+        return true;
+      }
+      return false;
+    }
+
+    if (type === 'down' && toolState.shapeMode === 'galaxy') {
+      spawnGalaxy(this.store, {
+        cx: wx,
+        cy: wy,
+        radius: Math.max(24, (toolState.brush ?? 5) * 8),
+        starCount: 160,
+        dmCount: 80,
+        G: this.config.G,
+      });
+      return true;
+    }
+
+    if (type === 'down' && toolState.shapeMode !== 'throw') {
+      this.store.addBody({
+        x: wx,
+        y: wy,
+        vx: toolState.vx ?? 0,
+        vy: toolState.vy ?? 0,
+        mass: spec.mass,
+        radius: spec.radius,
+        temp: spec.temp,
+        lum: spec.lum ?? 0,
+        fuel: spec.fuel ?? 0,
+        spin: spec.spin ?? 0,
+        kind: spec.kind,
+      });
+      return true;
+    }
+
+    if (type === 'up' && toolState.shapeMode === 'throw') {
+      this.store.addBody({
+        x: wx,
+        y: wy,
+        vx: toolState.vx ?? 0,
+        vy: toolState.vy ?? 0,
+        mass: spec.mass,
+        radius: spec.radius,
+        temp: spec.temp,
+        lum: spec.lum ?? 0,
+        fuel: spec.fuel ?? 0,
+        spin: spec.spin ?? 0,
+        kind: spec.kind,
+      });
+      return true;
+    }
+
+    return false;
+  }
+
+  getPalette() {
+    return COSMOS_PALETTE;
+  }
+
+  getPresets() {
+    return COSMOS_PRESETS;
+  }
+
+  loadPreset(presetId) {
+    this.renderer.camX = 0;
+    this.renderer.camY = 0;
+    this.renderer.zoom = presetId === 'spiral_galaxy' ? 1.0 : 1.7;
+    this.renderer.selectedBody = -1;
+    return loadCosmosPreset(this.store, presetId, this.config);
+  }
+
+  getStats() {
+    const p = this.store.totalMomentum();
+    return {
+      tick: this.store.tick,
+      totalFilled: this.store.aliveCount,
+      bodyCount: this.store.aliveCount,
+      totalEnergy: this.store.totalEnergy(this.config.G, this.config.eps),
+      momentum: Math.hypot(p.px, p.py),
+      angularMomentum: this.store.totalAngularMomentum(),
+      ripples: this.store.ripples.length,
+    };
+  }
+
+  serialize() {
+    return {
+      engine: 'cosmos',
+      version: 1,
+      config: { ...this.config },
+      camera: { camX: this.renderer.camX, camY: this.renderer.camY, zoom: this.renderer.zoom },
+      store: this.store.serialize(),
+    };
+  }
+
+  deserialize(data) {
+    if (!data) return;
+    if (data.config && typeof data.config === 'object') Object.assign(this.config, data.config);
+    if (data.camera && typeof data.camera === 'object') {
+      this.renderer.camX = data.camera.camX ?? 0;
+      this.renderer.camY = data.camera.camY ?? 0;
+      this.renderer.zoom = data.camera.zoom ?? 1.6;
+    }
+    if (data.store) this.store.deserialize(data.store);
+    this.renderer.selectedBody = -1;
+  }
+}

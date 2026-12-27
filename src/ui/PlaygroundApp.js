@@ -11,6 +11,7 @@ import { paintGalaxy, predictOrbit } from '../behaviours/tools.js';
 import { SoundEngine } from '../audio/soundEngine.js';
 import { EngineHost } from '../engines/EngineHost.js';
 import { SandboxEngine } from '../engines/sandbox/SandboxEngine.js';
+import { CosmosEngine } from '../engines/cosmos/CosmosEngine.js';
 import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
 import { initHelpModal } from './modals/helpModal.js';
@@ -42,7 +43,10 @@ export function mountPlayground(root = document) {
   sandboxEngine.timeline = timeline;
   sandboxEngine.stats = statsTracker;
   engineHost.registerEngine(sandboxEngine);
+  const cosmosEngine = new CosmosEngine();
+  engineHost.registerEngine(cosmosEngine);
   let activeEngine = engineHost.active;
+  let cosmosSelectedId = 'planet';
   const canvasB = root.getElementById('worldB');
   const worldB = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const simB = new Simulation(worldB);
@@ -136,6 +140,24 @@ export function mountPlayground(root = document) {
       return;
     }
 
+    if (activeEngine.id === 'cosmos' && painting && strokeStart && shapeMode === 'throw') {
+      const endP = point(e);
+      const vx = Math.max(-6, Math.min(6, (endP.x - strokeStart.x) * 0.15));
+      const vy = Math.max(-6, Math.min(6, (endP.y - strokeStart.y) * 0.15));
+      cosmosEngine.handlePointer('up', strokeStart, {
+        cosmosItem: cosmosSelectedId,
+        shapeMode: 'throw',
+        vx,
+        vy,
+        width: world.width,
+        height: world.height,
+      });
+      painting = false;
+      strokeStart = null;
+      renderFrame();
+      renderPreview();
+      return;
+    }
     if (painting && strokeStart && shapeMode === 'throw') {
       const r = Math.max(1, brush);
       previewCtx.strokeStyle = 'rgba(255, 200, 90, 0.92)';
@@ -152,7 +174,9 @@ export function mountPlayground(root = document) {
 
       const vx = Math.max(-4, Math.min(4, (x - strokeStart.x) * 0.15));
       const vy = Math.max(-4, Math.min(4, (y - strokeStart.y) * 0.15));
-      const pts = predictOrbit(world, sim.macro, strokeStart.x, strokeStart.y, vx, vy, 54);
+      const pts = activeEngine.id === 'cosmos'
+        ? cosmosEngine.predictOrbit(strokeStart.x, strokeStart.y, vx, vy, 54, world.width, world.height)
+        : predictOrbit(world, sim.macro, strokeStart.x, strokeStart.y, vx, vy, 54);
       previewCtx.fillStyle = 'rgba(96, 220, 255, 0.92)';
       for (let k = 0; k < pts.length; k += 2) {
         previewCtx.fillRect(Math.round(pts[k].x), Math.round(pts[k].y), 1, 1);
@@ -398,9 +422,10 @@ export function mountPlayground(root = document) {
   }
 
   function renderFrame() {
-    activeEngine.render(null, world.width, world.height, {
+    activeEngine.render(canvas.getContext('2d'), world.width, world.height, {
       overlayMode: renderer.overlayMode,
       nightMode: renderer.nightMode,
+      showDarkMatter: renderer.overlayMode === 'fields',
     });
     updateStatus();
     renderTags();
@@ -705,6 +730,24 @@ export function mountPlayground(root = document) {
         renderFrame();
         return;
       }
+    }
+    if (activeEngine.id === 'cosmos') {
+      painting = true;
+      canvas.setPointerCapture(e.pointerId);
+      strokeStart = hoverCell;
+      if (shapeMode !== 'throw') {
+        cosmosEngine.handlePointer('down', hoverCell, {
+          cosmosItem: cosmosSelectedId,
+          shapeMode,
+          brush,
+          inspect,
+          width: world.width,
+          height: world.height,
+        });
+        renderFrame();
+      }
+      renderPreview();
+      return;
     }
     if (shapeMode === 'label') {
       openLabelModal(hoverCell.x, hoverCell.y);

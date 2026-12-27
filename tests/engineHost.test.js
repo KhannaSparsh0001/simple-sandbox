@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EngineHost, assertEngineContract } from '../src/engines/EngineHost.js';
 import { SandboxEngine } from '../src/engines/sandbox/SandboxEngine.js';
+import { CosmosEngine } from '../src/engines/cosmos/CosmosEngine.js';
 
 test('v6 phase 3: SandboxEngine satisfies EngineHost contract, steps, clears, and round-trips serialize', () => {
   const host = new EngineHost();
@@ -31,4 +32,27 @@ test('v6 phase 3: SandboxEngine satisfies EngineHost contract, steps, clears, an
 
   sandbox.deserialize(saved);
   assert.equal(sandbox.world.grid[sandbox.world.idx(8, 5)], sandId, 'deserialize() should restore cell positions');
+});
+
+test('v6 phase 9: CosmosEngine satisfies EngineHost contract, loads all 6 presets, and round-trips serialize', () => {
+  const host = new EngineHost();
+  const cosmos = new CosmosEngine();
+  assert.equal(assertEngineContract(cosmos), true);
+  host.registerEngine(cosmos);
+
+  const presets = cosmos.getPresets();
+  assert.equal(presets.length, 6);
+  for (const p of presets) {
+    assert.equal(cosmos.loadPreset(p.id), true, `Preset ${p.id} should load`);
+    cosmos.step(2);
+    assert.ok(cosmos.getStats().bodyCount > 0, `Preset ${p.id} should have active bodies`);
+  }
+
+  cosmos.loadPreset('solar_system');
+  const beforeCount = cosmos.getStats().bodyCount;
+  const saved = cosmos.serialize();
+  cosmos.clear();
+  assert.equal(cosmos.getStats().bodyCount, 0);
+  cosmos.deserialize(saved);
+  assert.equal(cosmos.getStats().bodyCount, beforeCount);
 });
