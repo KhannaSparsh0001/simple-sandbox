@@ -82,7 +82,7 @@ export class QuantumEngine {
   }
 
   loadPreset(presetId) {
-    return loadQuantumPreset(this.store, this.field, presetId);
+    return loadQuantumPreset(this.store, this.field, presetId, this.config);
   }
 
   getStats() {

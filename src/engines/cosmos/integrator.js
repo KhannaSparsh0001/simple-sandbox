@@ -169,7 +169,7 @@ export function stepVerlet(store, {
       store.vy[i] += store.ay[i] * halfDt;
     }
 
-    if (resolveMergers(store)) {
+    if ((s === substeps - 1 || maxSpeed * subDt > 0.5) && resolveMergers(store)) {
       computeAccel(store, G, eps);
     }
   }

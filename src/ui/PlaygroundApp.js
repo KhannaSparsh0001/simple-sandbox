@@ -534,7 +534,7 @@ export function mountPlayground(root = document) {
       const stepsToRun = Math.floor(speedAccum);
       speedAccum -= stepsToRun;
       if (stepsToRun > 0) {
-        if (workerEnabled && simWorker) {
+        if (workerEnabled && simWorker && activeEngine.id === 'sandbox') {
           if (!workerPending && !painting) {
             workerPending = true;
             simWorker.postMessage({
@@ -555,6 +555,7 @@ export function mountPlayground(root = document) {
               physics: { ...world.physics },
               machines: world.machines.serialize(),
               critters: world.critters.serialize(),
+              particles: world.particles ? world.particles.items : [],
             });
           }
         } else {
@@ -1502,6 +1503,9 @@ export function mountPlayground(root = document) {
               if (d.ry) world.ry.set(d.ry);
               if (Array.isArray(d.machines)) world.machines.deserialize(d.machines);
               if (Array.isArray(d.critters)) world.critters.deserialize(d.critters);
+              if (Array.isArray(d.particles) && world.particles) {
+                world.particles.items = d.particles;
+              }
               world.laserBeams = Array.isArray(d.laserBeams) ? d.laserBeams : [];
               if (d.macro) sim.macro.importSnapshot(d.macro);
               sim.tick = d.tick;

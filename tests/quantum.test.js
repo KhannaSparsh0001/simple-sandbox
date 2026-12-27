@@ -4,6 +4,7 @@ import { ParticleStore, Q_KINDS } from '../src/engines/quantum/ParticleStore.js'
 import { EMField2D } from '../src/engines/quantum/EMField2D.js';
 import { stepBoris } from '../src/engines/quantum/boris.js';
 import { stepQuantumReactions, wkbTunnelProbability } from '../src/engines/quantum/reactions.js';
+import { QuantumEngine } from '../src/engines/quantum/QuantumEngine.js';
 
 test('v6 phase 10: Boris pusher conserves |v| (<0.001% drift) in uniform B and curves e- opposite e+', () => {
   const store = new ParticleStore(32);
@@ -109,4 +110,15 @@ test('v7 phase 2: quark string break stays bounded (<30 particles) and different
   stepQuantumReactions(iso, field, { dt: 0.1 });
   assert.equal(iso.vx[q1], 0, 'Unpaired quarks with different pairIds must not attract');
   assert.equal(iso.vx[q2], 0, 'Unpaired quarks with different pairIds must not attract');
+});
+
+test('v7 phase 3: wkb_tunneling disables wrapBounds and quark_string preset stays bounded over 200 ticks', () => {
+  const q = new QuantumEngine();
+  q.loadPreset('wkb_tunneling');
+  assert.equal(q.config.wrapBounds, false, 'wkb_tunneling should disable wrapBounds so reflected electrons exit');
+
+  q.loadPreset('quark_string');
+  assert.equal(q.config.wrapBounds, true, 'quark_string should keep wrapBounds enabled');
+  q.step(200);
+  assert.ok(q.store.aliveCount < 30, `quark_string preset must stay bounded (got ${q.store.aliveCount})`);
 });

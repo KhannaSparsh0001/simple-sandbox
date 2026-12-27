@@ -8,9 +8,10 @@ export const QUANTUM_PRESETS = [
   { id: 'wkb_tunneling', category: 'quantum', label: 'WKB Tunneling Barrier', description: 'Electron beam hitting a potential barrier with exponential WKB transmission.' },
 ];
 
-export function loadQuantumPreset(store, field, presetId) {
+export function loadQuantumPreset(store, field, presetId, config = {}) {
   store.clear();
   field.clear();
+  config.wrapBounds = true;
 
   if (presetId === 'cyclotron') {
     field.uniformBz = 0.85;
@@ -36,6 +37,7 @@ export function loadQuantumPreset(store, field, presetId) {
   }
 
   if (presetId === 'pair_threshold') {
+    config.wrapBounds = false;
     field.addElement({ type: 'target', x: 195, y: 100, w: 14, h: 90 });
     field.addElement({ type: 'dipoleMagnet', x: 245, y: 100, r: 45, bz: 0.6 });
     field.addElement({ type: 'detectorRing', x: 245, y: 100, r: 60 });
@@ -48,12 +50,14 @@ export function loadQuantumPreset(store, field, presetId) {
 
   if (presetId === 'quark_string') {
     field.addElement({ type: 'detectorRing', x: 165, y: 100, r: 65 });
-    store.addParticle({ x: 155, y: 100, vx: -3.2, vy: 0.2, kind: Q_KINDS.QUARK, q: 2 / 3, life: 2000 });
-    store.addParticle({ x: 175, y: 100, vx: 3.2, vy: -0.2, kind: Q_KINDS.QUARK, q: -2 / 3, life: 2000 });
+    store.addParticle({ x: 155, y: 100, vx: -3.2, vy: 0.2, kind: Q_KINDS.QUARK, q: 2 / 3, pairId: 1, life: 2000 });
+    store.addParticle({ x: 175, y: 100, vx: 3.2, vy: -0.2, kind: Q_KINDS.QUARK, q: -2 / 3, pairId: 1, life: 2000 });
+    store.nextPairId = 2;
     return true;
   }
 
   if (presetId === 'wkb_tunneling') {
+    config.wrapBounds = false;
     field.addElement({ type: 'barrierWall', x: 175, y: 100, w: 6, h: 120, v0: 2.2 });
     for (let k = 0; k < 14; k++) {
       store.addParticle({ x: 65 + (k % 4) * 14, y: 55 + k * 7, vx: 4.8, vy: 0, kind: Q_KINDS.ELECTRON, life: 600 });

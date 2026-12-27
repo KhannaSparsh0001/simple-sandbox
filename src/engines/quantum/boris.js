@@ -80,6 +80,9 @@ export function stepBoris(store, field, {
       else if (store.x[i] >= w) store.x[i] -= w;
       if (store.y[i] < 0) store.y[i] += h;
       else if (store.y[i] >= h) store.y[i] -= h;
+    } else if (store.x[i] < 0 || store.x[i] >= w || store.y[i] < 0 || store.y[i] >= h) {
+      store.removeParticle(i);
+      continue;
     }
 
     store.life[i] -= 1;
