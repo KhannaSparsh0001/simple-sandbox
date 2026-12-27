@@ -51,6 +51,7 @@ export function mountPlayground(root = document) {
   let activeEngine = engineHost.active;
   let cosmosSelectedId = 'planet';
   let quantumSelectedId = 'electron';
+  let bridgeReturnLabel = '';
   const canvasB = root.getElementById('worldB');
   const worldB = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const simB = new Simulation(worldB);
@@ -276,6 +277,8 @@ export function mountPlayground(root = document) {
       const inspEl = root.getElementById('cosmosInspector');
       const inspTextEl = root.getElementById('cosmosInspectorText');
       const bridgeBtnEl = root.getElementById('bridgeBtn');
+      const bridgeBackEl = root.getElementById('bridgeBackBtn');
+      if (bridgeBackEl) bridgeBackEl.hidden = true;
       if (inspEl && inspTextEl) {
         const info = cosmosEngine.getSelectedBodyInfo();
         if (info) {
@@ -294,7 +297,20 @@ export function mountPlayground(root = document) {
       return;
     }
     const inspEl = root.getElementById('cosmosInspector');
-    if (inspEl) inspEl.hidden = true;
+    const inspTextEl = root.getElementById('cosmosInspectorText');
+    const bridgeBtnEl = root.getElementById('bridgeBtn');
+    const bridgeBackEl = root.getElementById('bridgeBackBtn');
+    if (inspEl) {
+      if (bridgeReturnLabel) {
+        inspEl.hidden = false;
+        if (inspTextEl) inspTextEl.textContent = bridgeReturnLabel;
+        if (bridgeBtnEl) bridgeBtnEl.hidden = true;
+        if (bridgeBackEl) bridgeBackEl.hidden = false;
+      } else {
+        inspEl.hidden = true;
+        if (bridgeBackEl) bridgeBackEl.hidden = true;
+      }
+    }
     if (activeEngine.id === 'quantum') {
       const st = quantumEngine.getStats();
       statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${fps} FPS · ${st.particleCount} particles`;
@@ -610,6 +626,7 @@ export function mountPlayground(root = document) {
   const engineSelectEl = root.getElementById('engineSelect');
   if (engineSelectEl) {
     engineSelectEl.addEventListener('change', (e) => {
+      bridgeReturnLabel = '';
       switchEngine(e.target.value);
     });
   }
@@ -620,6 +637,7 @@ export function mountPlayground(root = document) {
       const info = cosmosEngine.getSelectedBodyInfo();
       const target = buildBridgeTarget(info);
       if (!target) return;
+      bridgeReturnLabel = `Inspecting ${info.kindName} #${info.idx} (${target.engine === 'sandbox' ? 'Surface' : 'Core'})`;
       switchEngine(target.engine);
       if (target.engine === 'sandbox') {
         world.resetPhysics();
@@ -651,6 +669,26 @@ export function mountPlayground(root = document) {
             energyMeV: target.energyMeV,
           });
         }
+      }
+      renderFrame();
+    });
+  }
+
+  const bridgeBackEl = root.getElementById('bridgeBackBtn');
+  if (bridgeBackEl) {
+    bridgeBackEl.addEventListener('click', () => {
+      bridgeReturnLabel = '';
+      switchEngine('cosmos');
+    });
+  }
+
+  const cosmosInspCloseEl = root.getElementById('cosmosInspectorClose');
+  if (cosmosInspCloseEl) {
+    cosmosInspCloseEl.addEventListener('click', () => {
+      if (activeEngine.id === 'cosmos') {
+        cosmosEngine.renderer.selectedBody = -1;
+      } else {
+        bridgeReturnLabel = '';
       }
       renderFrame();
     });
@@ -1592,6 +1630,26 @@ export function mountPlayground(root = document) {
       syncPhysicsUI();
       syncLabBanner();
       timelineVal.textContent = `${idx + 1}/${timeline.length}`;
+      renderFrame();
+    });
+  }
+
+  const bridgeBackEl = root.getElementById('bridgeBackBtn');
+  if (bridgeBackEl) {
+    bridgeBackEl.addEventListener('click', () => {
+      bridgeReturnLabel = '';
+      switchEngine('cosmos');
+    });
+  }
+
+  const cosmosInspCloseEl = root.getElementById('cosmosInspectorClose');
+  if (cosmosInspCloseEl) {
+    cosmosInspCloseEl.addEventListener('click', () => {
+      if (activeEngine.id === 'cosmos') {
+        cosmosEngine.renderer.selectedBody = -1;
+      } else {
+        bridgeReturnLabel = '';
+      }
       renderFrame();
     });
   }
