@@ -66,6 +66,9 @@ function getReactionIds(reg) {
     qgp: reg.idOf('qgp'),
     proton: reg.idOf('proton'),
     electron: reg.idOf('electron'),
+    quark: reg.idOf('quark'),
+    strangematter: reg.idOf('strangematter'),
+    bec: reg.idOf('bec'),
     glass: reg.idOf('glass'),
   };
   ids.commonPowders = new Set([ids.sand, ids.dirt, ids.gravel, ids.ash]);
@@ -634,6 +637,33 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (def.class === 'liquid') {
+    if (m === ID.bec) {
+      if (world.heat[i] > -240) {
+        world.grid[i] = ID.helium;
+        world.wake(x, y);
+        return;
+      }
+      // Zero-viscosity superfluid climbs adjacent Wall/Glass boundaries
+      if (y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
+        let touchesWall = false;
+        for (const ox of [-1, 1]) {
+          if (world.inside(x + ox, y)) {
+            const nid = world.grid[world.idx(x + ox, y)];
+            if (nid === ID.wall || nid === ID.glass) touchesWall = true;
+          }
+        }
+        if (touchesWall) {
+          const upIdx = world.idx(x, y - 1);
+          world.swap(i, upIdx);
+          world.updated[upIdx] = 1;
+          world.wake(x, y - 1);
+          return;
+        }
+      }
+      moveLiquid(world, x, y, i, rng);
+      return;
+    }
+
     if (m === ID.lava) {
       let solidified = false;
       world.heat[i] = Math.max(world.heat[i], 650);
@@ -769,6 +799,10 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       // Adiabatic compression heating in Space/Cosmos: dense cold nebulae warm toward ignition
       if (world.physics?.selfGravity && starNeighbors >= 7 && world.heat[i] <= 420) {
         world.heat[i] = Math.min(450, world.heat[i] + 5);
+      } else if (world.heat[i] <= -265 && ID.bec > 0 && rng() < 0.25) {
+        world.grid[i] = ID.bec;
+        world.wake(x, y);
+        return;
       }
       // Stellar core fusion in Space mode: Hydrogen -> Helium
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
@@ -818,6 +852,11 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     } else if (m === ID.helium) {
+      if (world.heat[i] <= -265 && ID.bec > 0 && rng() < 0.25) {
+        world.grid[i] = ID.bec;
+        world.wake(x, y);
+        return;
+      }
       if (world.physics?.selfGravity && world.heat[i] > 900) {
         let starNeighbors = 0;
         for (let dy = -1; dy <= 1; dy++) {
@@ -998,6 +1037,71 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     return;
   }
 
+  if (m === ID.quark) {
+    // Strong-force confinement: pull nearby quarks within 3px; 3-quark triplet confines into Proton/Neutron
+    const adjQuarks = [];
+    let pullTx = -1;
+    let pullTy = -1;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        if (world.grid[world.idx(xx, yy)] === ID.quark) {
+          if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+            adjQuarks.push(world.idx(xx, yy));
+          } else if (pullTx === -1) {
+            pullTx = x + Math.sign(dx);
+            pullTy = y + Math.sign(dy);
+          }
+        }
+      }
+    }
+    if (adjQuarks.length >= 2 && world.heat[i] < 1600) {
+      world.grid[i] = rng() < 0.4 ? ID.neutron : ID.proton;
+      world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 150);
+      world.wake(x, y);
+      for (let q = 0; q < 2; q++) {
+        const qj = adjQuarks[q];
+        world.grid[qj] = EMPTY_ID;
+        world.wake(qj % world.width, (qj / world.width) | 0);
+      }
+      if (world.particles) {
+        const a = rng() * Math.PI * 2;
+        world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 40);
+      }
+      return;
+    }
+    if (pullTx !== -1 && world.inside(pullTx, pullTy) && world.grid[world.idx(pullTx, pullTy)] === EMPTY_ID) {
+      world.swap(i, world.idx(pullTx, pullTy));
+      world.wake(pullTx, pullTy);
+    }
+    return;
+  }
+
+  if (m === ID.strangematter) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if (v === EMPTY_ID || v === ID.strangematter || v === ID.wall || v === ID.blackhole || v === ID.whitehole || v === ID.void || v === ID.portal) continue;
+        const vDef = world.registry.get(v);
+        if (!vDef || vDef.class === 'tool') continue;
+        if (rng() < 0.12) {
+          world.grid[j] = ID.strangematter;
+          world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 40);
+          world.wake(xx, yy);
+        }
+      }
+    }
+    return;
+  }
+
   if (m === ID.proton || m === ID.electron) {
     // High-energy Proton collision shower (Particle Collider) -> QGP + Neutron + Photons
     if (m === ID.proton && Math.hypot(world.vx[i], world.vy[i]) > 2.5) {
@@ -1058,6 +1162,26 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
               world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 45);
             }
             return;
+          }
+        }
+      }
+    }
+    // Quantum tunneling across 1-2px Wall/Glass barriers for Electrons
+    if (m === ID.electron && rng() < 0.04) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const bx = x + dx;
+        const by = y + dy;
+        if (!world.inside(bx, by)) continue;
+        const bMat = world.grid[world.idx(bx, by)];
+        if (bMat === ID.wall || bMat === ID.glass) {
+          for (const dist of [2, 3]) {
+            const tx = x + dx * dist;
+            const ty = y + dy * dist;
+            if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
+              world.swap(i, world.idx(tx, ty));
+              world.wake(tx, ty);
+              return;
+            }
           }
         }
       }

@@ -2433,3 +2433,55 @@ test('v5-post phase 2: fast Proton collision sprays QGP/Neutron/Photon and Photo
   pp.sim.step();
   assert.ok(pp.world.grid.includes(electron), 'Energetic Photon hitting Iron should pair-produce Electron');
 });
+
+test('v5-post phase 3 & 4: Quark confinement, Strange Matter conversion, BEC wall-climbing, and Electron tunneling', () => {
+  // 1. 3-Quark triplet confines into Proton/Neutron
+  const qSim = makeSim(16, 16, () => 0.1);
+  const quark = qSim.registry.idOf('quark');
+  const proton = qSim.registry.idOf('proton');
+  const neutron = qSim.registry.idOf('neutron');
+  qSim.world.setCell(8, 8, quark);
+  qSim.world.setCell(9, 8, quark);
+  qSim.world.setCell(8, 9, quark);
+  qSim.sim.step();
+  assert.ok(qSim.world.grid.includes(proton) || qSim.world.grid.includes(neutron), '3-Quark cluster should confine into Proton or Neutron');
+
+  // 2. Strange Matter converts adjacent Sand
+  const sSim = makeSim(16, 16, () => 0.05);
+  const strange = sSim.registry.idOf('strangematter');
+  const sand = sSim.registry.idOf('sand');
+  sSim.world.setMode('space');
+  sSim.world.setCell(8, 8, strange);
+  sSim.world.setCell(9, 8, sand);
+  sSim.sim.step();
+  assert.equal(sSim.world.grid[sSim.world.idx(9, 8)], strange, 'Strange Matter should convert touched normal matter');
+
+  // 3. Cryogenic Helium condenses into BEC and climbs Wall
+  const bSim = makeSim(16, 16, () => 0.1);
+  const helium = bSim.registry.idOf('helium');
+  const bec = bSim.registry.idOf('bec');
+  const wall = bSim.registry.idOf('wall');
+  bSim.world.setMode('cosmos');
+  for (let y = 2; y < 14; y++) bSim.world.setCell(8, y, wall);
+  bSim.world.setCell(7, 10, helium);
+  bSim.world.heat[bSim.world.idx(7, 10)] = -270;
+  for (let t = 0; t < 4; t++) bSim.sim.step();
+  assert.ok(bSim.world.grid.includes(bec), 'Ultra-cold Helium should condense into BEC superfluid');
+  let climbed = false;
+  for (let y = 0; y < 10; y++) {
+    if (bSim.world.grid[bSim.world.idx(7, y)] === bec) climbed = true;
+  }
+  assert.ok(climbed, 'BEC superfluid should climb up adjacent Wall');
+
+  // 4. Electron quantum-tunnels across 1px Wall
+  const tSim = makeSim(16, 16, () => 0.01);
+  const electron = tSim.registry.idOf('electron');
+  for (let y = 0; y < 16; y++) tSim.world.setCell(8, y, tSim.registry.idOf('wall'));
+  tSim.world.setCell(7, 8, electron);
+  tSim.sim.step();
+  let tunneled = false;
+  for (let x = 9; x < 16; x++) {
+    if (tSim.world.grid[tSim.world.idx(x, 8)] === electron) tunneled = true;
+  }
+  assert.ok(tunneled, 'Electron should quantum-tunnel across 1px Wall barrier');
+});
