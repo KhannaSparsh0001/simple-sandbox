@@ -78,10 +78,10 @@ test('v6 phase 11: pair production blocked <1.022 MeV, e-e+ annihilates to 2 pho
   }
   assert.equal(photonCount, 2, 'e- + e+ annihilation must emit 2 photons');
 
-  // 4. Quark string force pulls separated quarks together
+  // 4. Quark string force pulls paired quarks together
   const qStore = new ParticleStore(16);
-  const qa = qStore.addParticle({ x: 140, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK });
-  const qb = qStore.addParticle({ x: 160, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK });
+  const qa = qStore.addParticle({ x: 140, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK, pairId: 1 });
+  const qb = qStore.addParticle({ x: 160, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK, pairId: 1 });
   stepQuantumReactions(qStore, field, { dt: 0.1 });
   assert.ok(qStore.vx[qa] > 0 && qStore.vx[qb] < 0, 'Flux tube must pull separated quarks toward each other');
 
@@ -89,4 +89,24 @@ test('v6 phase 11: pair production blocked <1.022 MeV, e-e+ annihilates to 2 pho
   const pThin = wkbTunnelProbability(0.5, 2.5, 1);
   const pThick = wkbTunnelProbability(0.5, 2.5, 3);
   assert.ok(pThin > pThick && pThick > 0, 'WKB transmission must decay with barrier width');
+});
+
+test('v7 phase 2: quark string break stays bounded (<30 particles) and different pairIds do not cross-attract', () => {
+  const field = new EMField2D(32, 20, 330, 200);
+  const s = new ParticleStore(256);
+  s.addParticle({ x: 130, y: 100, vx: -2.5, vy: 0, kind: Q_KINDS.QUARK, pairId: 1 });
+  s.addParticle({ x: 175, y: 100, vx: 2.5, vy: 0, kind: Q_KINDS.QUARK, pairId: 1 });
+
+  for (let t = 0; t < 200; t++) {
+    stepBoris(s, field, { dt: 0.08, enableCoulomb: false, recordTrails: false });
+    stepQuantumReactions(s, field, { dt: 0.08 });
+  }
+  assert.ok(s.aliveCount < 30, `Quark string break must not flood particles (got ${s.aliveCount})`);
+
+  const iso = new ParticleStore(16);
+  const q1 = iso.addParticle({ x: 50, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK, pairId: 10 });
+  const q2 = iso.addParticle({ x: 200, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK, pairId: 20 });
+  stepQuantumReactions(iso, field, { dt: 0.1 });
+  assert.equal(iso.vx[q1], 0, 'Unpaired quarks with different pairIds must not attract');
+  assert.equal(iso.vx[q2], 0, 'Unpaired quarks with different pairIds must not attract');
 });

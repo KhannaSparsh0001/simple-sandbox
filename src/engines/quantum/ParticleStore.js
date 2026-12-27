@@ -43,6 +43,12 @@ export class ParticleStore {
 
     this.kind = new Uint8Array(capacity);
     this.alive = new Uint8Array(capacity);
+    this.pairId = new Int32Array(capacity);
+    this.pairId.fill(-1);
+    this.nextPairId = 1;
+
+    this._coulombEx = new Float32Array(capacity);
+    this._coulombEy = new Float32Array(capacity);
 
     this.trailX = new Float32Array(capacity * Q_TRAIL_LEN);
     this.trailY = new Float32Array(capacity * Q_TRAIL_LEN);
@@ -55,6 +61,8 @@ export class ParticleStore {
 
   clear() {
     this.alive.fill(0);
+    this.pairId.fill(-1);
+    this.nextPairId = 1;
     this.count = 0;
     this.aliveCount = 0;
     this.trailCount.fill(0);
@@ -74,6 +82,7 @@ export class ParticleStore {
     energyMeV = null,
     spin = 0.5,
     life = 1000,
+    pairId = -1,
   } = {}) {
     let idx = -1;
     for (let i = 0; i < this.count; i++) {
@@ -99,6 +108,7 @@ export class ParticleStore {
     this.energyMeV[idx] = energyMeV ?? defs.energyMeV;
     this.spin[idx] = spin;
     this.life[idx] = life;
+    this.pairId[idx] = pairId;
     this.trailCount[idx] = 0;
     this.trailHead[idx] = 0;
     return idx;
@@ -138,15 +148,17 @@ export class ParticleStore {
         energyMeV: this.energyMeV[i],
         spin: this.spin[i],
         life: this.life[i],
+        pairId: this.pairId[i],
       });
     }
-    return { tick: this.tick, particles };
+    return { tick: this.tick, nextPairId: this.nextPairId, particles };
   }
 
   deserialize(data) {
     this.clear();
     if (!data) return;
     this.tick = Number.isFinite(data.tick) ? data.tick : 0;
+    this.nextPairId = Number.isFinite(data.nextPairId) ? data.nextPairId : 1;
     if (Array.isArray(data.particles)) {
       for (const p of data.particles) this.addParticle(p);
     }

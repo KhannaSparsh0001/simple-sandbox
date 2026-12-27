@@ -34,14 +34,23 @@ export function stepQuantumReactions(store, field, {
     else if (el.type === 'detectorRing') detectors.push(el);
   }
 
-  // 1. Quark flux-tube confinement: linear tension F = -sigma along separation vector
-  const quarks = [];
+  // 1. Quark flux-tube confinement: linear tension F = -sigma only between explicit pairId partners
+  const quarkPairs = new Map();
   for (let i = 0; i < n; i++) {
-    if (store.alive[i] && store.kind[i] === Q_KINDS.QUARK) quarks.push(i);
+    if (store.alive[i] && store.kind[i] === Q_KINDS.QUARK && store.pairId[i] > 0) {
+      const pid = store.pairId[i];
+      let list = quarkPairs.get(pid);
+      if (!list) {
+        list = [];
+        quarkPairs.set(pid, list);
+      }
+      list.push(i);
+    }
   }
-  for (let qi = 0; qi + 1 < quarks.length; qi += 2) {
-    const a = quarks[qi];
-    const b = quarks[qi + 1];
+  for (const list of quarkPairs.values()) {
+    if (list.length < 2) continue;
+    const a = list[0];
+    const b = list[1];
     const dx = store.x[b] - store.x[a];
     const dy = store.y[b] - store.y[a];
     const dist = Math.hypot(dx, dy);
@@ -56,11 +65,17 @@ export function stepQuantumReactions(store, field, {
       store.vy[b] -= uy * accelB;
 
       if (dist >= stringBreakDist && store.aliveCount + 2 <= store.capacity) {
-        const mx = (store.x[a] + store.x[b]) * 0.5;
-        const my = (store.y[a] + store.y[b]) * 0.5;
-        store.addParticle({ x: mx - ux * 2, y: my - uy * 2, vx: store.vx[a] * 0.5, vy: store.vy[a] * 0.5, kind: Q_KINDS.QUARK, q: -2 / 3 });
-        store.addParticle({ x: mx + ux * 2, y: my + uy * 2, vx: store.vx[b] * 0.5, vy: store.vy[b] * 0.5, kind: Q_KINDS.QUARK, q: 2 / 3 });
-        store.flashes.push({ x: mx, y: my, r: 6, life: 14, energyMeV: 140 });
+        const p1 = store.nextPairId++;
+        const p2 = store.nextPairId++;
+        store.pairId[a] = p1;
+        store.pairId[b] = p2;
+        const n1x = store.x[a] + ux * 6;
+        const n1y = store.y[a] + uy * 6;
+        const n2x = store.x[b] - ux * 6;
+        const n2y = store.y[b] - uy * 6;
+        store.addParticle({ x: n1x, y: n1y, vx: store.vx[a] * 0.6, vy: store.vy[a] * 0.6, kind: Q_KINDS.QUARK, q: -2 / 3, pairId: p1 });
+        store.addParticle({ x: n2x, y: n2y, vx: store.vx[b] * 0.6, vy: store.vy[b] * 0.6, kind: Q_KINDS.QUARK, q: 2 / 3, pairId: p2 });
+        store.flashes.push({ x: (store.x[a] + store.x[b]) * 0.5, y: (store.y[a] + store.y[b]) * 0.5, r: 6, life: 14, energyMeV: 140 });
       }
     }
   }
@@ -75,8 +90,9 @@ export function stepQuantumReactions(store, field, {
       if (dx * dx + dy * dy <= 4.0) {
         const cx = (store.x[i] + store.x[j]) * 0.5;
         const cy = (store.y[i] + store.y[j]) * 0.5;
-        const px = (store.m[i] * store.vx[i] + store.m[j] * store.vx[j]) * 0.5;
-        const py = (store.m[i] * store.vy[i] + store.m[j] * store.vy[j]) * 0.5;
+        const mTot = Math.max(1e-6, store.m[i] + store.m[j]);
+        const vxCm = (store.m[i] * store.vx[i] + store.m[j] * store.vx[j]) / mTot;
+        const vyCm = (store.m[i] * store.vy[i] + store.m[j] * store.vy[j]) / mTot;
         const k1 = 0.5 * store.m[i] * (store.vx[i] * store.vx[i] + store.vy[i] * store.vy[i]);
         const k2 = 0.5 * store.m[j] * (store.vx[j] * store.vx[j] + store.vy[j] * store.vy[j]);
         const totalE = PAIR_THRESHOLD_MEV + 0.05 * (k1 + k2);
@@ -87,8 +103,8 @@ export function stepQuantumReactions(store, field, {
 
         store.removeParticle(i);
         store.removeParticle(j);
-        store.addParticle({ x: cx, y: cy, vx: ox + px * 0.1, vy: oy + py * 0.1, kind: Q_KINDS.PHOTON, energyMeV: totalE * 0.5, life: 120 });
-        store.addParticle({ x: cx, y: cy, vx: -ox + px * 0.1, vy: -oy + py * 0.1, kind: Q_KINDS.PHOTON, energyMeV: totalE * 0.5, life: 120 });
+        store.addParticle({ x: cx, y: cy, vx: vxCm + ox, vy: vyCm + oy, kind: Q_KINDS.PHOTON, energyMeV: totalE * 0.5, life: 120 });
+        store.addParticle({ x: cx, y: cy, vx: vxCm - ox, vy: vyCm - oy, kind: Q_KINDS.PHOTON, energyMeV: totalE * 0.5, life: 120 });
         store.flashes.push({ x: cx, y: cy, r: 8, life: 16, energyMeV: totalE });
         break;
       }

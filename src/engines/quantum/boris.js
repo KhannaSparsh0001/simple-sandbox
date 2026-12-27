@@ -13,11 +13,14 @@ export function stepBoris(store, field, {
   const n = store.count;
   const eps2 = eps * eps;
 
-  // Pairwise Coulomb electric field when enabled and count is moderate
-  const coulombEx = enableCoulomb && store.aliveCount <= 400 ? new Float32Array(n) : null;
-  const coulombEy = enableCoulomb && store.aliveCount <= 400 ? new Float32Array(n) : null;
+  // Pairwise Coulomb electric field using pooled arrays when enabled and count is moderate
+  const useCoulomb = enableCoulomb && store.aliveCount <= 400;
+  const coulombEx = useCoulomb ? store._coulombEx : null;
+  const coulombEy = useCoulomb ? store._coulombEy : null;
 
-  if (coulombEx) {
+  if (useCoulomb) {
+    coulombEx.fill(0, 0, n);
+    coulombEy.fill(0, 0, n);
     for (let i = 0; i < n; i++) {
       if (!store.alive[i] || store.q[i] === 0) continue;
       for (let j = i + 1; j < n; j++) {
