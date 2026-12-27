@@ -111,6 +111,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'quark', name: 'Quark (u/d)', color: '#c084fc', category: 'cosmic', class: 'energy', density: 600, thermalConductivity: 0.5, emissive: true },
   { key: 'strangematter', name: 'Strange Matter', color: '#10b981', category: 'cosmic', class: 'solid', density: 9500, thermalConductivity: 0.8, emissive: true },
   { key: 'bec', name: 'BEC Superfluid', color: '#a5f3fc', category: 'cosmic', class: 'liquid', density: 40, thermalConductivity: 0.95, emissive: true },
+  { key: 'monopole', name: 'Monopole (N)', color: '#f59e0b', category: 'cosmic', class: 'energy', density: 500, conductivity: 1, thermalConductivity: 0.2, emissive: true },
 
   // Critters
   { key: 'ant', name: 'Ant', color: '#c4523b', category: 'critters', class: 'critter', density: 120, thermalConductivity: 0.05 },

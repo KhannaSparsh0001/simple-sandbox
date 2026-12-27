@@ -2583,3 +2583,34 @@ test('v5-post phase 6: Solar Sail momentum, Dyson Swarm power, Iron differentiat
   }
   assert.ok(maxStoneHeat > -100, `Stone orbiting just outside Roche limit should warm via tidal heating (got ${maxStoneHeat})`);
 });
+
+test('v5-post phase 7: Magnetic Monopole spirals in EM mode and catalyzes Proton decay', () => {
+  const { registry, world, sim } = makeSim(32, 32, () => 0.05);
+  const mag = registry.idOf('magnet');
+  const monopole = registry.idOf('monopole');
+  const proton = registry.idOf('proton');
+  const plasma = registry.idOf('plasma');
+
+  world.setMode('em');
+  for (let y = 12; y <= 20; y++) world.setCell(4, y, mag);
+  world.setCell(20, 16, monopole);
+  sim.step();
+
+  let mVx = 0;
+  let mVy = 0;
+  for (let i = 0; i < world.size; i++) {
+    if (world.grid[i] === monopole) {
+      mVx = world.vx[i];
+      mVy = world.vy[i];
+    }
+  }
+  assert.ok(mVx !== 0 && mVy !== 0, `Monopole should gain helical EM velocity (vx=${mVx}, vy=${mVy})`);
+
+  // Catalyze Proton decay
+  const cat = makeSim(16, 16, () => 0.05);
+  cat.world.setMode('space');
+  cat.world.setCell(8, 8, cat.registry.idOf('monopole'));
+  cat.world.setCell(9, 8, cat.registry.idOf('proton'));
+  cat.sim.step();
+  assert.ok(cat.world.grid.includes(cat.registry.idOf('plasma')), 'Monopole should catalyze adjacent Proton decay into Plasma');
+});

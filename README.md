@@ -26,18 +26,18 @@ Requires Node.js (tested on `v24.20.0`) with zero external packages:
 npm test
 ```
 
-Runs `node --test tests/*.test.js` (**93 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, cold-nebula star ignition, Cosmos `H₀` expansion, `Dark Matter`, `QGP`, `Photon`/`Neutrino` overlay, quasar jets, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, biosphere/flora/critter food webs, custom life forms, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
+Runs `node --test tests/*.test.js` (**99 unit tests** covering movement, density, fluid pressure, shockwaves, self-gravity accretion, cold-nebula star ignition, Cosmos `H₀` expansion, `Dark Matter`, `QGP`/`Quark`/`Proton`/`Electron`/`Strange Matter`/`BEC`/`Monopole`, `Photon`/`Neutrino` overlay, quasar jets, `Type Ia`/`Red Giant`/`GRB`, `Solar Sail`, `Dyson Swarm`, EM fields/superconductors, optics/fission, exotic matter, multi-cell machines/CPU, biosphere/flora/critter food webs, custom life forms, timeline rewind, renderer views, copy/paste, stamps, share links, and presets).
 
 ---
 
 ## Highlights
 
-- **85+ Materials & Custom Life Form / Material Studio:** Built-in solids, powders, liquids, gases, biome flora (`Vine`, `Cactus`, `Glow Flora`, `Coral`, `Slime Mold`), energy, cosmic (`Black Hole`, `White Hole`, `Neutron Star`, `White Dwarf`, `Dark Matter`, `QGP`), circuits, tools, and critters (`Ant`, `Fish`, `Firefly`, `Worm`, `Frog`, `Bee`, `Spider`, `Tardigrade`)—plus an in-app **Custom Material & Critter** modal and a mode-scoped palette (`Show All` toggle).
+- **90+ Materials & Custom Life Form / Material Studio:** Built-in solids, powders, liquids, gases, biome flora (`Vine`, `Cactus`, `Glow Flora`, `Coral`, `Slime Mold`), energy, cosmic & quantum (`Black Hole`, `White Hole`, `Neutron Star`, `White Dwarf`, `Dark Matter`, `QGP`, `Proton (+)`, `Electron (-)`, `Quark`, `Strange Matter`, `BEC Superfluid`, `Monopole`), circuits, tools, and critters—plus an in-app **Custom Material & Critter** modal and a mode-scoped palette (`Show All` toggle).
 - **Multi-Mode Physics Engine (`Earth`, `Space`, `Cosmos`, `EM / Plasma`, `Pressure Lab`):** Tune gravity, vacuum (`-200°C` in `Space`, `-270°C` + `Dark Energy H₀` expansion in `Cosmos`), `MacroGrid` (`21×13`) self-gravity accretion, inverse-square EM fields, and 4-neighbor compressible air pressure/shockwaves (`Glass → Sand`, pressure-dependent boiling).
 - **Astrophysics, Cosmology, Optics & Nuclear Fission:** Cold-nebula compression ignition, `Hydrogen → Helium → Iron` stellar fusion, radiative habitable zones, `QGP` Big Bang hadronization, `Dark Matter` halos, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar jets, `Black Hole` quasar jets, and `Kilonova` gravitational wave ripples), capped `ParticleOverlay` (`Photon` lensing/reflection & wall-piercing `Neutrino`s), `Portal` laser/photon wormholes, and `Neutron` fission.
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
 - **Living Biosphere & Hybrid Entities (`MachineManager` & `CritterAgent`):** Photosynthesis (`CO2 + Water → Oxygen`), branching `Leaf` canopies, decomposer soil decay, `Frog`/`Bee`/`Spider`/`Tardigrade` food web, multi-cell rigid `Piston`/`Door`/`Conveyor`/`CPU Block`, plus evolvable & user-created `CritterAgent`s with 16-bit genomes.
-- **39 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Big Bang → Cosmic Web*, *Spiral Galaxy + Dark Matter*, *Cold Nebula Ignition*, *Multiverse H₀ Expansion Race*, *Closed-Loop Terrarium*, *Orbital Bio-Dome (Space)*, *Automated Mars Terraformer*, *White Hole & Black Hole Arena*, *Proto-Planet Accretion*, *Pulsar & Magnetar*, *Full Logic & Power Lab*, *Procedural Terrain*, and more.
+- **43 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Synchrotron Particle Collider*, *Red Giant & Type Ia Binary*, *Dyson Swarm & Solar Sail*, *BEC Superfluid & Tunneling*, *Big Bang → Cosmic Web*, *Spiral Galaxy + Dark Matter*, *Cold Nebula Ignition*, *Multiverse H₀ Expansion Race*, *Closed-Loop Terrarium*, *Orbital Bio-Dome (Space)*, *Automated Mars Terraformer*, *Procedural Terrain*, and more.
 - **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 6 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`) + independent `🏷` Cursor X-Ray Tags toggle, **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---
@@ -85,7 +85,7 @@ Runs `node --test tests/*.test.js` (**93 unit tests** covering movement, density
 │   │   ├── StatsTracker.js     # Telemetry snapshots & 60-sample sparkline history
 │   │   ├── sim.worker.js       # Web Worker simulation offload
 │   │   ├── presets.js          # Backwards-compatible preset barrel export
-│   │   └── presets/            # 39 curated presets split by category & terrain gen
+│   │   └── presets/            # 43 curated presets split by category & terrain gen
 │   ├── entities/
 │   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
 │   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome

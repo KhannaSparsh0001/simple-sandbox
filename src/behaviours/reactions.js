@@ -70,6 +70,7 @@ function getReactionIds(reg) {
     quark: reg.idOf('quark'),
     strangematter: reg.idOf('strangematter'),
     bec: reg.idOf('bec'),
+    monopole: reg.idOf('monopole'),
     glass: reg.idOf('glass'),
   };
   ids.commonPowders = new Set([ids.sand, ids.dirt, ids.gravel, ids.ash]);
@@ -1176,6 +1177,31 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           world.grid[j] = ID.strangematter;
           world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 40);
           world.wake(xx, yy);
+        }
+      }
+    }
+    return;
+  }
+
+  if (m === ID.monopole) {
+    // Magnetic Monopole catalyzes Proton decay into Plasma + Photon flash
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        if (world.grid[j] === ID.proton && rng() < 0.08) {
+          world.grid[j] = ID.plasma;
+          world.life[j] = 14;
+          world.heat[j] = 1400;
+          world.wake(xx, yy);
+          if (world.particles) {
+            const a = rng() * Math.PI * 2;
+            world.particles.spawn(xx, yy, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 45);
+          }
+          return;
         }
       }
     }

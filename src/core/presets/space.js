@@ -459,5 +459,77 @@ export function loadSpacePreset(world, presetId, id) {
     return true;
   }
 
+  if (presetId === 'type_ia_binary') {
+    world.setMode('space');
+    const helium = id('helium');
+    const hydrogen = id('hydrogen');
+    const wd = id('whitedwarf');
+    for (let dy = -6; dy <= 6; dy++) {
+      for (let dx = -6; dx <= 6; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 36) continue;
+        const x = 115 + dx;
+        const y = 100 + dy;
+        world.setCell(x, y, d2 <= 9 ? helium : hydrogen);
+        world.heat[world.idx(x, y)] = d2 <= 9 ? 1320 : 650;
+      }
+    }
+    fillBox(world, 200, 98, 204, 102, wd);
+    world.addLabel(115, 80, 'Red Giant');
+    world.addLabel(202, 86, 'White Dwarf (Type Ia)');
+    return true;
+  }
+
+  if (presetId === 'dyson_swarm') {
+    world.setMode('space');
+    const hydrogen = id('hydrogen');
+    const gen = id('generator');
+    const wire = id('copper');
+    const lamp = id('lamp');
+    const mirror = id('mirror');
+    for (let dy = -6; dy <= 6; dy++) {
+      for (let dx = -6; dx <= 6; dx++) {
+        if (dx * dx + dy * dy <= 36) {
+          world.setCell(165 + dx, 100 + dy, hydrogen);
+          world.heat[world.idx(165 + dx, 100 + dy)] = 650;
+        }
+      }
+    }
+    for (const [gx, gy] of [[150, 100], [180, 100], [165, 85], [165, 115]]) {
+      world.setCell(gx, gy, gen);
+      world.heat[world.idx(gx, gy)] = 220;
+      world.setCell(gx + (gx < 165 ? -1 : 1), gy, wire);
+      world.setCell(gx + (gx < 165 ? -2 : 2), gy, lamp);
+    }
+    fillBox(world, 225, 92, 226, 108, mirror);
+    world.addLabel(165, 72, 'Dyson Swarm Collectors');
+    world.addLabel(226, 84, 'Solar Sail');
+    return true;
+  }
+
+  if (presetId === 'bec_tunneling') {
+    world.setMode('cosmos');
+    const wall = id('wall');
+    const helium = id('helium');
+    const electron = id('electron');
+    fillBox(world, 70, 70, 130, 72, wall);
+    fillBox(world, 70, 70, 72, 135, wall);
+    fillBox(world, 128, 70, 130, 135, wall);
+    fillBox(world, 70, 133, 130, 135, wall);
+    fillBox(world, 76, 118, 124, 131, helium);
+    for (let y = 118; y <= 131; y++) {
+      for (let x = 76; x <= 124; x++) {
+        world.heat[world.idx(x, y)] = -270;
+      }
+    }
+    for (let y = 70; y <= 135; y++) world.setCell(210, y, wall);
+    for (let k = 0; k < 16; k++) {
+      world.setCell(208, 84 + k * 2, electron);
+    }
+    world.addLabel(100, 60, 'Cryo BEC Superfluid (-270C)');
+    world.addLabel(210, 60, '1px Quantum Tunneling Wall');
+    return true;
+  }
+
   return false;
 }
