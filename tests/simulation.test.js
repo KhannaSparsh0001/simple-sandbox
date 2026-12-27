@@ -2312,3 +2312,45 @@ test('v5 phase 6: ParticleOverlay caps at 600, bounces Photons off Mirror, lense
   lensSim.sim.step();
   assert.ok(lensSim.world.particles.items.length === 1 && lensSim.world.particles.items[0].vy > 0, 'Photon should curve toward Black Hole attractor');
 });
+
+test('v5 phase 7: feeding Black Hole fires polar quasar jets and Portals bridge Laser/Photon beams', () => {
+  // 1. Quasar jets when Black Hole accretes mass rapidly
+  const { registry, world, sim } = makeSim(32, 32);
+  const bh = registry.idOf('blackhole');
+  const sand = registry.idOf('sand');
+  const plasma = registry.idOf('plasma');
+  world.setMode('space');
+  world.setCell(16, 16, bh);
+  // Surround with Sand inside event horizon (d2 <= 4)
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      if (dx * dx + dy * dy <= 4) world.setCell(16 + dx, 16 + dy, sand);
+    }
+  }
+  sim.step();
+  let jetPlasma = 0;
+  for (let y = 0; y < 32; y++) {
+    if (world.grid[world.idx(16, y)] === plasma) jetPlasma++;
+  }
+  assert.ok(jetPlasma >= 1, `Feeding Black Hole should emit polar Plasma jets (got ${jetPlasma})`);
+  assert.ok(world.particles.items.some((p) => p.kind === 'photon'), 'Feeding Black Hole should emit Photon jet particles');
+
+  // 2. Paired Portals bridge Laser and Photon beams
+  const pSim = makeSim(40, 24);
+  const laser = pSim.registry.idOf('laser');
+  const portal = pSim.registry.idOf('portal');
+  pSim.world.laserBeams = [];
+  pSim.world.setCell(2, 8, laser, 0, 0); // Aiming right
+  pSim.world.setCell(8, 8, portal);
+  pSim.world.setCell(20, 16, portal);
+  for (let t = 0; t < 3; t++) pSim.sim.step();
+  const bridged = pSim.world.laserBeams.some((seg) => seg.x0 >= 18 && seg.y0 >= 14);
+  assert.ok(bridged, 'Laser beam should bridge across paired Portals');
+
+  pSim.world.particles.clear();
+  pSim.world.particles.spawn(6, 8, 4, 0, 'photon', 20);
+  pSim.sim.step();
+  const teleportedPhoton = pSim.world.particles.items.some((p) => p.x >= 18 && p.y >= 14);
+  assert.ok(teleportedPhoton, 'Photon overlay particle should traverse paired Portals');
+});

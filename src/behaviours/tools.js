@@ -149,6 +149,21 @@ export function propagatePower(world, startX, startY, maxHops = 128) {
   }
 }
 
+function findPairedPortal(portals, x, y) {
+  let dest = null;
+  let bestDist = Infinity;
+  for (let p = 0; p < portals.length; p++) {
+    const cand = portals[p];
+    if (cand.x === x && cand.y === y) continue;
+    const d2 = (cand.x - x) * (cand.x - x) + (cand.y - y) * (cand.y - y);
+    if (d2 > 4 && d2 < bestDist) {
+      bestDist = d2;
+      dest = cand;
+    }
+  }
+  return dest;
+}
+
 export function updateToolCell(world, x, y, tick, rng = Math.random, portals = []) {
   const i = world.idx(x, y);
   const m = world.grid[i];
@@ -311,6 +326,18 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
       const cell = world.grid[j];
 
       if (cell === glassId) continue;
+      if (cell === portalId && portals.length >= 2 && ++bounces <= 5) {
+        const destPortal = findPairedPortal(portals, cx, cy);
+        if (destPortal) {
+          pushSeg(cx, cy);
+          rx = destPortal.x + dx * 2;
+          ry = destPortal.y + dy * 2;
+          segStartX = destPortal.x;
+          segStartY = destPortal.y;
+          lastJ = -1;
+          continue;
+        }
+      }
       if (cell === waterId) {
         world.heat[j] = Math.min(MAX_TEMP, world.heat[j] + 25);
         if (Math.abs(dy) < 0.25 && (step & 3) === 0) {
@@ -405,6 +432,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
       world._macro.injectPressure(x, y, -2.5);
     }
     const wallId = reg.idOf('wall');
+    const plasmaId = reg.idOf('plasma');
+    let consumed = 0;
+    const spin = world.state[i];
     for (let dy = -14; dy <= 14; dy++) {
       for (let dx = -14; dx <= 14; dx++) {
         const d2 = dx * dx + dy * dy;
@@ -423,7 +453,13 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
           world.vx[j] = 0;
           world.vy[j] = 0;
           world.wake(xx, yy);
+          consumed++;
         } else if (rng() < 0.35) {
+          if (spin >= 4) {
+            const dist = Math.sqrt(d2);
+            world.vx[j] = Math.max(-4, Math.min(4, world.vx[j] + (-dy / dist) * 0.15));
+            world.vy[j] = Math.max(-4, Math.min(4, world.vy[j] + (dx / dist) * 0.15));
+          }
           const tx = xx - Math.sign(dx);
           const ty = yy - Math.sign(dy);
           if (world.inside(tx, ty) && world.grid[world.idx(tx, ty)] === EMPTY_ID) {
@@ -431,6 +467,25 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
           }
         }
       }
+    }
+    if (consumed > 0) {
+      world.state[i] = Math.min(255, world.state[i] + consumed * 2);
+    }
+    if (world.state[i] >= 6) {
+      // Quasar relativistic polar jets
+      for (const sign of [-1, 1]) {
+        const jy = y + sign * 3;
+        if (world.inside(x, jy) && world.grid[world.idx(x, jy)] === EMPTY_ID) {
+          const pj = world.idx(x, jy);
+          world.grid[pj] = plasmaId;
+          world.life[pj] = 16;
+          world.heat[pj] = 1600;
+          world.vy[pj] = sign * 3.5;
+          world.wake(x, jy);
+        }
+        world.particles?.spawn(x, y + sign * 2, (rng() - 0.5) * 0.4, sign * 4, 'photon', 45);
+      }
+      world.state[i] = Math.max(0, world.state[i] - 4);
     }
     return;
   }
@@ -486,17 +541,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === portalId && tick % 5 === 0) {
-    let destPortal = null;
-    let bestDist = Infinity;
-    for (let p = 0; p < portals.length; p++) {
-      const cand = portals[p];
-      if (cand.x === x && cand.y === y) continue;
-      const d2 = (cand.x - x) * (cand.x - x) + (cand.y - y) * (cand.y - y);
-      if (d2 > 4 && d2 < bestDist) {
-        bestDist = d2;
-        destPortal = cand;
-      }
-    }
+    const destPortal = findPairedPortal(portals, x, y);
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx;

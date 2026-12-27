@@ -28,6 +28,8 @@ export class ParticleOverlay {
     const glassId = reg.idOf('glass');
     const crystalId = reg.idOf('crystal');
     const bhId = reg.idOf('blackhole');
+    const portalId = reg.idOf('portal');
+    const portals = world._portals || [];
     const attractors = macro?.attractors || [];
 
     for (let k = this.items.length - 1; k >= 0; k--) {
@@ -103,6 +105,23 @@ export class ParticleOverlay {
         if (cell === bhId) {
           alive = false;
           break;
+        }
+        if (cell === portalId && portals.length >= 2) {
+          let dest = null;
+          let bestD2 = Infinity;
+          for (let pi = 0; pi < portals.length; pi++) {
+            const cand = portals[pi];
+            const d2 = (cand.x - ix) * (cand.x - ix) + (cand.y - iy) * (cand.y - iy);
+            if (d2 > 4 && d2 < bestD2) {
+              bestD2 = d2;
+              dest = cand;
+            }
+          }
+          if (dest) {
+            p.x = dest.x + p.vx * 0.5;
+            p.y = dest.y + p.vy * 0.5;
+            break;
+          }
         }
         const def = reg.get(cell);
         if (def && (def.class === 'solid' || def.class === 'tool')) {

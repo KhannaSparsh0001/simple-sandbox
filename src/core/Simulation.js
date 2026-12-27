@@ -177,6 +177,7 @@ export class Simulation {
       portals.push({ x: pIdx % w.width, y: (pIdx / w.width) | 0 });
       pIdx = w.grid.indexOf(portalId, pIdx + 1);
     }
+    w._portals = portals;
 
     // 3. Update special tools and devices.
     if (w.laserBeams) w.laserBeams.length = 0;
