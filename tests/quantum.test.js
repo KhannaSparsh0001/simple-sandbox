@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ParticleStore, Q_KINDS } from '../src/engines/quantum/ParticleStore.js';
 import { EMField2D } from '../src/engines/quantum/EMField2D.js';
 import { stepBoris } from '../src/engines/quantum/boris.js';
+import { stepQuantumReactions, wkbTunnelProbability } from '../src/engines/quantum/reactions.js';
 
 test('v6 phase 10: Boris pusher conserves |v| (<0.001% drift) in uniform B and curves e- opposite e+', () => {
   const store = new ParticleStore(32);
@@ -46,4 +47,46 @@ test('v6 phase 10: opposite charges (proton & electron) attract and like charges
   const e2 = rep.addParticle({ x: 170, y: 100, vx: 0, vy: 0, kind: Q_KINDS.ELECTRON });
   for (let t = 0; t < 10; t++) stepBoris(rep, field, { dt: 0.1, kCoulomb: 50, enableCoulomb: true });
   assert.ok(rep.x[e1] < 160 && rep.x[e2] > 170, 'Two Electrons should repel each other');
+});
+
+test('v6 phase 11: pair production blocked <1.022 MeV, e-e+ annihilates to 2 photons, quark string pulls, WKB decays with width', () => {
+  const field = new EMField2D(32, 20, 330, 200);
+  field.addElement({ type: 'target', x: 165, y: 100, w: 12, h: 20 });
+
+  // 1. Sub-threshold 0.5 MeV photon cannot pair-produce
+  const lowStore = new ParticleStore(16);
+  lowStore.addParticle({ x: 165, y: 100, vx: 4, vy: 0, kind: Q_KINDS.PHOTON, energyMeV: 0.5 });
+  stepQuantumReactions(lowStore, field);
+  assert.equal(lowStore.aliveCount, 1);
+  assert.equal(lowStore.kind[0], Q_KINDS.PHOTON, '0.5 MeV photon must NOT pair-produce');
+
+  // 2. Super-threshold 2.0 MeV photon pair-produces e- + e+
+  const highStore = new ParticleStore(16);
+  highStore.addParticle({ x: 165, y: 100, vx: 4, vy: 0, kind: Q_KINDS.PHOTON, energyMeV: 2.0 });
+  stepQuantumReactions(highStore, field);
+  assert.equal(highStore.aliveCount, 2, '2.0 MeV photon near target should pair-produce e- + e+');
+
+  // 3. e- + e+ annihilation produces 2 opposite-velocity photons
+  const annStore = new ParticleStore(16);
+  annStore.addParticle({ x: 100, y: 100, vx: 1, vy: 0, kind: Q_KINDS.ELECTRON });
+  annStore.addParticle({ x: 100.5, y: 100, vx: -1, vy: 0, kind: Q_KINDS.POSITRON });
+  stepQuantumReactions(annStore, field);
+  assert.equal(annStore.aliveCount, 2);
+  let photonCount = 0;
+  for (let i = 0; i < annStore.count; i++) {
+    if (annStore.alive[i] && annStore.kind[i] === Q_KINDS.PHOTON) photonCount++;
+  }
+  assert.equal(photonCount, 2, 'e- + e+ annihilation must emit 2 photons');
+
+  // 4. Quark string force pulls separated quarks together
+  const qStore = new ParticleStore(16);
+  const qa = qStore.addParticle({ x: 140, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK });
+  const qb = qStore.addParticle({ x: 160, y: 100, vx: 0, vy: 0, kind: Q_KINDS.QUARK });
+  stepQuantumReactions(qStore, field, { dt: 0.1 });
+  assert.ok(qStore.vx[qa] > 0 && qStore.vx[qb] < 0, 'Flux tube must pull separated quarks toward each other');
+
+  // 5. WKB probability decreases exponentially with barrier width
+  const pThin = wkbTunnelProbability(0.5, 2.5, 1);
+  const pThick = wkbTunnelProbability(0.5, 2.5, 3);
+  assert.ok(pThin > pThick && pThick > 0, 'WKB transmission must decay with barrier width');
 });
