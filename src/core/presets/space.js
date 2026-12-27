@@ -531,5 +531,109 @@ export function loadSpacePreset(world, presetId, id) {
     return true;
   }
 
+  if (presetId === 'quasar_wormhole') {
+    world.setMode('space');
+    const bh = id('blackhole');
+    const sand = id('sand');
+    const portal = id('portal');
+    const laser = id('laser');
+    const mirror = id('mirror');
+
+    world.setCell(110, 100, bh);
+    for (let dy = -8; dy <= 8; dy++) {
+      for (let dx = -8; dx <= 8; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= 9 && d2 <= 64 && ((dx + dy) & 1) === 0) {
+          world.setCell(110 + dx, 100 + dy, sand);
+        }
+      }
+    }
+    world.setCell(175, 100, laser, 0, 0);
+    world.setCell(210, 100, portal);
+    world.setCell(250, 65, portal);
+    fillBox(world, 285, 62, 286, 72, mirror);
+    world.addLabel(110, 74, 'Feeding Quasar');
+    world.addLabel(230, 52, 'Wormhole Laser Bridge');
+    return true;
+  }
+
+  if (presetId === 'planet_core') {
+    world.setMode('space');
+    const iron = id('iron');
+    const sand = id('sand');
+    const stone = id('stone');
+    const snow = id('snow');
+    const bh = id('blackhole');
+
+    // Molten proto-planet differentiating Iron inward
+    for (let dy = -9; dy <= 9; dy++) {
+      for (let dx = -9; dx <= 9; dx++) {
+        if (dx * dx + dy * dy > 81) continue;
+        const x = 115 + dx;
+        const y = 100 + dy;
+        const isIron = ((dx * 3 + dy * 5) & 3) === 0;
+        world.setCell(x, y, isIron ? iron : (dx & 1 ? sand : stone));
+        world.heat[world.idx(x, y)] = 1100;
+      }
+    }
+    // Tidal-heated Snow moon orbiting 9px from Black Hole
+    world.setCell(225, 100, bh);
+    fillBox(world, 233, 98, 237, 102, snow);
+    for (let y = 98; y <= 102; y++) {
+      for (let x = 233; x <= 237; x++) world.heat[world.idx(x, y)] = -120;
+    }
+    world.addLabel(115, 76, 'Differentiating Planet (Fe → Core)');
+    world.addLabel(232, 82, 'Tidal-Heated Moon');
+    return true;
+  }
+
+  if (presetId === 'quark_strangelet') {
+    world.setMode('space');
+    const quark = id('quark');
+    const electron = id('electron');
+    const strange = id('strangematter');
+    const sand = id('sand');
+    const stone = id('stone');
+    const wall = id('wall');
+
+    for (let k = 0; k < 24; k++) {
+      const qx = 85 + (k % 6) * 2;
+      const qy = 94 + Math.floor(k / 6) * 2;
+      world.setCell(qx, qy, quark);
+      if (k % 3 === 0) world.setCell(qx + 14, qy, electron);
+    }
+    fillBox(world, 190, 75, 250, 77, wall);
+    fillBox(world, 190, 123, 250, 125, wall);
+    fillBox(world, 190, 75, 192, 125, wall);
+    fillBox(world, 248, 75, 250, 125, wall);
+    fillBox(world, 205, 92, 235, 108, sand);
+    fillBox(world, 215, 96, 225, 104, stone);
+    world.setCell(220, 100, strange);
+    world.addLabel(95, 76, 'Quark Confinement → H₂');
+    world.addLabel(220, 65, 'Shielded Strangelet');
+    return true;
+  }
+
+  if (presetId === 'monopole_cyclotron') {
+    world.setMode('em');
+    const mag = id('magnet');
+    const monopole = id('monopole');
+    const proton = id('proton');
+    const wall = id('wall');
+
+    fillBox(world, 80, 60, 250, 62, wall);
+    fillBox(world, 80, 138, 250, 140, wall);
+    for (let x = 95; x <= 235; x += 28) {
+      fillBox(world, x, 66, x + 5, 70, mag);
+      fillBox(world, x, 130, x + 5, 134, mag);
+    }
+    for (let k = 0; k < 10; k++) {
+      world.setCell(110 + k * 10, 100, monopole);
+      world.setCell(112 + k * 10, 100, proton);
+    }
+    world.addLabel(165, 50, 'Magnetic Monopole Cyclotron (EM Mode)');
+    return true;
+  }
+
   return false;
 }

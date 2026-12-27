@@ -37,7 +37,7 @@ Runs `node --test tests/*.test.js` (**99 unit tests** covering movement, density
 - **Astrophysics, Cosmology, Optics & Nuclear Fission:** Cold-nebula compression ignition, `Hydrogen → Helium → Iron` stellar fusion, radiative habitable zones, `QGP` Big Bang hadronization, `Dark Matter` halos, mass-dependent collapse (`White Dwarf`, `Neutron Star` pulsar jets, `Black Hole` quasar jets, and `Kilonova` gravitational wave ripples), capped `ParticleOverlay` (`Photon` lensing/reflection & wall-piercing `Neutrino`s), `Portal` laser/photon wormholes, and `Neutron` fission.
 - **Electromagnetism & Exotic Matter:** Superconducting `Copper`/`Metal` levitation below `-150°C`, coil-to-coil EM induction, `Water` electrolysis, `Cloud` lightning, `Wood`/`Metal` solid islands, erosion & seismic waves, `Oobleck` shear hardening, `Crystal` growth, and `Antimatter` annihilation.
 - **Living Biosphere & Hybrid Entities (`MachineManager` & `CritterAgent`):** Photosynthesis (`CO2 + Water → Oxygen`), branching `Leaf` canopies, decomposer soil decay, `Frog`/`Bee`/`Spider`/`Tardigrade` food web, multi-cell rigid `Piston`/`Door`/`Conveyor`/`CPU Block`, plus evolvable & user-created `CritterAgent`s with 16-bit genomes.
-- **43 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Synchrotron Particle Collider*, *Red Giant & Type Ia Binary*, *Dyson Swarm & Solar Sail*, *BEC Superfluid & Tunneling*, *Big Bang → Cosmic Web*, *Spiral Galaxy + Dark Matter*, *Cold Nebula Ignition*, *Multiverse H₀ Expansion Race*, *Closed-Loop Terrarium*, *Orbital Bio-Dome (Space)*, *Automated Mars Terraformer*, *Procedural Terrain*, and more.
+- **47 Built-in Presets + Procedural Terrain (`T=0`):** Includes *Synchrotron Particle Collider*, *Quasar Jets & Wormhole Optics*, *Molten Planet & Tidal Moon*, *Quark Confinement & Strangelet*, *Magnetic Monopole Cyclotron*, *Red Giant & Type Ia Binary*, *Dyson Swarm & Solar Sail*, *BEC Superfluid & Tunneling*, *Big Bang → Cosmic Web*, *Spiral Galaxy + Dark Matter*, *Cold Nebula Ignition*, *Closed-Loop Terrarium*, *Procedural Terrain*, and more.
 - **Visuals, Timeline Scrubber, Split-Screen & Sharing:** Blackbody hot-solid glow, `Night` mode, 6 view modes (`Material`, `Temperature`, `Density`, `Electric`, `Pressure`, `Fields`) + independent `🏷` Cursor X-Ray Tags toggle, **Timeline Scrubber** frame rewind, **Split-Screen Multiverse** side-by-side comparison, `.webm` timelapse recording, Web Worker offload, WebAudio SFX, and `#w=` share links.
 
 ---
@@ -85,7 +85,7 @@ Runs `node --test tests/*.test.js` (**99 unit tests** covering movement, density
 │   │   ├── StatsTracker.js     # Telemetry snapshots & 60-sample sparkline history
 │   │   ├── sim.worker.js       # Web Worker simulation offload
 │   │   ├── presets.js          # Backwards-compatible preset barrel export
-│   │   └── presets/            # 43 curated presets split by category & terrain gen
+│   │   └── presets/            # 47 curated presets split by category & terrain gen
 │   ├── entities/
 │   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
 │   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome

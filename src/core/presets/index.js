@@ -51,6 +51,10 @@ export const PRESETS = [
   { id: 'type_ia_binary', category: 'space', label: 'Red Giant & Type Ia Binary', description: 'Space Mode: Hot Helium/Hydrogen Red Giant puffs fuel onto a White Dwarf companion toward Type Ia detonation.' },
   { id: 'dyson_swarm', category: 'space', label: 'Dyson Swarm & Solar Sail', description: 'Space Mode: Active star powers heated Dyson Generators/Lamps and accelerates a Mirror Solar Sail with Photons.' },
   { id: 'bec_tunneling', category: 'space', label: 'BEC Superfluid & Tunneling', description: 'Cosmos Mode: Cryogenic Helium condenses into wall-climbing BEC while Electrons quantum-tunnel through Walls.' },
+  { id: 'quasar_wormhole', category: 'space', label: 'Quasar Jets & Wormhole Optics', description: 'Space Mode: Feeding Black Hole fires polar Plasma/Photon quasar jets while Laser & Photons bridge paired Portals.' },
+  { id: 'planet_core', category: 'space', label: 'Molten Planet & Tidal Moon', description: 'Space Mode: Molten Iron sinks through Sand/Stone to form a core while a Snow moon warms via Black Hole tidal heating.' },
+  { id: 'quark_strangelet', category: 'space', label: 'Quark Confinement & Strangelet', description: 'Space Mode: Free Quarks confine into Protons/Neutrons + Hydrogen, opposite a shielded Strange Matter asteroid.' },
+  { id: 'monopole_cyclotron', category: 'space', label: 'Magnetic Monopole Cyclotron', description: 'EM Mode: Magnet coils spiral Magnetic Monopoles along field lines, catalyzing Proton decay flashes.' },
 ];
 
 export { generateProceduralTerrain };

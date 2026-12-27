@@ -525,6 +525,7 @@ export class World {
     this.laserBeams = [];
     this.machines.clear();
     this.critters.clear();
+    this.particles?.clear();
     this.activeChunks.fill(0);
     this.nextActiveChunks.fill(0);
   }

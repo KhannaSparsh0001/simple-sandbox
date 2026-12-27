@@ -416,7 +416,21 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       }
     }
     if (coreCount >= 10) {
-      const collapseToBH = coreCount >= 18 && world.heat[i] > 1750;
+      const collapseToBH = coreCount >= 22 && world.heat[i] > 1900;
+      // Single-remnant guard: avoid spawning a cluster of adjacent Black Holes / Neutron Stars
+      for (let ry = -4; ry <= 4; ry++) {
+        for (let rx = -4; rx <= 4; rx++) {
+          if (!rx && !ry) continue;
+          const nx = x + rx;
+          const ny = y + ry;
+          if (!world.inside(nx, ny)) continue;
+          const nv = world.grid[world.idx(nx, ny)];
+          if (nv === ID.blackhole || (!collapseToBH && nv === ID.neutronstar)) {
+            world.heat[i] = 1400;
+            return;
+          }
+        }
+      }
       world.grid[i] = collapseToBH ? ID.blackhole : ID.neutronstar;
       world.heat[i] = 1900;
       world.state[i] = 0;
@@ -870,7 +884,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       // Stellar core fusion in Space mode: Hydrogen -> Helium (capped near 950C equilibrium)
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
         if (world.heat[i] < 950) world.heat[i] = Math.min(950, world.heat[i] + 18);
-        if (world.heat[i] > 700 && rng() < 0.012) {
+        if (world.heat[i] > 700 && rng() < 0.0025) {
           world.grid[i] = ID.helium;
           world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 80);
           return;
@@ -951,7 +965,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
               }
             }
           }
-          if (world.heat[i] > 1400 && rng() < 0.02) {
+          if (world.heat[i] > 1400 && rng() < 0.005) {
             world.grid[i] = ID.iron;
             world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 120);
             return;

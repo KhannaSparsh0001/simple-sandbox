@@ -1088,7 +1088,7 @@ test('em & electrochemistry: electrolysis, superconductor levitation, coil induc
 
 test('astrophysics: stellar fusion chain, neutron star pulsar/accretion, and kilonova', () => {
   // 1. Hydrogen -> Helium -> Iron fusion chain
-  const fus = makeSim(12, 12, () => 0.01);
+  const fus = makeSim(12, 12, () => 0.001);
   const hydrogen = fus.registry.idOf('hydrogen');
   const helium = fus.registry.idOf('helium');
   const iron = fus.registry.idOf('iron');
@@ -1104,7 +1104,7 @@ test('astrophysics: stellar fusion chain, neutron star pulsar/accretion, and kil
   for (let i = 0; i < fus.world.size; i++) if (fus.world.grid[i] === helium) heCount++;
   assert.ok(heCount > 0, 'superheated dense hydrogen should fuse into helium');
 
-  const heSim = makeSim(12, 12, () => 0.01);
+  const heSim = makeSim(12, 12, () => 0.001);
   heSim.world.setMode('space');
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
@@ -2532,7 +2532,7 @@ test('v5-post phase 5: Type Ia White Dwarf detonation, Red Giant puffing, and Hy
   for (let dy = -2; dy <= 2; dy++) {
     for (let dx = -2; dx <= 2; dx++) {
       grbSim.world.setCell(12 + dx, 12 + dy, grbSim.registry.idOf('iron'));
-      grbSim.world.heat[grbSim.world.idx(12 + dx, 12 + dy)] = 1850;
+      grbSim.world.heat[grbSim.world.idx(12 + dx, 12 + dy)] = 1950;
     }
   }
   grbSim.sim.step();
@@ -2641,4 +2641,39 @@ test('stellar balance: Hydrogen star with a single Iron seed does not prematurel
 
   for (let t = 0; t < 5; t++) sim.step();
   assert.equal(world.grid.includes(bh), false, 'Hydrogen star with 1 Iron cell should not collapse into Black Hole');
+});
+
+test('v5-polish phase 1: Iron core collapse produces at most one central remnant within +-4px', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.1);
+  const iron = registry.idOf('iron');
+  const bh = registry.idOf('blackhole');
+  world.setMode('space');
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      world.setCell(12 + dx, 12 + dy, iron);
+      world.heat[world.idx(12 + dx, 12 + dy)] = 1950;
+    }
+  }
+  sim.step();
+  let bhCount = 0;
+  for (let i = 0; i < world.size; i++) {
+    if (world.grid[i] === bh) bhCount++;
+  }
+  assert.equal(bhCount, 1, `Massive Iron core should collapse into 1 central Black Hole (got ${bhCount})`);
+});
+
+test('v5-polish phase 2: non-vacuum ambient cools down to -270C and clear() empties ParticleOverlay', () => {
+  const { registry, world, sim } = makeSim(16, 16);
+  const wall = registry.idOf('wall');
+  world.ambientTemp = -270;
+  world.heat.fill(-270);
+  world.setCell(8, 8, wall);
+  world.heat[world.idx(8, 8)] = -250;
+  for (let t = 0; t < 6; t++) sim.step();
+  assert.ok(world.heat[world.idx(8, 8)] < -250, `Earth mode should cool below -250C toward -270C (got ${world.heat[world.idx(8, 8)]})`);
+
+  world.particles.spawn(4, 4, 4, 0, 'photon', 40);
+  assert.equal(world.particles.items.length, 1);
+  world.clear(false);
+  assert.equal(world.particles.items.length, 0, 'world.clear() should clear ParticleOverlay items');
 });
