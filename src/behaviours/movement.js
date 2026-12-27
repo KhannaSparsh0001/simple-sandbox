@@ -172,6 +172,22 @@ export function moveGas(world, x, y, i, rng = Math.random) {
   const g = world.gravity ?? 1;
 
   if (g === 0) {
+    if (world.physics?.selfGravity) {
+      let gasNeighbors = 0;
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          if (ox === 0 && oy === 0) continue;
+          const nx = x + ox;
+          const ny = y + oy;
+          if (!world.inside(nx, ny)) continue;
+          const nid = world.grid[world.idx(nx, ny)];
+          if (nid !== 0 && world.registry.get(nid)?.class === 'gas') {
+            gasNeighbors++;
+          }
+        }
+      }
+      if (gasNeighbors >= 4) return false;
+    }
     const dx = rng() < 0.5 ? -1 : 1;
     if (world.inside(x + dx, y) && tryDisplace(world, i, world.idx(x + dx, y))) return true;
     return false;

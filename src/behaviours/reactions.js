@@ -738,9 +738,14 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           const yy = y + dy;
           if (!world.inside(xx, yy)) continue;
           const v = world.grid[world.idx(xx, yy)];
-          if (v === ID.hydrogen || v === ID.plasma) starNeighbors++;
+          if (v === ID.hydrogen || v === ID.helium || v === ID.plasma) starNeighbors++;
           if (v === ID.fire || v === ID.plasma || v === ID.electricity) {
-            if (world.physics?.selfGravity && world.heat[i] > 400) continue;
+            if (world.physics?.selfGravity) {
+              if (v === ID.plasma || world.heat[i] > 400) {
+                world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 40);
+                continue;
+              }
+            }
             world.grid[i] = ID.fire;
             world.life[i] = 16;
             world.heat[i] = 320;
@@ -749,13 +754,32 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           }
         }
       }
+      // Adiabatic compression heating in Space/Cosmos: dense cold nebulae warm toward ignition
+      if (world.physics?.selfGravity && starNeighbors >= 7 && world.heat[i] <= 420) {
+        world.heat[i] = Math.min(450, world.heat[i] + 5);
+      }
       // Stellar core fusion in Space mode: Hydrogen -> Helium
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {
         world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 22);
-        if (world.heat[i] > 700 && rng() < 0.04) {
+        if (world.heat[i] > 700 && rng() < 0.012) {
           world.grid[i] = ID.helium;
           world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 80);
           return;
+        }
+        // Inverse-square radiative warming for nearby planets/ice (habitable zone)
+        if (rng() < 0.25) {
+          const r = 2 + Math.floor(rng() * 7); // 2..8 cells
+          const angle = rng() * Math.PI * 2;
+          const rx = x + Math.round(Math.cos(angle) * r);
+          const ry = y + Math.round(Math.sin(angle) * r);
+          if (world.inside(rx, ry)) {
+            const rj = world.idx(rx, ry);
+            if (world.grid[rj] !== EMPTY_ID && world.heat[rj] < 120) {
+              const delta = Math.max(2, Math.round(36 / (r * r)));
+              world.heat[rj] = Math.min(120, world.heat[rj] + delta);
+              world.wake(rx, ry);
+            }
+          }
         }
         if (rng() < 0.08) {
           for (let dy = -1; dy <= 1; dy++) {
@@ -789,7 +813,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
         if (starNeighbors >= 4) {
           world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 35);
-          if (world.heat[i] > 1400 && rng() < 0.08) {
+          if (world.heat[i] > 1400 && rng() < 0.02) {
             world.grid[i] = ID.iron;
             world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 120);
             return;
@@ -912,7 +936,9 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const j = world.idx(xx, yy);
-        igniteCell(world, j, rng);
+        if (!(m === ID.plasma && world.physics?.selfGravity && world.grid[j] === ID.hydrogen)) {
+          igniteCell(world, j, rng);
+        }
         world.heat[j] = Math.max(world.heat[j], m === ID.plasma ? 350 : 130);
         if (world.grid[j] === ID.water && rng() < 0.12) {
           world.grid[i] = ID.steam;

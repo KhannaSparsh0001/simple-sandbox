@@ -2122,3 +2122,57 @@ test('sand unglitch: ballistic sand arcs under Earth gravity and keeps tangentia
   assert.equal(slideSim.world.vy[slideSim.world.idx(8, 11)], 0, 'Vertical collision should zero vy');
   assert.ok(slideSim.world.vx[slideSim.world.idx(8, 11)] > 0, 'Vertical floor collision should preserve damped vx');
 });
+
+test('v5 phase 1: cold hydrogen nebula self-ignites via compression, stays contained, and warms nearby ice', () => {
+  let seed = 42;
+  const rng = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const { registry, world, sim } = makeSim(24, 24, rng);
+  const hydrogen = registry.idOf('hydrogen');
+  const helium = registry.idOf('helium');
+  const ice = registry.idOf('ice');
+  const water = registry.idOf('water');
+  world.setMode('space');
+
+  // Dense 5x5 cold Hydrogen nebula at -200C
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      world.setCell(10 + dx, 10 + dy, hydrogen);
+      world.heat[world.idx(10 + dx, 10 + dy)] = -200;
+    }
+  }
+  // Nearby 3x3 Ice planetoid at -200C (Space ambient)
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      world.setCell(15 + dx, 10 + dy, ice);
+      world.heat[world.idx(15 + dx, 10 + dy)] = -200;
+    }
+  }
+
+  // Step enough ticks for adiabatic compression (-200 -> >400C), ignition, and radiative warming
+  for (let t = 0; t < 200; t++) sim.step();
+
+  let maxCoreHeat = -200;
+  let coreFuel = 0;
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const idx = world.idx(10 + dx, 10 + dy);
+      if (world.grid[idx] === hydrogen || world.grid[idx] === helium) {
+        coreFuel++;
+        if (world.heat[idx] > maxCoreHeat) maxCoreHeat = world.heat[idx];
+      }
+    }
+  }
+  assert.ok(coreFuel >= 15, `Dense nebula should stay contained in Space mode (got ${coreFuel})`);
+  assert.ok(maxCoreHeat > 400, `Cold Hydrogen nebula should self-heat above 400C (got ${maxCoreHeat})`);
+
+  let maxIceTemp = -200;
+  let melted = false;
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
+      const idx = world.idx(x, y);
+      if (world.grid[idx] === ice && world.heat[idx] > maxIceTemp) maxIceTemp = world.heat[idx];
+      if (world.grid[idx] === water) melted = true;
+    }
+  }
+  assert.ok(maxIceTemp > -200 || melted, `Active star should radiatively warm nearby Ice (maxIceTemp=${maxIceTemp})`);
+});
