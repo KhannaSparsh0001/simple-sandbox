@@ -12,6 +12,7 @@ export function initPresetModal({ root, PRESETS, getLastPresetId, onSelectPreset
   const presetCategoryLabels = {
     biosphere: 'Biosphere',
     space: 'Space & Gravity',
+    cosmos: 'Cosmos & Quantum',
     circuits: 'Circuits & Logic',
     physics: 'Physics & Chem',
   };

@@ -197,6 +197,17 @@ export function mountPlayground(root = document) {
 
     const strokeColor = selected === ERASER_ID ? 'rgba(255, 110, 110, 0.92)' : 'rgba(143, 200, 255, 0.85)';
 
+    if (selected === registry.idOf('blackhole')) {
+      previewCtx.save();
+      previewCtx.strokeStyle = 'rgba(216, 150, 255, 0.45)';
+      previewCtx.lineWidth = 1;
+      previewCtx.setLineDash([2, 2]);
+      previewCtx.beginPath();
+      previewCtx.arc(x + 0.5, y + 0.5, 6, 0, Math.PI * 2);
+      previewCtx.stroke();
+      previewCtx.restore();
+    }
+
     if (shapeMode === 'square') {
       const r = Math.max(1, brush);
       previewCtx.strokeStyle = strokeColor;
