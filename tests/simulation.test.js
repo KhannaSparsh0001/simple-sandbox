@@ -11,7 +11,7 @@ import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorld
 import { SoundEngine } from '../src/audio/soundEngine.js';
 import { collectCursorTags } from '../src/rendering/tagLabels.js';
 import { PRESETS, loadPreset } from '../src/core/presets.js';
-import { paintGalaxy, predictOrbit } from '../src/behaviours/tools.js';
+import { applyTornado, paintGalaxy, predictOrbit, triggerEarthquake } from '../src/behaviours/tools.js';
 
 function makeSim(width = 20, height = 20, rng = () => 0.25) {
   const registry = createDefaultRegistry();
@@ -2808,4 +2808,28 @@ test('MacroGrid resetFields clears ghost black hole attractors and aggregate buf
   assert.equal(sim.macro.mass.every((v) => v === 0), true, 'resetFields must clear mass buffer');
   assert.equal(sim.macro.charge.every((v) => v === 0), true, 'resetFields must clear charge buffer');
   assert.equal(sim.macro.solidRatio.every((v) => v === 0), true, 'resetFields must clear solidRatio buffer');
+});
+
+test('tools: triggerEarthquake cracks glass and kicks sand; applyTornado lifts sand and injects airflow', () => {
+  const { registry, world, sim } = makeSim(40, 40, () => 0.05);
+  const sand = registry.idOf('sand');
+  const glass = registry.idOf('glass');
+  const wall = registry.idOf('wall');
+
+  world.setCell(20, 20, sand);
+  world.setCell(21, 20, glass);
+  world.setCell(22, 20, wall);
+  const shook = triggerEarthquake(world, 20, 20, 16, () => 0.05);
+  assert.ok(shook >= 2, 'Earthquake should disturb non-wall cells');
+  assert.equal(world.grid[world.idx(21, 20)], sand, 'Earthquake should shatter nearby Glass into Sand');
+  assert.equal(world.grid[world.idx(22, 20)], wall, 'Earthquake must leave Wall intact');
+  assert.ok(world.vy[world.idx(20, 20)] < 0, 'Earthquake should kick Sand upward');
+
+  world.vx.fill(0);
+  world.vy.fill(0);
+  world.setCell(18, 22, sand);
+  const lifted = applyTornado(world, sim.macro, 20, 22, 12, () => 0.5);
+  assert.ok(lifted >= 1, 'Tornado should lift movable cells inside funnel');
+  assert.ok(world.vy[world.idx(18, 22)] < 0, 'Tornado should apply upward lift');
+  assert.ok(world.vx[world.idx(18, 22)] > 0, 'Tornado base should pull left-side Sand inward (+vx)');
 });

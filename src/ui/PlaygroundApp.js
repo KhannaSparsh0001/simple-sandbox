@@ -7,7 +7,7 @@ import { StatsTracker } from '../core/StatsTracker.js';
 import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
-import { paintGalaxy, predictOrbit } from '../behaviours/tools.js';
+import { applyTornado, paintGalaxy, predictOrbit, triggerEarthquake } from '../behaviours/tools.js';
 import { SoundEngine } from '../audio/soundEngine.js';
 import { MusicEngine } from '../audio/musicEngine.js';
 import { EngineHost } from '../engines/EngineHost.js';
@@ -183,6 +183,34 @@ export function mountPlayground(root = document) {
       previewCtx.stroke();
       previewCtx.fillStyle = 'rgba(167, 139, 250, 0.9)';
       previewCtx.fillRect(x, y, 1, 1);
+      return;
+    }
+
+    if (shapeMode === 'earthquake') {
+      const er = Math.max(14, brush * 3);
+      previewCtx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+      previewCtx.lineWidth = 1;
+      previewCtx.setLineDash([3, 3]);
+      previewCtx.beginPath();
+      previewCtx.arc(x + 0.5, y + 0.5, er, 0, Math.PI * 2);
+      previewCtx.stroke();
+      previewCtx.setLineDash([]);
+      return;
+    }
+
+    if (shapeMode === 'tornado') {
+      const tr = Math.max(8, brush * 2);
+      const topY = y - tr * 2.2;
+      const botY = y + tr * 1.1;
+      previewCtx.strokeStyle = 'rgba(148, 210, 255, 0.85)';
+      previewCtx.lineWidth = 1;
+      previewCtx.beginPath();
+      previewCtx.moveTo(x - tr * 1.4, topY);
+      previewCtx.lineTo(x + tr * 1.4, topY);
+      previewCtx.lineTo(x + tr * 0.45, botY);
+      previewCtx.lineTo(x - tr * 0.45, botY);
+      previewCtx.closePath();
+      previewCtx.stroke();
       return;
     }
 
@@ -1048,6 +1076,23 @@ export function mountPlayground(root = document) {
       renderPreview();
       return;
     }
+    if (shapeMode === 'earthquake') {
+      const n = triggerEarthquake(world, strokeStart.x, strokeStart.y, Math.max(14, brush * 3));
+      sound.playPop();
+      inspectInfoEl.textContent = `Earthquake! Shook ${n.toLocaleString()} cells.`;
+      renderFrame();
+      painting = false;
+      strokeStart = null;
+      renderPreview();
+      return;
+    }
+    if (shapeMode === 'tornado') {
+      applyTornado(world, sim.macro, strokeStart.x, strokeStart.y, Math.max(8, brush * 2));
+      sound.playSizzle();
+      renderFrame();
+      renderPreview();
+      return;
+    }
     if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'throw') paint(e);
     renderPreview();
   });
@@ -1109,7 +1154,10 @@ export function mountPlayground(root = document) {
       return;
     }
     if (painting) {
-      if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'select' && shapeMode !== 'throw') {
+      if (shapeMode === 'tornado') {
+        applyTornado(world, sim.macro, hoverCell.x, hoverCell.y, Math.max(8, brush * 2));
+        renderFrame();
+      } else if (shapeMode !== 'line' && shapeMode !== 'rect' && shapeMode !== 'select' && shapeMode !== 'throw') {
         paint(e);
       } else if (strokeStart) {
         if (shapeMode === 'throw') {

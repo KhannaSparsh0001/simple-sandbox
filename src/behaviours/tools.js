@@ -863,3 +863,140 @@ export function paintGalaxy(world, cx, cy, matId, radius = 14, opts = {}) {
   }
   return placed;
 }
+
+/**
+ * Triggers a localized seismic earthquake around (cx, cy): kicks movable cells,
+ * cracks brittle solids (glass, ice, crystal), and fractures nearby stone/wood/dirt.
+ */
+export function triggerEarthquake(world, cx, cy, radius = 26, rng = Math.random) {
+  const reg = world.registry;
+  const glassId = reg.idOf('glass');
+  const iceId = reg.idOf('ice');
+  const crystalId = reg.idOf('crystal');
+  const stoneId = reg.idOf('stone');
+  const dirtId = reg.idOf('dirt');
+  const sandId = reg.idOf('sand');
+  const snowId = reg.idOf('snow');
+  const wallId = reg.idOf('wall');
+  const bhId = reg.idOf('blackhole');
+  const r = Math.max(8, Math.min(60, Math.round(radius)));
+  const r2 = r * r;
+  let disturbed = 0;
+
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 > r2) continue;
+      const x = cx + dx;
+      const y = cy + dy;
+      if (!world.inside(x, y)) continue;
+      const i = world.idx(x, y);
+      const m = world.grid[i];
+      if (m === EMPTY_ID || m === wallId || m === bhId) continue;
+
+      const falloff = 1 - Math.sqrt(d2) / r;
+      const def = reg.get(m);
+
+      // Fracture brittle solids and crack terrain near epicenter
+      if (m === glassId && rng() < 0.35 * falloff) {
+        world.setCell(x, y, sandId);
+      } else if (m === iceId && rng() < 0.32 * falloff) {
+        world.setCell(x, y, snowId);
+      } else if (m === crystalId && rng() < 0.25 * falloff) {
+        world.setCell(x, y, sandId);
+      } else if (m === stoneId && rng() < 0.08 * falloff) {
+        world.setCell(x, y, dirtId);
+      } else if (m === dirtId && rng() < 0.06 * falloff) {
+        world.setCell(x, y, sandId);
+      }
+
+      const curDef = reg.get(world.grid[i]);
+      if (curDef && curDef.class !== 'solid' && curDef.class !== 'tool') {
+        const shakeX = (rng() < 0.5 ? -1 : 1) * (1.2 + falloff * 2.4);
+        const kickY = -(0.6 + falloff * 2.2) * (0.4 + rng() * 0.8);
+        world.vx[i] = Math.max(-4, Math.min(4, world.vx[i] + shakeX));
+        world.vy[i] = Math.max(-4, Math.min(4, world.vy[i] + kickY));
+      } else if (!def || def.class !== 'tool') {
+        world.vx[i] = Math.max(-4, Math.min(4, world.vx[i] + (rng() - 0.5) * falloff * 1.6));
+      }
+      world.wake(x, y);
+      disturbed++;
+    }
+  }
+
+  if (world.critters?.agents?.length) {
+    for (const a of world.critters.agents) {
+      if (!a.alive) continue;
+      if (Math.hypot(a.x - cx, a.y - cy) <= r) {
+        a.vy = Math.max(-3.5, (a.vy || 0) - 1.5);
+        a.vx = (a.vx || 0) + (rng() - 0.5) * 3;
+      }
+    }
+  }
+  return disturbed;
+}
+
+/**
+ * Applies a swirling Tornado vortex funnel centered at (cx, cy), pulling movable cells
+ * inward at the base, lifting them upward, and flinging them outward at the top.
+ */
+export function applyTornado(world, macro, cx, cy, radius = 20, rng = Math.random) {
+  const reg = world.registry;
+  const rBase = Math.max(6, Math.min(40, Math.round(radius)));
+  const topY = Math.max(0, Math.round(cy - rBase * 2.2));
+  const botY = Math.min(world.height - 1, Math.round(cy + rBase * 1.1));
+  const spanY = Math.max(1, botY - topY);
+  let lifted = 0;
+
+  for (let y = topY; y <= botY; y++) {
+    const hNorm = (botY - y) / spanY; // 0 at base, 1 at top
+    const funnelHalfW = Math.max(4, Math.round(rBase * (0.45 + hNorm * 0.95)));
+    const x0 = Math.max(0, Math.round(cx - funnelHalfW));
+    const x1 = Math.min(world.width - 1, Math.round(cx + funnelHalfW));
+
+    for (let x = x0; x <= x1; x++) {
+      const i = world.idx(x, y);
+      const m = world.grid[i];
+      if (m === EMPTY_ID) continue;
+      const def = reg.get(m);
+      if (!def || def.class === 'solid' || def.class === 'tool') continue;
+
+      const dx = x - cx;
+      const pull = (1 - Math.abs(dx) / (funnelHalfW + 1)) * 0.85 + 0.15;
+      // Inward pull at bottom, outward fling near top + strong updraft
+      const radialDir = hNorm > 0.78 ? Math.sign(dx || (rng() < 0.5 ? -1 : 1)) : -Math.sign(dx || 0);
+      const radialForce = hNorm > 0.78 ? 1.8 * pull : 1.15 * pull;
+      const swirl = (rng() - 0.5) * 1.4;
+      const updraft = -(1.4 + pull * 2.0);
+
+      world.vx[i] = Math.max(-4, Math.min(4, world.vx[i] * 0.4 + radialDir * radialForce + swirl));
+      world.vy[i] = Math.max(-4, Math.min(4, world.vy[i] * 0.4 + updraft));
+      world.wake(x, y);
+      lifted++;
+    }
+  }
+
+  // Inject swirl into MacroGrid airflow for Pressure/Gas views
+  if (macro) {
+    const cxChunk = Math.min(macro.chunksX - 1, Math.max(0, Math.floor(cx / world.chunkSize)));
+    const cyTop = Math.min(macro.chunksY - 1, Math.max(0, Math.floor(topY / world.chunkSize)));
+    const cyBot = Math.min(macro.chunksY - 1, Math.max(0, Math.floor(botY / world.chunkSize)));
+    for (let cyc = cyTop; cyc <= cyBot; cyc++) {
+      const c = cyc * macro.chunksX + cxChunk;
+      macro.airVy[c] = Math.max(-12, Math.min(12, macro.airVy[c] - 3.5));
+      macro.airVx[c] = Math.max(-12, Math.min(12, macro.airVx[c] + (cyc % 2 === 0 ? 2.5 : -2.5)));
+      macro.pressure[c] = Math.max(-25, Math.min(25, macro.pressure[c] - 2.0));
+    }
+  }
+
+  if (world.critters?.agents?.length) {
+    for (const a of world.critters.agents) {
+      if (!a.alive) continue;
+      if (Math.abs(a.x - cx) <= rBase && a.y >= topY && a.y <= botY) {
+        a.vx = Math.max(-3.5, Math.min(3.5, (cx - a.x) * 0.25 + (rng() - 0.5) * 2));
+        a.vy = -2.2;
+      }
+    }
+  }
+  return lifted;
+}
