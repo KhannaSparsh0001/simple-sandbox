@@ -403,6 +403,8 @@ export class World {
     const life = new Uint8Array(size);
     const state = new Uint8Array(size);
     const heat = new Float32Array(size);
+    const vx = new Float32Array(size);
+    const vy = new Float32Array(size);
 
     for (let dy = 0; dy < h; dy++) {
       for (let dx = 0; dx < w; dx++) {
@@ -412,9 +414,11 @@ export class World {
         life[dst] = this.life[src];
         state[dst] = this.state[src];
         heat[dst] = this.heat[src];
+        vx[dst] = this.vx[src];
+        vy[dst] = this.vy[src];
       }
     }
-    return { width: w, height: h, grid, life, state, heat };
+    return { width: w, height: h, grid, life, state, heat, vx, vy };
   }
 
   pasteRegion(startX, startY, clip) {
@@ -433,6 +437,8 @@ export class World {
         this.life[dst] = clip.life[src];
         this.state[dst] = clip.state[src];
         this.heat[dst] = clip.heat[src];
+        this.vx[dst] = clip.vx ? clip.vx[src] : 0;
+        this.vy[dst] = clip.vy ? clip.vy[src] : 0;
         this.wake(tx, ty);
         pasted++;
       }

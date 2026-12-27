@@ -7,9 +7,10 @@
 Paint powders, fluids, gases, living ecosystems, programmable circuits, subatomic particles, and collapsing stars onto a `330×200` cellular grid—with real-time thermodynamics, self-gravity, electromagnetism, and no build step.
 
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-2ea44f?style=flat-square)](#quick-start)
+[![Engines](https://img.shields.io/badge/engines-3%20(Sandbox%20·%20Cosmos%20·%20Quantum)-6366f1?style=flat-square)](#whats-inside)
 [![Materials](https://img.shields.io/badge/materials-100-3b82f6?style=flat-square)](#whats-inside)
-[![Presets](https://img.shields.io/badge/presets-47-8b5cf6?style=flat-square)](#preset-library)
-[![Tests](https://img.shields.io/badge/tests-102%20passing-10b981?style=flat-square)](#run-tests)
+[![Presets](https://img.shields.io/badge/presets-58-8b5cf6?style=flat-square)](#preset-library)
+[![Tests](https://img.shields.io/badge/tests-124%20passing-10b981?style=flat-square)](#run-tests)
 [![ES Modules](https://img.shields.io/badge/runtime-HTML%20Canvas%20%2B%20ES%20Modules-f59e0b?style=flat-square)](#architecture)
 
 [**Quick Start**](#-quick-start) · [**What's Inside**](#-whats-inside) · [**Presets**](#-preset-library) · [**Controls**](#-controls--shortcuts) · [**Architecture**](#-architecture) · [**Docs**](#-documentation)
@@ -20,9 +21,9 @@ Paint powders, fluids, gases, living ecosystems, programmable circuits, subatomi
 
 ## ⚡ At a Glance
 
-| Grid | Built-in Materials | Preset Scenes | Physics Modes | View Modes | Unit Tests | Dependencies |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `330 × 200` | **100** *(9 categories)* | **47** *(5 tabs)* | **5** | **6** | **102 / 102** | **0** |
+| Engines | Sandbox Grid | Built-in Materials | Preset Scenes | Unit Tests | Dependencies |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **3** *(Sandbox · Cosmos · Quantum)* | `330 × 200` | **100** *(9 categories)* | **58** *(47 Sandbox + 6 Cosmos + 5 Quantum)* | **124 / 124** | **0** |
 
 ---
 
@@ -46,7 +47,7 @@ Requires Node.js (tested on `v24.20.0`) with zero external packages:
 npm test
 ```
 
-Runs `node --test tests/*.test.js` (**102 passing tests**) covering movement, density, fluid pressure, shockwaves, self-gravity accretion, cold-nebula ignition, Cosmos `H₀` expansion, `Dark Matter`, `QGP`/`Quark`/`Proton`/`Electron`/`Strange Matter`/`BEC`/`Monopole`, `Photon`/`Neutrino` overlay, quasar jets, `Type Ia`/`Red Giant`/`GRB`, `Solar Sail`, `Dyson Swarm`, EM fields & superconductors, optics/fission, exotic matter, multi-cell machines/CPU, biosphere/flora/critter food webs, custom life forms, timeline rewind, renderer views, copy/paste, stamps, share links, and all 47 presets.
+Runs `node --test tests/*.test.js` (**124 passing tests**) covering the 3 multi-scale engines (`SandboxEngine`, `CosmosEngine` Velocity Verlet + Barnes-Hut + GW inspiral + Hubble + Roche, and `QuantumEngine` Boris pusher + thresholded pair production + WKB tunneling + quark flux tubes), `EngineHost`, `v4` unified save/load, cross-scale bridges, movement, fluids/sealed pressure, circuits, biosphere, timeline rewind, renderer views, share links, and all presets.
 
 ---
 
@@ -130,17 +131,16 @@ Browse **47 curated presets** organized into 5 category tabs (plus **Search** an
 
 ## 🏗 Architecture
 
+Three isolated simulation engines share a single `EngineHost` UI shell, with one-way cross-scale zoom-in bridges (*Planet → Sandbox Surface*, *Star Core → Quantum Core*):
+
 ```mermaid
 flowchart LR
-    UI["PlaygroundApp & Modals"] --> W["World (330×200 Typed Arrays + 16×16 Chunks)"]
-    W --> MG["MacroGrid (21×13 Pressure, Gravity & EM)"]
-    W --> SIM["Simulation Pipeline"]
-    SIM --> BEH["Movement · Reactions · Tools · Critters"]
-    SIM --> ENT["MachineManager & CritterManager"]
-    SIM --> PO["ParticleOverlay (Photons & Neutrinos)"]
-    W --> TL["TimelineBuffer (120 Frames)"]
-    W --> ST["StatsTracker (60-Sample History)"]
-    W --> R["Renderer (ImageData · 6 Views · Night Glow)"]
+    UI["PlaygroundApp & Modals"] --> EH["EngineHost Switcher"]
+    EH --> SE["SandboxEngine (330×200 Grid CA + MacroGrid)"]
+    EH --> CE["CosmosEngine (Float64 Verlet + Barnes-Hut N-Body)"]
+    EH --> QE["QuantumEngine (Float32 Boris Pusher + Signed E/B)"]
+    CE -. "Inspect Surface" .-> SE
+    CE -. "Inspect Core" .-> QE
 ```
 
 ### Project Structure
@@ -199,22 +199,14 @@ flowchart LR
 
 ## 💾 World Save Format
 
-Worlds export as versioned JSON (`version: 3`, backwards-compatible with `version: 1` and `2`):
+Worlds export as a unified `version: 4` envelope (backwards-compatible with `version: 1–3` Sandbox saves):
 
 ```json
 {
   "format": "simple-sandbox",
-  "version": 3,
-  "width": 330,
-  "height": 200,
-  "grid": [],
-  "life": [],
-  "state": [],
-  "heat": [],
-  "physics": {},
-  "machines": [],
-  "critters": [],
-  "customMaterials": []
+  "version": 4,
+  "engine": "sandbox | cosmos | quantum",
+  "state": {}
 }
 ```
 

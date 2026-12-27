@@ -24,6 +24,7 @@ export class TimelineBuffer {
       heat: world.heat.slice(),
       vx: world.vx.slice(),
       vy: world.vy.slice(),
+      particles: world.particles ? world.particles.items.map((p) => ({ ...p })) : [],
       machines: world.machines ? world.machines.serialize() : [],
       critters: world.critters ? world.critters.serialize() : [],
     });
@@ -53,6 +54,9 @@ export class TimelineBuffer {
     }
     if (world.critters && Array.isArray(frame.critters)) {
       world.critters.deserialize(frame.critters);
+    }
+    if (world.particles) {
+      world.particles.items = Array.isArray(frame.particles) ? frame.particles.map((p) => ({ ...p })) : [];
     }
     world.wakeAll();
     return frame.tick;
