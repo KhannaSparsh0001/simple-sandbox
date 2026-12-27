@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { EngineHost, assertEngineContract } from '../src/engines/EngineHost.js';
 import { SandboxEngine } from '../src/engines/sandbox/SandboxEngine.js';
 import { CosmosEngine } from '../src/engines/cosmos/CosmosEngine.js';
+import { QuantumEngine } from '../src/engines/quantum/QuantumEngine.js';
 
 test('v6 phase 3: SandboxEngine satisfies EngineHost contract, steps, clears, and round-trips serialize', () => {
   const host = new EngineHost();
@@ -55,4 +56,27 @@ test('v6 phase 9: CosmosEngine satisfies EngineHost contract, loads all 6 preset
   assert.equal(cosmos.getStats().bodyCount, 0);
   cosmos.deserialize(saved);
   assert.equal(cosmos.getStats().bodyCount, beforeCount);
+});
+
+test('v6 phase 12: QuantumEngine satisfies EngineHost contract, loads all 5 presets, and round-trips serialize', () => {
+  const host = new EngineHost();
+  const quantum = new QuantumEngine();
+  assert.equal(assertEngineContract(quantum), true);
+  host.registerEngine(quantum);
+
+  const presets = quantum.getPresets();
+  assert.equal(presets.length, 5);
+  for (const p of presets) {
+    assert.equal(quantum.loadPreset(p.id), true, `Quantum preset ${p.id} should load`);
+    quantum.step(2);
+    assert.ok(quantum.getStats().particleCount > 0, `Quantum preset ${p.id} should have active particles`);
+  }
+
+  quantum.loadPreset('cyclotron');
+  const beforeCount = quantum.getStats().particleCount;
+  const saved = quantum.serialize();
+  quantum.clear();
+  assert.equal(quantum.getStats().particleCount, 0);
+  quantum.deserialize(saved);
+  assert.equal(quantum.getStats().particleCount, beforeCount);
 });

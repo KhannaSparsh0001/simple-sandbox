@@ -12,6 +12,7 @@ import { SoundEngine } from '../audio/soundEngine.js';
 import { EngineHost } from '../engines/EngineHost.js';
 import { SandboxEngine } from '../engines/sandbox/SandboxEngine.js';
 import { CosmosEngine } from '../engines/cosmos/CosmosEngine.js';
+import { QuantumEngine } from '../engines/quantum/QuantumEngine.js';
 import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
 import { initHelpModal } from './modals/helpModal.js';
@@ -45,8 +46,11 @@ export function mountPlayground(root = document) {
   engineHost.registerEngine(sandboxEngine);
   const cosmosEngine = new CosmosEngine();
   engineHost.registerEngine(cosmosEngine);
+  const quantumEngine = new QuantumEngine();
+  engineHost.registerEngine(quantumEngine);
   let activeEngine = engineHost.active;
   let cosmosSelectedId = 'planet';
+  let quantumSelectedId = 'electron';
   const canvasB = root.getElementById('worldB');
   const worldB = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const simB = new Simulation(worldB);
@@ -140,12 +144,13 @@ export function mountPlayground(root = document) {
       return;
     }
 
-    if (activeEngine.id === 'cosmos' && painting && strokeStart && shapeMode === 'throw') {
+    if ((activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') && painting && strokeStart && shapeMode === 'throw') {
       const endP = point(e);
       const vx = Math.max(-6, Math.min(6, (endP.x - strokeStart.x) * 0.15));
       const vy = Math.max(-6, Math.min(6, (endP.y - strokeStart.y) * 0.15));
-      cosmosEngine.handlePointer('up', strokeStart, {
+      activeEngine.handlePointer('up', strokeStart, {
         cosmosItem: cosmosSelectedId,
+        quantumItem: quantumSelectedId,
         shapeMode: 'throw',
         vx,
         vy,
@@ -731,13 +736,14 @@ export function mountPlayground(root = document) {
         return;
       }
     }
-    if (activeEngine.id === 'cosmos') {
+    if (activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') {
       painting = true;
       canvas.setPointerCapture(e.pointerId);
       strokeStart = hoverCell;
       if (shapeMode !== 'throw') {
-        cosmosEngine.handlePointer('down', hoverCell, {
+        activeEngine.handlePointer('down', hoverCell, {
           cosmosItem: cosmosSelectedId,
+          quantumItem: quantumSelectedId,
           shapeMode,
           brush,
           inspect,
