@@ -9,6 +9,7 @@ import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
 import { paintGalaxy, predictOrbit } from '../behaviours/tools.js';
 import { SoundEngine } from '../audio/soundEngine.js';
+import { MusicEngine } from '../audio/musicEngine.js';
 import { EngineHost } from '../engines/EngineHost.js';
 import { SandboxEngine } from '../engines/sandbox/SandboxEngine.js';
 import { CosmosEngine, buildBridgeTarget } from '../engines/cosmos/CosmosEngine.js';
@@ -58,6 +59,7 @@ export function mountPlayground(root = document) {
   const rendererB = canvasB ? new Renderer(canvasB, worldB) : null;
   let splitEnabled = false;
   const sound = new SoundEngine();
+  const music = new MusicEngine();
 
   let paused = false;
   let hiddenPaused = false;
@@ -618,6 +620,7 @@ export function mountPlayground(root = document) {
       }
     }
     if (engineSelectEl) engineSelectEl.value = activeEngine.id;
+    music.setScene(activeEngine.id, world.physics?.mode || 'earth', paused);
     renderEnginePalette();
     renderFrame();
     return true;
@@ -1334,6 +1337,7 @@ export function mountPlayground(root = document) {
     pauseBtn.textContent = paused ? '▶' : '⏸';
     pauseBtn.classList.toggle('is-active', paused);
     modeEl.textContent = paused || hiddenPaused ? 'PAUSED' : 'RUNNING';
+    music.setPaused(paused);
     updateStatus();
   };
 
@@ -1695,6 +1699,39 @@ export function mountPlayground(root = document) {
     }
   };
 
+  const musicBtnEl = root.getElementById('musicBtn');
+  const loadMusicBtnEl = root.getElementById('loadMusicBtn');
+  const clearMusicBtnEl = root.getElementById('clearMusicBtn');
+  const musicFileEl = root.getElementById('musicFile');
+  if (musicBtnEl) {
+    musicBtnEl.onclick = () => {
+      music.setScene(activeEngine.id, world.physics?.mode || 'earth', paused);
+      const on = music.toggle();
+      musicBtnEl.classList.toggle('is-active', on);
+    };
+  }
+  if (loadMusicBtnEl && musicFileEl) {
+    loadMusicBtnEl.onclick = () => musicFileEl.click();
+    musicFileEl.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (music.loadTrack(url, file.name)) {
+        if (musicBtnEl) musicBtnEl.classList.add('is-active');
+        if (clearMusicBtnEl) clearMusicBtnEl.hidden = false;
+        inspectInfoEl.textContent = `Playing music track: "${file.name}"`;
+      }
+      musicFileEl.value = '';
+    });
+  }
+  if (clearMusicBtnEl) {
+    clearMusicBtnEl.onclick = () => {
+      music.clearTrack({ resumeProcedural: true });
+      clearMusicBtnEl.hidden = true;
+      inspectInfoEl.textContent = 'Switched back to procedural ambient music.';
+    };
+  }
+
   const statsModalCtrl = initStatsModal({
     root,
     world,
@@ -1937,6 +1974,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('modeSelect').addEventListener('change', (e) => {
     world.setMode(e.target.value);
+    music.setScene(activeEngine.id, e.target.value, paused);
     syncPhysicsUI();
   });
 

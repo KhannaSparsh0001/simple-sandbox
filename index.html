@@ -94,12 +94,15 @@
               <button id="loadWorld">Load JSON</button>
               <button id="save">Save PNG</button>
               <button id="share">Share link</button>
+              <button id="loadMusicBtn" title="Play local MP3/OGG/WAV audio track">Load Music</button>
+              <button id="clearMusicBtn" hidden title="Stop custom track and return to ambient synth">Stop Track</button>
               <button id="recordBtn" title="Record timelapse WebM video">Record</button>
               <button id="workerBtn" title="Offload simulation to Web Worker">Worker: off</button>
               <button id="fullscreen">Fullscreen</button>
             </div>
           </details>
           <input id="worldFile" type="file" accept="application/json" hidden>
+          <input id="musicFile" type="file" accept="audio/*" hidden>
         </div>
       </aside>
       <section class="stage">
@@ -219,6 +222,7 @@
             <button id="statsBtn" class="icon-tool" title="World &amp; Biosphere Stats">📊</button>
             <button id="nightBtn" class="icon-tool" title="Toggle Night Mode">🌙</button>
             <button id="sound" class="icon-tool" title="Toggle Sound SFX">🔊</button>
+            <button id="musicBtn" class="icon-tool" title="Toggle Ambient Music">🎵</button>
             <button id="notesBtn" class="icon-tool" title="Lab notes &amp; annotations">📝</button>
             <button id="resetView" class="icon-tool" title="Reset camera zoom &amp; pan">⌖</button>
             <button id="guideBtn" class="icon-tool" title="Reaction &amp; Circuit Guide">?</button>
