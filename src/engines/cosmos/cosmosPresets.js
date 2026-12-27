@@ -14,6 +14,7 @@ export function loadCosmosPreset(store, presetId, config = {}) {
   store.clear();
   const G = config.G ?? 1;
   config.hubbleRate = 0;
+  config.gwDamping = 0;
 
   if (presetId === 'solar_system') {
     const M = 600;
@@ -46,9 +47,10 @@ export function loadCosmosPreset(store, presetId, config = {}) {
   }
 
   if (presetId === 'binary_inspiral') {
+    config.gwDamping = 0.04;
     const m = 180;
     const r = 10;
-    const v = Math.sqrt((G * m) / (4 * r)) * 0.82;
+    const v = Math.sqrt((G * m) / (4 * r)) * 0.86;
     store.addBody({ x: -r, y: 0, vx: 0, vy: -v, mass: m, radius: 1.6, temp: 45000, lum: 0.8, spin: 1, kind: BODY_KINDS.NEUTRON_STAR });
     store.addBody({ x: r, y: 0, vx: 0, vy: v, mass: m, radius: 1.6, temp: 45000, lum: 0.8, spin: 1, kind: BODY_KINDS.NEUTRON_STAR });
     for (let k = 0; k < 24; k++) {

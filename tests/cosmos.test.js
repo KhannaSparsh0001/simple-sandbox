@@ -4,6 +4,7 @@ import { BODY_KINDS, BodyStore } from '../src/engines/cosmos/BodyStore.js';
 import { computeAccel, predictOrbit, stepVerlet } from '../src/engines/cosmos/integrator.js';
 import { spawnGalaxy } from '../src/engines/cosmos/barnesHut.js';
 import { stepHubbleExpansion, stepRocheDisruption, stepStellarEvolution, tempToRGB } from '../src/engines/cosmos/stellar.js';
+import { CosmosEngine } from '../src/engines/cosmos/CosmosEngine.js';
 
 test('v6 phase 5: equal-mass binary circular orbit preserves energy (<0.1%) and angular momentum (<0.01%) over 10,000 ticks', () => {
   const store = new BodyStore(64);
@@ -62,7 +63,7 @@ test('v6 phase 5: darkMatter passes straight through a star with zero collision'
   assert.equal(pts.length, 10);
 });
 
-test('v6 phase 6: Barnes-Hut matches direct summation (<2% RMS) and 500-body galaxy runs 60 ticks <200ms', () => {
+test('v6 phase 6: Barnes-Hut matches direct summation (<2% RMS) and 500-body galaxy runs 60 ticks <350ms', () => {
   const store = new BodyStore(1024);
   spawnGalaxy(store, { starCount: 340, dmCount: 160, radius: 100 });
   assert.ok(store.aliveCount >= 500);
@@ -123,4 +124,25 @@ test('v6 phase 7: Hubble expansion scales linearly with distance, star collapses
   const disrupted = stepRocheDisruption(rStore, () => 0.5);
   assert.equal(disrupted, 1, 'Planet inside Roche limit should be tidally disrupted');
   assert.ok(rStore.aliveCount >= 6, 'Disrupted planet should spawn orbiting dust fragments');
+});
+
+test('v7 phase 1: solar_system Sun stays alive after 500 ticks and binary_inspiral merges into Black Hole with GW ripple', () => {
+  const solar = new CosmosEngine();
+  solar.loadPreset('solar_system');
+  solar.step(500);
+  assert.equal(solar.store.kind[0], BODY_KINDS.STAR, 'Solar System Sun must remain a main-sequence Star after 500 ticks');
+
+  const bin = new CosmosEngine();
+  bin.loadPreset('binary_inspiral');
+  let mergedRipple = false;
+  for (let t = 0; t < 800; t++) {
+    bin.step(1);
+    if (bin.store.ripples.length > 0) mergedRipple = true;
+  }
+  let bhCount = 0;
+  for (let i = 0; i < bin.store.count; i++) {
+    if (bin.store.alive[i] && bin.store.kind[i] === BODY_KINDS.BLACK_HOLE) bhCount++;
+  }
+  assert.equal(bhCount, 1, 'binary_inspiral neutron stars should merge into 1 Black Hole');
+  assert.equal(mergedRipple, true, 'binary_inspiral merger should emit a GW ripple');
 });

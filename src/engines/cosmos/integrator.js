@@ -131,6 +131,7 @@ export function stepVerlet(store, {
   hubbleRate = 0,
   hubbleOriginX = 0,
   hubbleOriginY = 0,
+  gwDamping = 0,
   enableStellar = false,
   enableRoche = false,
   fuelBurnRate = 0.05,
@@ -167,10 +168,34 @@ export function stepVerlet(store, {
       store.vx[i] += store.ax[i] * halfDt;
       store.vy[i] += store.ay[i] * halfDt;
     }
+
+    if (resolveMergers(store)) {
+      computeAccel(store, G, eps);
+    }
   }
 
-  if (resolveMergers(store)) {
-    store._accelDirty = true;
+  if (gwDamping > 0) {
+    for (let i = 0; i < store.count; i++) {
+      if (!store.alive[i] || store.kind[i] < BODY_KINDS.WHITE_DWARF || store.kind[i] === BODY_KINDS.DARK_MATTER) continue;
+      for (let j = i + 1; j < store.count; j++) {
+        if (!store.alive[j] || store.kind[j] < BODY_KINDS.WHITE_DWARF || store.kind[j] === BODY_KINDS.DARK_MATTER) continue;
+        const dx = store.x[j] - store.x[i];
+        const dy = store.y[j] - store.y[i];
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0 && d2 < 784) {
+          const m1 = store.mass[i];
+          const m2 = store.mass[j];
+          const tot = m1 + m2;
+          const vcmX = (store.vx[i] * m1 + store.vx[j] * m2) / tot;
+          const vcmY = (store.vy[i] * m1 + store.vy[j] * m2) / tot;
+          const damp = Math.max(0.95, 1 - gwDamping * dt * (120 / (d2 + 12)));
+          store.vx[i] = vcmX + (store.vx[i] - vcmX) * damp;
+          store.vy[i] = vcmY + (store.vy[i] - vcmY) * damp;
+          store.vx[j] = vcmX + (store.vx[j] - vcmX) * damp;
+          store.vy[j] = vcmY + (store.vy[j] - vcmY) * damp;
+        }
+      }
+    }
   }
 
   if (hubbleRate > 0) {

@@ -30,9 +30,10 @@ export class CosmosEngine {
       eps: 0.5,
       dt: 0.04,
       hubbleRate: 0,
+      gwDamping: 0,
       enableStellar: true,
       enableRoche: true,
-      fuelBurnRate: 0.04,
+      fuelBurnRate: 0.0002,
     };
     this.loadPreset('solar_system');
   }
