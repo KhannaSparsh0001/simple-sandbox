@@ -44,3 +44,37 @@
    - `src/behaviours/reactions.js` (**1,834 lines**) — large single hot-loop file.
 10. **`MusicEngine` cleanup** — `src/audio/musicEngine.js` never calls `this.ctx.close?.()` in `dispose()` (harmless for the app singleton, minor if ever reinstantiated).
 11. **Untracked doc:** `docs/v7.md` is currently untracked in git.
+
+---
+
+## Product Polish & Coherence Plan (Next Focus — Zero New Features)
+
+> *"The core software appears technically functional; the bigger problem is **product polish and coherence**. It would benefit less from adding features and more from simplification, visual hierarchy, responsive behavior, onboarding, and consistent engine interactions."*
+
+### Phase 1 — Consistent Engine Interactions
+Close bugs **#1–#8** above so every visible button behaves predictably across `Sandbox`, `Cosmos`, and `Quantum`:
+- Route `Step (⏭)` to `activeEngine.step(1)`.
+- Move Sandbox `Switch` click-detection after the `cosmos`/`quantum` early return.
+- Switch Cosmos boundary containment to fixed world-space bounds (not camera `camX/camY/zoom`).
+- Make `Share link` encode the active engine envelope.
+- Scope canvas `Label`s per engine instead of sharing `world.labels` globally.
+- Update `Reset view (⌖)` to restore Cosmos zoom to `1.3`.
+- Forward `pointermove` for `Erase Body` / `Eraser` drag-erasing in Cosmos & Quantum.
+- Sync `music.setPaused(false)` inside `#reset`.
+
+### Phase 2 — Simplify Toolbar & Visual Hierarchy
+Reduce cognitive load by organizing controls into **3 clean tiers**:
+- **Primary bar (always visible):** Play/Pause, Step, Speed, Clear, **Engine** (`Sandbox · Cosmos · Quantum`), and **Presets**.
+- **Contextual sub-bar:** Only controls that belong to the active engine (e.g., Brush/Tool/Gravity in Sandbox; Camera/Orbit/Inspect in Cosmos).
+- **Overflow ("Lab" menu):** Tuck power-user tools (Split-Screen, Worker, Record, Physics modal, Timeline toggle, Custom Studio) out of the main bar.
+
+### Phase 3 — Responsive Layout
+- Add a collapsible sidebar toggle/drawer for narrow viewports and laptops.
+- Prevent toolbar wrapping/overflow and keep the canvas centered and dominant across screen sizes.
+
+### Phase 4 — First-Run Onboarding
+- Add a lightweight, dismissible starter overlay on an empty canvas with **3 quick-pick cards**: *Living Terrarium* (Sandbox), *Solar System* (Cosmos), and *Particle Collider* (Quantum).
+- Replace passive hints with brief contextual prompts that fade after first interaction.
+
+### Phase 5 — Untangle `PlaygroundApp.js`
+- Extract pointer routing (`cosmosPointer.js` / `quantumPointer.js`), cursor/tag overlay rendering (`tagsRenderer.js`), and toolbar visibility sync into focused modules so changes in one mode stop regressing another.
