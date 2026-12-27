@@ -371,10 +371,33 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     }
-    if (world.heat[i] > 1850 && rng() < 0.08) {
+    if (world.heat[i] > 1800 && rng() < 0.12) {
+      // Type Ia Supernova: complete detonation into Iron/Plasma + ripple + Photons
       world.grid[i] = ID.iron;
-      world.heat[i] = 900; // Cool below re-collapse threshold to prevent infinite oscillation
-      applyBlastShockwave(world, x, y, 5, 14, 5);
+      world.heat[i] = 1100;
+      applyBlastShockwave(world, x, y, 6, 18, 6);
+      world._macro?.addRipple?.(x, y, 54, 1.2);
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] === EMPTY_ID && rng() < 0.55) {
+            world.grid[j] = ID.plasma;
+            world.life[j] = 16;
+            world.heat[j] = 2200;
+            world.wake(xx, yy);
+          }
+        }
+      }
+      if (world.particles) {
+        for (let pk = 0; pk < 6; pk++) {
+          const a = (pk / 6) * Math.PI * 2;
+          world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 50);
+        }
+      }
     }
     return;
   }
@@ -387,7 +410,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         const yy = y + dy;
         if (!world.inside(xx, yy)) continue;
         const v = world.grid[world.idx(xx, yy)];
-        if (v === ID.iron || v === ID.helium || v === ID.hydrogen || v === ID.plasma || v === ID.whitedwarf) coreCount++;
+        if (v === ID.iron || v === ID.helium || v === ID.hydrogen || v === ID.plasma || v === ID.whitedwarf || v === ID.neutronstar) coreCount++;
       }
     }
     if (coreCount >= 14) {
@@ -397,6 +420,23 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       world.state[i] = 0;
       applyBlastShockwave(world, x, y, 6, 16, 6);
       world._macro?.addRipple?.(x, y, 48, 1);
+      if (collapseToBH) {
+        // Hypernova Gamma-Ray Burst (GRB): twin polar Photon + Plasma beams
+        for (const sign of [-1, 1]) {
+          for (let d = 2; d <= 7; d++) {
+            const jy = y + sign * d;
+            if (world.inside(x, jy) && world.grid[world.idx(x, jy)] === EMPTY_ID) {
+              const pj = world.idx(x, jy);
+              world.grid[pj] = ID.plasma;
+              world.life[pj] = 18;
+              world.heat[pj] = 3000;
+              world.vy[pj] = sign * 3.8;
+              world.wake(x, jy);
+            }
+          }
+          world.particles?.spawn(x, y + sign * 2, 0, sign * 4, 'photon', 60);
+        }
+      }
       // Supernova nucleosynthesis seeding
       for (let dy = -3; dy <= 3; dy++) {
         for (let dx = -3; dx <= 3; dx++) {
@@ -870,6 +910,24 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
         if (starNeighbors >= 4) {
           world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 35);
+          if (world.heat[i] > 1300 && rng() < 0.04) {
+            // Red Giant / Planetary Nebula expansion: puff outer Hydrogen shell radially outward
+            for (let dy = -3; dy <= 3; dy++) {
+              for (let dx = -3; dx <= 3; dx++) {
+                if (dx * dx + dy * dy < 4) continue;
+                const xx = x + dx;
+                const yy = y + dy;
+                if (!world.inside(xx, yy)) continue;
+                const j = world.idx(xx, yy);
+                if (world.grid[j] === ID.hydrogen) {
+                  const dist = Math.hypot(dx, dy) || 1;
+                  world.vx[j] = Math.max(-3, Math.min(3, world.vx[j] + (dx / dist) * 0.7));
+                  world.vy[j] = Math.max(-3, Math.min(3, world.vy[j] + (dy / dist) * 0.7));
+                  world.wake(xx, yy);
+                }
+              }
+            }
+          }
           if (world.heat[i] > 1400 && rng() < 0.02) {
             world.grid[i] = ID.iron;
             world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 120);

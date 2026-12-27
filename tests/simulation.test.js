@@ -2485,3 +2485,50 @@ test('v5-post phase 3 & 4: Quark confinement, Strange Matter conversion, BEC wal
   }
   assert.ok(tunneled, 'Electron should quantum-tunnel across 1px Wall barrier');
 });
+
+test('v5-post phase 5: Type Ia White Dwarf detonation, Red Giant puffing, and Hypernova GRB', () => {
+  // 1. Type Ia Supernova
+  const wdSim = makeSim(20, 20, () => 0.05);
+  const wd = wdSim.registry.idOf('whitedwarf');
+  const iron = wdSim.registry.idOf('iron');
+  wdSim.world.setMode('space');
+  wdSim.world.setCell(10, 10, wd);
+  wdSim.world.heat[wdSim.world.idx(10, 10)] = 1900;
+  wdSim.sim.step();
+  assert.equal(wdSim.world.grid[wdSim.world.idx(10, 10)], iron, 'Overheated White Dwarf should detonate in Type Ia supernova');
+  assert.ok(wdSim.sim.macro.ripples.length >= 1, 'Type Ia supernova should emit gravitational wave ripple');
+
+  // 2. Red Giant expansion pushes outer Hydrogen outward
+  const rgSim = makeSim(20, 20, () => 0.03);
+  const helium = rgSim.registry.idOf('helium');
+  const hydrogen = rgSim.registry.idOf('hydrogen');
+  rgSim.world.setMode('space');
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      rgSim.world.setCell(10 + dx, 10 + dy, helium);
+      rgSim.world.heat[rgSim.world.idx(10 + dx, 10 + dy)] = 1350;
+    }
+  }
+  rgSim.world.setCell(13, 10, hydrogen);
+  rgSim.sim.step();
+  let hOut = false;
+  for (let y = 6; y <= 14; y++) {
+    for (let x = 12; x < 20; x++) {
+      const idx = rgSim.world.idx(x, y);
+      if (rgSim.world.grid[idx] === hydrogen && rgSim.world.vx[idx] > 0) hOut = true;
+    }
+  }
+  assert.ok(hOut, 'Hot Helium core should puff outer Hydrogen radially outward (Red Giant)');
+
+  // 3. Hypernova GRB on massive Iron core collapse (5x5 = 25 cells)
+  const grbSim = makeSim(24, 24, () => 0.1);
+  grbSim.world.setMode('space');
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      grbSim.world.setCell(12 + dx, 12 + dy, grbSim.registry.idOf('iron'));
+      grbSim.world.heat[grbSim.world.idx(12 + dx, 12 + dy)] = 1850;
+    }
+  }
+  grbSim.sim.step();
+  assert.ok(grbSim.world.particles.items.some((p) => p.kind === 'photon' && Math.abs(p.vy) >= 3.5), 'Massive Iron collapse should fire polar GRB Photons');
+});
