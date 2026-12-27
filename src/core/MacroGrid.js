@@ -46,7 +46,11 @@ export class MacroGrid {
     this.gy.fill(0);
     this.ex.fill(0);
     this.ey.fill(0);
+    this.mass.fill(0);
+    this.charge.fill(0);
+    this.solidRatio.fill(0);
     this.dmMass.fill(0);
+    this.attractors.length = 0;
     this.ripples.length = 0;
   }
 

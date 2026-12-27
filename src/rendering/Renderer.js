@@ -513,6 +513,7 @@ export class Renderer {
       for (let a = 0; a < macro.attractors.length; a++) {
         const att = macro.attractors[a];
         if (att.mass < 6000) continue;
+        if (!w.inside(att.x, att.y) || w.grid[w.idx(att.x, att.y)] === 0) continue;
         const R = 12;
         for (let dy = -R; dy <= R; dy++) {
           for (let dx = -R; dx <= R; dx++) {
@@ -568,6 +569,7 @@ export class Renderer {
       this.ctx.save();
       for (let a = 0; a < macro.attractors.length; a++) {
         const att = macro.attractors[a];
+        if (!w.inside(att.x, att.y) || w.grid[w.idx(att.x, att.y)] === 0) continue;
         if (att.mass >= 20000) {
           this.ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
           this.ctx.lineWidth = 1.5;

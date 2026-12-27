@@ -2793,3 +2793,19 @@ test('sandbox star ignition: 4 Iron cells surrounded by Hydrogen fuel do not pre
   for (let t = 0; t < 5; t++) sim.step();
   assert.equal(world.grid.includes(wd), false, 'Fuel-rich star must not prematurely turn into a White Dwarf');
 });
+
+test('MacroGrid resetFields clears ghost black hole attractors and aggregate buffers', () => {
+  const { registry, world, sim } = makeSim(24, 24);
+  const bh = registry.idOf('blackhole');
+  world.setMode('space');
+  world.setCell(12, 12, bh);
+  sim.step();
+  assert.ok(sim.macro.attractors.length >= 1, 'Black hole should register an attractor');
+
+  world.clear(false);
+  sim.macro.resetFields();
+  assert.equal(sim.macro.attractors.length, 0, 'resetFields must clear ghost attractors');
+  assert.equal(sim.macro.mass.every((v) => v === 0), true, 'resetFields must clear mass buffer');
+  assert.equal(sim.macro.charge.every((v) => v === 0), true, 'resetFields must clear charge buffer');
+  assert.equal(sim.macro.solidRatio.every((v) => v === 0), true, 'resetFields must clear solidRatio buffer');
+});
