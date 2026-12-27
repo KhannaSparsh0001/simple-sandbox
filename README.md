@@ -68,12 +68,11 @@ Runs `node --test tests/*.test.js` (**124 passing tests**) covering the 3 multi-
 
 Plus an in-app **Custom Material & Critter Studio** modal to define custom solids, liquids, gases, phase changes, habitats, diets, and evolvable `CritterAgent` species—saved cleanly to JSON and share links.
 
-### 🌍 5 Multi-Mode Physics Engines
-- **`Earth`** — Gravity, buoyancy, thermal conduction, phase changes, chemical reactions, and circuits.
-- **`Space`** — `-200°C` vacuum, `MacroGrid` (`21×13`) self-gravity accretion, `Roche ±6px` tidal tearing, orbital velocity, and black hole lensing.
-- **`Cosmos`** — `-270°C` CMB background, `Dark Energy H₀` Hubble expansion, `Dark Matter` halos, and `QGP` Big Bang hadronization.
-- **`EM / Plasma`** — Inverse-square electromagnetic forces, superconducting `Copper`/`Metal` levitation (`< -150°C`), coil-to-coil induction, and `Proton`/`Electron`/`Monopole` cyclotron motion.
-- **`Pressure Lab`** — 4-neighbor compressible air pressure, shockwaves (`Glass → Sand`), and pressure-dependent boiling.
+### 🌍 3 Isolated Multi-Scale Engines (`EngineHost`)
+- **`Sandbox`** (`330×200` cellular grid) — 5 sub-modes (`Earth`, `Space`, `Cosmos`, `EM / Plasma`, `Pressure Lab`) with 4-edge face-permeable air pressure, circuits/CPU, living biosphere, and 100 materials.
+- **`Cosmos`** (continuous `Float64` N-body) — Symplectic Velocity Verlet (`< 0.1%` energy drift over 10k ticks), pooled Barnes-Hut quadtree, collisionless `Dark Matter` halos, Roche tidal disruption, GW inspiral mergers, linear Hubble expansion ($v = H_0 d$), vector zoom/pan, and clickable Body Inspector.
+- **`Quantum`** (continuous `Float32` collider) — Symplectic Boris pusher on signed `Ex/Ey/Bz` grids, $E_\gamma \ge 1.022\text{ MeV}$ pair production, $e^-e^+ \to 2\gamma$ annihilation, `pairId` quark flux tubes, WKB barrier tunneling, and placeable `Dipole Magnet` / `Heavy Target` / `WKB Barrier` elements.
+- **Cross-Scale Zoom-In Bridges** — Inspecting a `Planet` in `Cosmos` offers **`Inspect Surface → Sandbox`**; inspecting a `Star`/remnant offers **`Inspect Core → Quantum`**.
 
 ### 🔭 Astrophysics, Quantum & Optics
 - **Stellar Lifecycle:** Cold `Hydrogen` nebula compression ignition → slow, stable main-sequence burn (`H → He → Fe`) → single-core remnant collapse (`White Dwarf`, `Neutron Star` pulsar jets, or `Black Hole` quasar jets) with kilonova gravitational-wave ripples.
@@ -94,7 +93,7 @@ Plus an in-app **Custom Material & Critter Studio** modal to define custom solid
 
 ## 🗂 Preset Library
 
-Browse **47 curated presets** organized into 5 category tabs (plus **Search** and **🎲 Random**):
+Browse **58 curated presets** scoped to the active engine (**47 Sandbox** across 5 tabs + **6 Cosmos** + **5 Quantum**, with **Search** and **🎲 Random**):
 
 | Category Tab | Count | Standout Scenes |
 | :--- | :---: | :--- |
@@ -181,6 +180,11 @@ flowchart LR
 │   │   └── tagLabels.js        # Cursor X-Ray tag collector
 │   ├── persistence/
 │   │   └── worldStorage.js     # Versioned JSON save/load & RLE share-link encoding
+│   ├── engines/
+│   │   ├── EngineHost.js       # Shared multi-scale engine contract & switcher
+│   │   ├── sandbox/            # SandboxEngine cellular grid adapter
+│   │   ├── cosmos/             # Continuous Verlet + Barnes-Hut N-body & renderer
+│   │   └── quantum/            # Continuous Boris pusher + EMField2D & collider UI
 │   └── ui/
 │       ├── PlaygroundApp.js    # Controls, pointer/keyboard handlers, HUD & loop
 │       └── modals/             # Preset, Stats, Help & Custom Material/Critter modals
@@ -216,6 +220,10 @@ On load, `format`, dimensions, and array lengths are validated, `customMaterials
 
 ## 📚 Documentation
 
+- [`docs/v7.md`](docs/v7.md) — `v6` audit fixes, full UI wiring & cross-scale bridges
+- [`docs/v6.md`](docs/v6.md) — Multi-scale engine split (`Sandbox` · `Cosmos` · `Quantum`)
+- [`docs/V6-AUDIT.md`](docs/V6-AUDIT.md) — Post-`v6` audit & resolution log
+- [`docs/AUDIT.md`](docs/AUDIT.md) — Pre-`v6` engineering audit
 - [`docs/v5.md`](docs/v5.md) — Cosmos, Quantum & Space-Condition Sandbox design
 - [`docs/v5-post.md`](docs/v5-post.md) — High-energy particle, `Type Ia`, `Dyson Swarm` & `Monopole` expansions
 - [`docs/v5-polish.md`](docs/v5-polish.md) — Stellar pacing, `-270°C` cryo hygiene & Observatory UI polish

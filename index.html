@@ -428,6 +428,7 @@
         aria-label="Search guide">
       <div class="cat-tabs" id="guideCatTabs" role="tablist" aria-label="Guide categories">
         <button type="button" class="cat-tab active" data-gcat="all" role="tab">All</button>
+        <button type="button" class="cat-tab" data-gcat="engines" role="tab">Engines (v7)</button>
         <button type="button" class="cat-tab" data-gcat="reactions" role="tab">Reactions</button>
         <button type="button" class="cat-tab" data-gcat="circuits" role="tab">Circuits</button>
         <button type="button" class="cat-tab" data-gcat="tools" role="tab">Tools &amp; Views</button>
@@ -436,6 +437,15 @@
         <button type="button" class="cat-tab" data-gcat="controls" role="tab">Controls</button>
       </div>
       <div class="guide-list" id="guideList">
+        <div class="guide-group" data-gcat="engines">
+          <h3>Multi-Scale Engines &amp; Bridges (v7)</h3>
+          <div class="guide-items">
+            <div class="guide-item"><strong>Engine Switcher (Sandbox · Cosmos · Quantum)</strong><span>Pick an engine in the top-left <code>Engine</code> menu; each swaps its own sidebar palette, presets, HUD stats, and <code>v4</code> JSON save state.</span></div>
+            <div class="guide-item"><strong>Cosmos (N-Body Astrophysics)</strong><span>Continuous <code>Float64</code> Velocity Verlet + Barnes-Hut quadtree, collisionless Dark Matter halos (view in <code>Fields</code>), Roche disruption, GW mergers, and linear Hubble expansion.</span></div>
+            <div class="guide-item"><strong>Quantum (EM Collider)</strong><span>Symplectic Boris pusher on signed <code>Ex/Ey/Bz</code> grids, <code>E ≥ 1.022 MeV</code> pair production, <code>e⁻e⁺ → 2γ</code> annihilation, quark flux tubes, WKB barrier tunneling, and placeable Magnets/Targets/Barriers.</span></div>
+            <div class="guide-item"><strong>Cross-Scale Zoom-In Bridges</strong><span>In <code>Cosmos</code>, click <code>🔍</code> Inspect on a body: Planets offer <code>Inspect Surface → Sandbox</code>; Stars/Remnants offer <code>Inspect Core → Quantum</code>.</span></div>
+          </div>
+        </div>
         <div class="guide-group" data-gcat="reactions">
           <h3>Reactions &amp; Phase Changes</h3>
           <div class="guide-items">
@@ -495,9 +505,9 @@
         <div class="guide-group" data-gcat="controls">
           <h3>Presets, Timeline &amp; Shortcuts</h3>
           <div class="guide-items">
-            <div class="guide-item"><strong>Presets at T=0, Replay &amp; ⏩ +500</strong><span><code>Presets…</code> opens 47 categorized scenes paused at <code>T=0</code>; click <code>↺ Replay</code> to reset or <code>⏩ +500</code> for chunked fast-forward.</span></div>
-            <div class="guide-item"><strong>Timeline &amp; Split-Screen</strong><span>Drag <code>Timeline</code> to rewind/replay frames (scales automatically at high speeds); click <code>◫</code> Split to compare two physics modes side-by-side.</span></div>
-            <div class="guide-item"><strong>Speed &amp; Exact Temperature</strong><span>Run from <code>0.25×</code> up to <code>20×</code> speed; click <code>✎</code> next to Temp to type exact ambient temperatures (<code>-200°C..2000°C</code>).</span></div>
+            <div class="guide-item"><strong>Presets at T=0, Replay &amp; ⏩ +500</strong><span><code>Presets…</code> opens 58 categorized scenes (47 Sandbox, 6 Cosmos, 5 Quantum) paused at <code>T=0</code>; click <code>↺ Replay</code> or <code>⏩ +500</code> for chunked fast-forward.</span></div>
+            <div class="guide-item"><strong>Timeline &amp; Split-Screen</strong><span>Drag <code>Timeline</code> to rewind/replay frames in Sandbox; click <code>◫</code> Split to compare two Sandbox physics modes side-by-side.</span></div>
+            <div class="guide-item"><strong>Speed &amp; Exact Temperature</strong><span>Run from <code>0.25×</code> up to <code>20×</code> speed; click <code>✎</code> next to Temp for quick chips (<code>-270°C..10000°C</code>).</span></div>
             <div class="guide-item"><strong>Camera, History &amp; Stamps</strong><span><code>Wheel</code> zoom (1×–8×), <code>Space+Drag</code> pan, <code>⌖</code> reset view, <code>R</code> rotate tool, <code>Ctrl+Z/Y</code> undo/redo, <code>Ctrl+C/V</code> copy/paste, <code>File &amp; Tools</code> for JSON/PNG/Share/WebM.</span></div>
           </div>
         </div>
