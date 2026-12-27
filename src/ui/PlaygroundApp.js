@@ -291,8 +291,21 @@ export function mountPlayground(root = document) {
       if (hudStatsEl && (hudCounter++ % 15 === 0 || paused)) {
         hudStatsEl.textContent = `Bodies:${st.bodyCount} · E:${st.totalEnergy.toFixed(1)} · L:${st.angularMomentum.toFixed(1)} · Ripples:${st.ripples}`;
       }
+      const inspEl = root.getElementById('cosmosInspector');
+      const inspTextEl = root.getElementById('cosmosInspectorText');
+      if (inspEl && inspTextEl) {
+        const info = cosmosEngine.getSelectedBodyInfo();
+        if (info) {
+          inspEl.hidden = false;
+          inspTextEl.textContent = `${info.kindName} #${info.idx} · m=${info.mass.toFixed(1)} · v=${info.speed.toFixed(2)} · T=${Math.round(info.temp)}K · r=${info.radius.toFixed(1)}${info.fuel > 0 ? ` · fuel=${info.fuel.toFixed(0)}` : ''}`;
+        } else {
+          inspEl.hidden = true;
+        }
+      }
       return;
     }
+    const inspEl = root.getElementById('cosmosInspector');
+    if (inspEl) inspEl.hidden = true;
     if (activeEngine.id === 'quantum') {
       const st = quantumEngine.getStats();
       statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${fps} FPS · ${st.particleCount} particles`;
@@ -903,10 +916,28 @@ export function mountPlayground(root = document) {
   canvas.addEventListener('pointermove', (e) => {
     hoverCell = point(e);
     if (panning && panStart) {
-      panX = e.clientX - panStart.x;
-      panY = e.clientY - panStart.y;
-      applyTransform();
+      if (activeEngine.id === 'cosmos') {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = world.width / Math.max(1, rect.width);
+        const scaleY = world.height / Math.max(1, rect.height);
+        cosmosEngine.panBy((e.clientX - panStart.x) * scaleX, (e.clientY - panStart.y) * scaleY);
+        panStart = { x: e.clientX, y: e.clientY };
+        renderFrame();
+      } else {
+        panX = e.clientX - panStart.x;
+        panY = e.clientY - panStart.y;
+        applyTransform();
+      }
       renderPreview();
+      return;
+    }
+    if (activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') {
+      if (painting && shapeMode === 'throw' && strokeStart) {
+        const vx = Math.max(-6, Math.min(6, (hoverCell.x - strokeStart.x) * 0.15));
+        const vy = Math.max(-6, Math.min(6, (hoverCell.y - strokeStart.y) * 0.15));
+        inspectInfoEl.textContent = `Slingshot: (${strokeStart.x}, ${strokeStart.y}) · v=(${vx.toFixed(2)}, ${vy.toFixed(2)})`;
+        renderPreview();
+      }
       return;
     }
     if (painting) {
@@ -1036,11 +1067,17 @@ export function mountPlayground(root = document) {
 
   canvasWrap.addEventListener('wheel', (e) => {
     e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    if (activeEngine.id === 'cosmos') {
+      const p = point(e);
+      cosmosEngine.zoomAt(factor, p.x, p.y, world.width, world.height);
+      renderFrame();
+      return;
+    }
     const stageRect = canvasStage.getBoundingClientRect();
     const dx = e.clientX - stageRect.left;
     const dy = e.clientY - stageRect.top;
     const prevZoom = zoom;
-    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
     zoom = Math.max(1, Math.min(8, zoom * factor));
     if (zoom === 1) {
       panX = 0;
@@ -1844,6 +1881,13 @@ export function mountPlayground(root = document) {
   }
 
   root.getElementById('resetView').onclick = () => {
+    if (activeEngine.id === 'cosmos') {
+      cosmosEngine.renderer.camX = 0;
+      cosmosEngine.renderer.camY = 0;
+      cosmosEngine.renderer.zoom = 1.6;
+      renderFrame();
+      return;
+    }
     zoom = 1;
     panX = 0;
     panY = 0;

@@ -687,6 +687,19 @@ canvas {
 .stats-bar-track { height: 6px; background: #0d131a; border-radius: 999px; overflow: hidden; }
 .stats-bar-fill { height: 100%; border-radius: 999px; }
 .stats-bio-row { display: flex; justify-content: space-between; color: #cbd5e1; border-bottom: 1px solid #1e2936; padding-bottom: 3px; }
+.cosmos-inspector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  color: #cbd5e1;
+  background: rgba(13, 19, 26, 0.92);
+  border: 1px solid #26313d;
+  border-radius: 7px;
+}
+.cosmos-inspector[hidden] { display: none; }
 @media (max-width: 760px) {
   .app { padding: 10px; }
   .layout { grid-template-columns: 1fr; }

@@ -16,6 +16,11 @@ const COSMOS_PALETTE = [
   { id: 'dark_matter', name: 'Dark Matter', color: '#a855f7', kind: BODY_KINDS.DARK_MATTER, mass: 40, radius: 1.5, temp: 0 },
 ];
 
+const KIND_NAMES = [
+  'Dust', 'Asteroid', 'Planet', 'Gas Giant', 'Star',
+  'White Dwarf', 'Neutron Star', 'Black Hole', 'Dark Matter',
+];
+
 /**
  * Scale 2 (Continuous N-Body Astrophysics & Cosmology) EngineHost adapter.
  */
@@ -143,6 +148,38 @@ export class CosmosEngine {
     this.renderer.zoom = presetId === 'spiral_galaxy' ? 1.0 : 1.7;
     this.renderer.selectedBody = -1;
     return loadCosmosPreset(this.store, presetId, this.config);
+  }
+
+  getSelectedBodyInfo() {
+    const i = this.renderer.selectedBody;
+    if (i < 0 || i >= this.store.count || !this.store.alive[i]) return null;
+    const kind = this.store.kind[i];
+    return {
+      idx: i,
+      kind,
+      kindName: KIND_NAMES[kind] || 'Body',
+      x: this.store.x[i],
+      y: this.store.y[i],
+      speed: Math.hypot(this.store.vx[i], this.store.vy[i]),
+      mass: this.store.mass[i],
+      radius: this.store.radius[i],
+      temp: this.store.temp[i],
+      lum: this.store.lum[i],
+      fuel: this.store.fuel[i],
+    };
+  }
+
+  zoomAt(factor, sx, sy, width = 330, height = 200) {
+    const before = this.renderer.screenToWorld(sx, sy, width, height);
+    this.renderer.zoom = Math.max(0.15, Math.min(24, this.renderer.zoom * factor));
+    const after = this.renderer.screenToWorld(sx, sy, width, height);
+    this.renderer.camX += before.wx - after.wx;
+    this.renderer.camY += before.wy - after.wy;
+  }
+
+  panBy(dsx, dsy) {
+    this.renderer.camX -= dsx / this.renderer.zoom;
+    this.renderer.camY -= dsy / this.renderer.zoom;
   }
 
   getStats() {
