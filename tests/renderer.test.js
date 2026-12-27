@@ -202,3 +202,31 @@ test('renderer: v4 Glow Flora stays bright at night, bleached Coral turns pale, 
   const nightGlow = pixelAt(canvas.getLastImageData(), 20, 4, 4);
   assert.deepEqual(nightGlow, dayGlow, 'Glow Flora should remain bright in Night mode');
 });
+
+test('renderer: v5 Dark Matter is invisible in Material view and glows violet with ripples in Fields view', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 32, 32);
+  const macro = new MacroGrid(world.chunksX, world.chunksY, world.chunkSize);
+  const canvas = createMockCanvas(32, 32);
+  const renderer = new Renderer(canvas, world);
+
+  const dm = registry.idOf('darkmatter');
+  world.setCell(4, 4, dm);
+  macro.aggregateFromWorld(world);
+  macro.addRipple(16, 16, 40, 1);
+  macro.stepRipples(); // r = 3.5
+
+  renderer.overlayMode = 'material';
+  renderer.render(1, macro);
+  const emptyPx = pixelAt(canvas.getLastImageData(), 32, 0, 0);
+  const dmMatPx = pixelAt(canvas.getLastImageData(), 32, 4, 4);
+  assert.deepEqual(dmMatPx, emptyPx, 'Dark Matter should be invisible in Material view');
+
+  renderer.overlayMode = 'fields';
+  renderer.render(1, macro);
+  const dmFieldsPx = pixelAt(canvas.getLastImageData(), 32, 4, 4);
+  assert.deepEqual(dmFieldsPx, [168, 85, 247, 255], 'Dark Matter should glow violet in Fields view');
+
+  const ripplePx = pixelAt(canvas.getLastImageData(), 32, 20, 16); // dist = 4 vs r = 3.5 (within 1.1)
+  assert.ok(ripplePx[2] > 50, 'Gravitational wave ripple should brighten Fields view ring');
+});

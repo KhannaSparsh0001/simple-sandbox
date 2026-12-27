@@ -104,6 +104,7 @@ export const BUILTIN_MATERIALS = [
   { key: 'whitedwarf', name: 'White Dwarf', color: '#e0f2fe', category: 'cosmic', class: 'solid', density: 2500, thermalConductivity: 0.9, emissive: true },
   { key: 'void', name: 'Void', color: '#17131f', category: 'cosmic', class: 'tool', density: 999 },
   { key: 'portal', name: 'Portal', color: '#9c79e8', category: 'cosmic', class: 'tool', density: 999 },
+  { key: 'darkmatter', name: 'Dark Matter', color: '#7c3aed', category: 'cosmic', class: 'energy', density: 1200, conductivity: 0, thermalConductivity: 0 },
 
   // Critters
   { key: 'ant', name: 'Ant', color: '#c4523b', category: 'critters', class: 'critter', density: 120, thermalConductivity: 0.05 },

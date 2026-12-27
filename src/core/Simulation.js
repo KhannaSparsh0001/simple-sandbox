@@ -39,6 +39,7 @@ export class Simulation {
     }
 
     w._macro = this.macro;
+    if (this.macro.ripples.length > 0) this.macro.stepRipples();
     if (w.physics?.selfGravity || w.physics?.pressureEnabled || w.physics?.emEnabled) {
       this.macro.aggregateFromWorld(w);
     }
@@ -197,6 +198,7 @@ export class Simulation {
     }
 
     // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up (or top-down under inverted gravity).
+    const dmId = reg.idOf('darkmatter');
     const grav = w.gravity ?? 1;
     const yStart = grav < 0 ? 0 : w.height - 1;
     const yEnd = grav < 0 ? w.height : -1;
@@ -244,7 +246,7 @@ export class Simulation {
               w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + Math.sign(ey)));
             }
           }
-          if (w.physics?.selfGravity && cls && cls !== 'tool' && cls !== 'energy' && cls !== 'solid') {
+          if (w.physics?.selfGravity && cls && cls !== 'tool' && (cls !== 'energy' || m === dmId) && cls !== 'solid') {
             let gx = this.macro.gx[c];
             let gy = this.macro.gy[c];
             const gStrength = w.physics?.selfGravityStrength ?? 1;

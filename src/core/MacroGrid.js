@@ -21,7 +21,9 @@ export class MacroGrid {
     this.gy = new Float32Array(this.size);
     this.ex = new Float32Array(this.size);
     this.ey = new Float32Array(this.size);
+    this.dmMass = new Float32Array(this.size);
     this.attractors = [];
+    this.ripples = [];
   }
 
   idx(cx, cy) {
@@ -40,6 +42,22 @@ export class MacroGrid {
     this.gy.fill(0);
     this.ex.fill(0);
     this.ey.fill(0);
+    this.dmMass.fill(0);
+    this.ripples.length = 0;
+  }
+
+  addRipple(x, y, maxR = 48, amp = 1) {
+    if (this.ripples.length >= 12) this.ripples.shift();
+    this.ripples.push({ x, y, r: 2, maxR, amp });
+  }
+
+  stepRipples() {
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      this.ripples[i].r += 1.5;
+      if (this.ripples[i].r > this.ripples[i].maxR) {
+        this.ripples.splice(i, 1);
+      }
+    }
   }
 
   injectPressure(x, y, delta) {
@@ -95,6 +113,7 @@ export class MacroGrid {
     this.mass.fill(0);
     this.charge.fill(0);
     this.solidRatio.fill(0);
+    this.dmMass.fill(0);
     this.attractors = [];
 
     const reg = world.registry;
@@ -107,6 +126,7 @@ export class MacroGrid {
     const wdId = reg.idOf('whitedwarf');
     const bhId = reg.idOf('blackhole');
     const whId = reg.idOf('whitehole');
+    const dmId = reg.idOf('darkmatter');
     const invChunkArea = 1 / (this.chunkSize * this.chunkSize);
 
     for (let y = 0; y < world.height; y++) {
@@ -120,8 +140,9 @@ export class MacroGrid {
         const def = reg.get(m);
         if (!def) continue;
 
-        const cellMass = m === bhId ? 20000 : m === whId ? -15000 : def.density;
+        const cellMass = m === bhId ? 20000 : m === whId ? -15000 : m === dmId ? 1600 : def.density;
         this.mass[c] += cellMass;
+        if (m === dmId) this.dmMass[c] += 1600;
         if ((m === bhId || m === whId || m === nsId || m === wdId) && this.attractors.length < 32) {
           this.attractors.push({ x, y, mass: cellMass });
         }

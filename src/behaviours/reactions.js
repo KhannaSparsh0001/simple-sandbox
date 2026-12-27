@@ -62,6 +62,7 @@ function getReactionIds(reg) {
     crystal: reg.idOf('crystal'),
     oobleck: reg.idOf('oobleck'),
     antimatter: reg.idOf('antimatter'),
+    darkmatter: reg.idOf('darkmatter'),
     glass: reg.idOf('glass'),
   };
   ids.commonPowders = new Set([ids.sand, ids.dirt, ids.gravel, ids.ash]);
@@ -232,6 +233,8 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     }
   }
 
+  if (m === ID.darkmatter) return;
+
   // Cryocooled Copper/Metal levitates above Magnets even without pre-existing current
   if ((m === ID.copper || m === ID.metal) && world.heat[i] < -150 && y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
     for (let dy = 1; dy <= 5; dy++) {
@@ -295,6 +298,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
               }
             }
             applyBlastShockwave(world, x, y, 6, 18, 6);
+            world._macro?.addRipple?.(x, y, 52, 1);
             return;
           }
         } else if (v !== ID.wall && v !== ID.blackhole && v !== ID.whitedwarf) {
@@ -382,6 +386,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       world.heat[i] = 1900;
       world.state[i] = 0;
       applyBlastShockwave(world, x, y, 6, 16, 6);
+      world._macro?.addRipple?.(x, y, 48, 1);
       // Supernova nucleosynthesis seeding
       for (let dy = -3; dy <= 3; dy++) {
         for (let dx = -3; dx <= 3; dx++) {

@@ -48,6 +48,7 @@ function getRendererIds(reg) {
     cpuId: reg.idOf('cpu'),
     neutronStarId: reg.idOf('neutronstar'),
     whiteDwarfId: reg.idOf('whitedwarf'),
+    darkMatterId: reg.idOf('darkmatter'),
     neutronId: reg.idOf('neutron'),
     crystalId: reg.idOf('crystal'),
     oobleckId: reg.idOf('oobleck'),
@@ -91,7 +92,7 @@ export class Renderer {
       doorId, elecId, fireflyId, antId, brickId, woodId, glassId, steelId,
       fireId, plasmaId, lavaId, waterId, acidId, smokeId, steamId, fogId, toxicId,
       cloudId, conveyorId, fanId, pistonId, switchId, plateId, sensorId, timerId,
-      lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId,
+      lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId, darkMatterId,
       neutronId, crystalId, oobleckId, antimatterId, plantId, leafId, glowFloraId, coralId, blackbodyIds, grainIds,
     } = getRendererIds(reg);
 
@@ -140,12 +141,24 @@ export class Renderer {
         } else if (this.overlayMode === 'fields' && macro) {
           const c = macro.cellToChunk(x, y);
           const massT = Math.min(1, macro.mass[c] / 18000);
+          const dmT = Math.min(1, (macro.dmMass?.[c] || 0) / 8000);
           const chgT = Math.min(1, Math.abs(macro.charge[c]) / 20);
           const cRgb = m * 3;
           const base = m === EMPTY_ID ? 10 : 40;
-          d[p] = clampByte((m === EMPTY_ID ? 11 : rgb[cRgb] * 0.35) + massT * 180);
-          d[p + 1] = clampByte((m === EMPTY_ID ? 14 : rgb[cRgb + 1] * 0.35) + massT * 120 + chgT * 90);
-          d[p + 2] = clampByte(base + chgT * 210);
+          if (m === darkMatterId) {
+            d[p] = 168;
+            d[p + 1] = 85;
+            d[p + 2] = 247;
+          } else {
+            d[p] = clampByte((m === EMPTY_ID ? 11 : rgb[cRgb] * 0.35) + massT * 180 + dmT * 110);
+            d[p + 1] = clampByte((m === EMPTY_ID ? 14 : rgb[cRgb + 1] * 0.35) + massT * 120 + chgT * 90 + dmT * 30);
+            d[p + 2] = clampByte(base + chgT * 210 + dmT * 195);
+          }
+        } else if (m === darkMatterId) {
+          // Invisible in Material view
+          d[p] = rgb[0];
+          d[p + 1] = rgb[1];
+          d[p + 2] = rgb[2];
         } else if (m === lampId) {
           const lit = w.state[i] >= 4;
           d[p] = lit ? 255 : 72;
@@ -348,6 +361,30 @@ export class Renderer {
           d[p + 2] = (d[p + 2] * 0.42) | 0;
         }
         d[p + 3] = 255;
+      }
+    }
+
+    if (this.overlayMode === 'fields' && macro?.ripples?.length) {
+      for (let ri = 0; ri < macro.ripples.length; ri++) {
+        const rp = macro.ripples[ri];
+        const fade = Math.max(0, 1 - rp.r / rp.maxR) * (rp.amp ?? 1);
+        const rMin = Math.max(0, Math.floor(rp.r - 1.5));
+        const rMax = Math.ceil(rp.r + 1.5);
+        const x0 = Math.max(0, Math.floor(rp.x - rMax));
+        const x1 = Math.min(w.width - 1, Math.ceil(rp.x + rMax));
+        const y0 = Math.max(0, Math.floor(rp.y - rMax));
+        const y1 = Math.min(w.height - 1, Math.ceil(rp.y + rMax));
+        for (let yy = y0; yy <= y1; yy++) {
+          for (let xx = x0; xx <= x1; xx++) {
+            const dist = Math.hypot(xx - rp.x, yy - rp.y);
+            if (dist >= rMin && Math.abs(dist - rp.r) <= 1.1) {
+              const p = w.idx(xx, yy) * 4;
+              d[p] = clampByte(d[p] + 135 * fade);
+              d[p + 1] = clampByte(d[p + 1] + 95 * fade);
+              d[p + 2] = clampByte(d[p + 2] + 225 * fade);
+            }
+          }
+        }
       }
     }
 
