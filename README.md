@@ -81,8 +81,10 @@ Runs `node --test tests/*.test.js` (**81 unit tests** covering movement, density
 │   │   ├── MacroGrid.js        # 21×13 coarse pressure, self-gravity, and EM field solver
 │   │   ├── Simulation.js       # 6-step tick pipeline, time dilation, vacuum cooling
 │   │   ├── TimelineBuffer.js   # 120-frame ring buffer for timeline scrubbing
+│   │   ├── StatsTracker.js     # Telemetry snapshots & 60-sample sparkline history
 │   │   ├── sim.worker.js       # Web Worker simulation offload
-│   │   └── presets.js          # 35 curated presets & procedural terrain generator
+│   │   ├── presets.js          # Backwards-compatible preset barrel export
+│   │   └── presets/            # 35 curated presets split by category & terrain gen
 │   ├── entities/
 │   │   ├── MachineManager.js   # Multi-cell Piston, Door, Conveyor & programmable CPU
 │   │   ├── CritterAgent.js     # Continuous agent with energy, aging & 16-bit genome
@@ -101,7 +103,8 @@ Runs `node --test tests/*.test.js` (**81 unit tests** covering movement, density
 │   ├── persistence/
 │   │   └── worldStorage.js     # Versioned JSON save/load & RLE share-link encoding
 │   └── ui/
-│       └── PlaygroundApp.js    # Controls, pointer/keyboard handlers, modals, HUD
+│       ├── PlaygroundApp.js    # Controls, pointer/keyboard handlers, HUD & loop
+│       └── modals/             # Preset, Stats, Help & Custom Material/Critter modals
 ├── tests/
 │   ├── simulation.test.js      # Simulation, reaction, circuit, critter & preset tests
 │   └── renderer.test.js        # Renderer view modes, nightMode & custom material tests

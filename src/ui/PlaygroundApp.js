@@ -8,7 +8,10 @@ import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
 import { SoundEngine } from '../audio/soundEngine.js';
-import { decodeGenome, encodeGenome } from '../entities/CritterAgent.js';
+import { initPresetModal } from './modals/presetModal.js';
+import { initStatsModal } from './modals/statsModal.js';
+import { initHelpModal } from './modals/helpModal.js';
+import { initCustomModal } from './modals/customModal.js';
 import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
@@ -420,7 +423,7 @@ export function mountPlayground(root = document) {
       }
     }
     renderFrame();
-    if (statsModal?.open && hudCounter % 15 === 0) renderStatsModal();
+    if (statsModalCtrl.isOpen() && hudCounter % 15 === 0) statsModalCtrl.renderStatsModal();
     if (splitEnabled && rendererB) rendererB.render(simB.tick, simB.macro);
     rafId = requestAnimationFrame(loop);
   }
@@ -989,56 +992,7 @@ export function mountPlayground(root = document) {
     renderFrame();
   };
 
-  const presetBtn = root.getElementById('presetBtn');
   const replayPresetBtn = root.getElementById('replayPreset');
-  const presetModal = root.getElementById('presetModal');
-  const presetSearch = root.getElementById('presetSearch');
-  const presetGrid = root.getElementById('presetGrid');
-  const presetCatTabs = root.getElementById('presetCatTabs');
-  let activePresetCategory = 'all';
-
-  const presetCategoryLabels = {
-    biosphere: 'Biosphere',
-    space: 'Space & Gravity',
-    circuits: 'Circuits & Logic',
-    physics: 'Physics & Chem',
-  };
-
-  function renderPresetCards() {
-    if (!presetGrid) return;
-    const q = (presetSearch?.value || '').trim().toLowerCase();
-    presetGrid.innerHTML = '';
-    const filtered = PRESETS.filter((p) => {
-      const catMatch = activePresetCategory === 'all' || p.category === activePresetCategory;
-      const textMatch = !q || p.label.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
-      return catMatch && textMatch;
-    });
-    if (filtered.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'preset-empty';
-      empty.textContent = 'No presets match that filter.';
-      presetGrid.appendChild(empty);
-      return;
-    }
-    for (const p of filtered) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `preset-card${p.id === lastPresetId ? ' is-active' : ''}`;
-      card.innerHTML = `
-        <div class="preset-card-head">
-          <strong>${p.label}</strong>
-          <span class="preset-badge">${presetCategoryLabels[p.category] || 'Scene'}</span>
-        </div>
-        <p>${p.description}</p>
-      `;
-      card.onclick = () => {
-        lastPresetId = p.id;
-        applyPresetAtZero(p.id);
-        presetModal?.close();
-      };
-      presetGrid.appendChild(card);
-    }
-  }
 
   function applyPresetAtZero(id) {
     worldEpoch++;
@@ -1072,32 +1026,16 @@ export function mountPlayground(root = document) {
     inspectInfoEl.textContent = 'Paused at T=0 — press Space or ▶ to run';
   }
 
-  if (presetBtn && presetModal) {
-    presetBtn.onclick = () => {
-      renderPresetCards();
-      presetModal.showModal();
-      presetSearch?.focus();
-    };
-    root.getElementById('presetClose').onclick = () => presetModal.close();
-    presetModal.addEventListener('click', (e) => {
-      if (e.target === presetModal) presetModal.close();
-    });
-    presetSearch?.addEventListener('input', renderPresetCards);
-    presetCatTabs?.querySelectorAll('.cat-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        activePresetCategory = tab.dataset.pcat;
-        presetCatTabs.querySelectorAll('.cat-tab').forEach((t) => t.classList.toggle('active', t === tab));
-        renderPresetCards();
-      });
-    });
-    root.getElementById('presetRandomBtn').onclick = () => {
-      const pick = PRESETS[Math.floor(Math.random() * PRESETS.length)];
-      if (!pick) return;
-      lastPresetId = pick.id;
-      applyPresetAtZero(pick.id);
-      presetModal.close();
-    };
-  }
+  const { presetBtn } = initPresetModal({
+    root,
+    PRESETS,
+    getLastPresetId: () => lastPresetId,
+    onSelectPreset: (id) => {
+      lastPresetId = id;
+      applyPresetAtZero(id);
+    },
+  });
+
   replayPresetBtn.onclick = () => {
     if (!lastPresetId) return;
     applyPresetAtZero(lastPresetId);
@@ -1232,105 +1170,13 @@ export function mountPlayground(root = document) {
     }
   };
 
-  const statsModal = root.getElementById('statsModal');
-  const statsBtn = root.getElementById('statsBtn');
-  const statsKpis = root.getElementById('statsKpis');
-  const statsChart = root.getElementById('statsChart');
-  const statsMaterials = root.getElementById('statsMaterials');
-  const statsBiosphere = root.getElementById('statsBiosphere');
-
-  function drawSparkline(ctx, w, h, series, color, maxVal) {
-    if (series.length < 2) return;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    const denom = Math.max(1, maxVal);
-    for (let i = 0; i < series.length; i++) {
-      const px = (i / (series.length - 1)) * (w - 8) + 4;
-      const py = h - 6 - Math.min(1, Math.max(0, series[i] / denom)) * (h - 14);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-  }
-
-  function renderStatsModal() {
-    if (!statsModal || !statsKpis) return;
-    const snap = statsTracker.collectSnapshot(world, sim.tick, sim.macro);
-    statsKpis.innerHTML = `
-      <div class="stats-kpi"><span>Tick · FPS</span><strong>${snap.tick.toLocaleString()} · ${fps}</strong></div>
-      <div class="stats-kpi"><span>Filled · Chunks</span><strong>${snap.fillPct.toFixed(1)}% · ${snap.activeChunks}/${snap.totalChunks}</strong></div>
-      <div class="stats-kpi"><span>Temp (Min/Avg/Max)</span><strong>${Math.round(snap.minTemp)}° / ${Math.round(snap.avgTemp)}° / ${Math.round(snap.maxTemp)}°</strong></div>
-      <div class="stats-kpi"><span>Peak P · Mass</span><strong>${snap.macro.peakPressure.toFixed(1)} · ${Math.round(snap.macro.totalMass).toLocaleString()}</strong></div>
-    `;
-
-    if (statsChart) {
-      const ctx = statsChart.getContext('2d');
-      const w = statsChart.width;
-      const h = statsChart.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.5);
-      ctx.lineTo(w, h * 0.5);
-      ctx.stroke();
-
-      const hist = statsTracker.history;
-      if (hist.length >= 2) {
-        const gasMax = Math.max(10, ...hist.map((s) => Math.max(s.o2, s.co2)));
-        const bioMax = Math.max(10, ...hist.map((s) => Math.max(s.flora, s.agents)));
-        drawSparkline(ctx, w, h, hist.map((s) => s.o2), '#60a5fa', gasMax);
-        drawSparkline(ctx, w, h, hist.map((s) => s.co2), '#94a3b8', gasMax);
-        drawSparkline(ctx, w, h, hist.map((s) => s.flora), '#4ade80', bioMax);
-        drawSparkline(ctx, w, h, hist.map((s) => s.agents * 4), '#facc15', bioMax);
-        drawSparkline(ctx, w, h, hist.map((s) => s.avgTemp + 200), '#fb7185', 800);
-      }
-    }
-
-    if (statsMaterials) {
-      if (snap.topMaterials.length === 0) {
-        statsMaterials.innerHTML = '<div class="stats-bio-row"><span>Grid is empty</span><strong>0</strong></div>';
-      } else {
-        statsMaterials.innerHTML = snap.topMaterials
-          .map(
-            (m) => `
-          <div class="stats-bar-row">
-            <div class="stats-bar-head"><span>${m.name}</span><span>${m.count.toLocaleString()} (${m.pct.toFixed(1)}%)</span></div>
-            <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${Math.max(3, m.pct)}%;background:${m.color}"></div></div>
-          </div>`
-          )
-          .join('') +
-          `<div class="stats-bio-row"><span>O₂ / CO₂ / Steam / H₂</span><strong>${snap.gases.o2} / ${snap.gases.co2} / ${snap.gases.steam} / ${snap.gases.hydrogen}</strong></div>`;
-      }
-    }
-
-    if (statsBiosphere) {
-      const spSummary = Object.entries(snap.critters.bySpecies)
-        .map(([k, n]) => `${k}:${n}`)
-        .join(' · ') || 'None';
-      statsBiosphere.innerHTML = `
-        <div class="stats-bio-row"><span>Flora cells</span><strong>${snap.flora.total.toLocaleString()}</strong></div>
-        <div class="stats-bio-row"><span>Bleached Coral</span><strong>${snap.flora.bleachedCoral}</strong></div>
-        <div class="stats-bio-row"><span>CritterAgents (Dormant)</span><strong>${snap.critters.total} (${snap.critters.dormant})</strong></div>
-        <div class="stats-bio-row"><span>Avg Energy</span><strong>${snap.critters.avgEnergy.toFixed(1)}</strong></div>
-        <div class="stats-bio-row"><span>Avg Speed</span><strong>${snap.critters.avgSpeed.toFixed(2)}</strong></div>
-        <div class="stats-bio-row"><span>Avg Heat Tol / Glow</span><strong>${Math.round(snap.critters.avgHeatTolerance)}° / ${snap.critters.avgGlow.toFixed(1)}</strong></div>
-        <div class="stats-bio-row"><span>Species</span><strong>${spSummary}</strong></div>
-      `;
-    }
-  }
-
-  if (statsBtn && statsModal) {
-    statsBtn.onclick = () => {
-      renderStatsModal();
-      statsModal.showModal();
-    };
-    root.getElementById('statsClose').onclick = () => statsModal.close();
-    statsModal.addEventListener('click', (e) => {
-      if (e.target === statsModal) statsModal.close();
-    });
-  }
+  const statsModalCtrl = initStatsModal({
+    root,
+    world,
+    sim,
+    statsTracker,
+    getFps: () => fps,
+  });
 
   root.getElementById('nightBtn').onclick = (e) => {
     renderer.nightMode = !renderer.nightMode;
@@ -1387,45 +1233,7 @@ export function mountPlayground(root = document) {
     });
   }
 
-  const guideModal = root.getElementById('guideModal');
-  const guideSearch = root.getElementById('guideSearch');
-  const guideCatTabs = root.getElementById('guideCatTabs');
-  let activeGuideCategory = 'all';
-
-  function filterGuide() {
-    const q = guideSearch.value.trim().toLowerCase();
-    root.querySelectorAll('#guideList .guide-group').forEach((group) => {
-      const catMatch = activeGuideCategory === 'all' || group.dataset.gcat === activeGuideCategory;
-      let visible = 0;
-      group.querySelectorAll('.guide-item').forEach((item) => {
-        const match = catMatch && (!q || item.textContent.toLowerCase().includes(q));
-        item.style.display = match ? '' : 'none';
-        if (match) visible++;
-      });
-      group.style.display = visible > 0 ? '' : 'none';
-    });
-  }
-
-  root.getElementById('guideBtn').onclick = () => {
-    guideSearch.value = '';
-    activeGuideCategory = 'all';
-    guideCatTabs?.querySelectorAll('.cat-tab').forEach((t) => t.classList.toggle('active', t.dataset.gcat === 'all'));
-    filterGuide();
-    guideModal.showModal();
-    guideSearch.focus();
-  };
-  root.getElementById('guideClose').onclick = () => guideModal.close();
-  guideModal.addEventListener('click', (e) => {
-    if (e.target === guideModal) guideModal.close();
-  });
-  guideSearch.addEventListener('input', filterGuide);
-  guideCatTabs?.querySelectorAll('.cat-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      activeGuideCategory = tab.dataset.gcat;
-      guideCatTabs.querySelectorAll('.cat-tab').forEach((t) => t.classList.toggle('active', t === tab));
-      filterGuide();
-    });
-  });
+  initHelpModal({ root });
 
   root.getElementById('recordBtn').onclick = (e) => {
     if (mediaRecorder && mediaRecorder.state === 'recording') {
@@ -1746,283 +1554,19 @@ export function mountPlayground(root = document) {
     e.target.value = '';
   };
 
-  const customModal = root.getElementById('customModal');
-  const customForm = root.getElementById('customForm');
-  const customModalTitle = root.getElementById('customModalTitle');
-  const cmSubmit = root.getElementById('cmSubmit');
-  const cmDelete = root.getElementById('cmDelete');
-  const cmName = root.getElementById('cmName');
-  const cmSwatch = root.getElementById('cmSwatch');
-  const cmHexInput = root.getElementById('cmHexInput');
-  const cmSwatches = root.getElementById('cmSwatches');
-  const cmHue = root.getElementById('cmHue');
-  const cmClass = root.getElementById('cmClass');
-  const cmThermal = root.getElementById('cmThermal');
-  const cmDensity = root.getElementById('cmDensity');
-  const cmDensityVal = root.getElementById('cmDensityVal');
-  const cmViscosityWrap = root.getElementById('cmViscosityWrap');
-  const cmViscosity = root.getElementById('cmViscosity');
-  const cmViscosityVal = root.getElementById('cmViscosityVal');
-  const cmCritterWrap = root.getElementById('cmCritterWrap');
-  const cmHabitat = root.getElementById('cmHabitat');
-  const cmDiet = root.getElementById('cmDiet');
-  const cmSpeed = root.getElementById('cmSpeed');
-  const cmSpeedVal = root.getElementById('cmSpeedVal');
-  const cmHeatTol = root.getElementById('cmHeatTol');
-  const cmHeatTolVal = root.getElementById('cmHeatTolVal');
-  const cmGlow = root.getElementById('cmGlow');
-  const cmGlowVal = root.getElementById('cmGlowVal');
-  const cmFlammable = root.getElementById('cmFlammable');
-  const cmConductive = root.getElementById('cmConductive');
-  const cmHasPhase = root.getElementById('cmHasPhase');
-  const cmPhaseWrap = root.getElementById('cmPhaseWrap');
-  const cmPhaseType = root.getElementById('cmPhaseType');
-  const cmPhaseTemp = root.getElementById('cmPhaseTemp');
-  const cmPhaseInto = root.getElementById('cmPhaseInto');
-  const cmError = root.getElementById('cmError');
-
-  const presetColors = [
-    '#ff6b6b', '#ff9f43', '#feca57', '#7bed9f', '#2ed573',
-    '#1abc9c', '#54a0ff', '#5f27cd', '#c080ff', '#ff6b81',
-    '#eccc68', '#a4b0be', '#dfe4ea', '#747d8c', '#b33939',
-    '#227093', '#218c74', '#cc8e35', '#cd6133', '#84817a',
-  ];
-  let selectedCustomColor = '#c080ff';
-
-  function hslToHex(h, s = 82, l = 66) {
-    const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
-    const f = (n) => {
-      const k = (n + h / 30) % 12;
-      const color = l / 100 - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-      return Math.round(255 * color).toString(16).padStart(2, '0');
-    };
-    return `#${f(0)}${f(8)}${f(4)}`;
-  }
-
-  function setCustomColor(hex) {
-    selectedCustomColor = hex;
-    cmSwatch.style.background = hex;
-    cmHexInput.value = hex;
-    cmSwatches.querySelectorAll('.swatch-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.hex === hex);
-    });
-  }
-
-  presetColors.forEach((hex) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'swatch-btn';
-    b.dataset.hex = hex;
-    b.style.background = hex;
-    b.setAttribute('aria-label', hex);
-    b.onclick = () => setCustomColor(hex);
-    cmSwatches.appendChild(b);
-  });
-
-  cmHue.addEventListener('input', () => {
-    setCustomColor(hslToHex(Number(cmHue.value)));
-  });
-
-  cmHexInput.addEventListener('input', () => {
-    const val = cmHexInput.value.trim();
-    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-      selectedCustomColor = val.toLowerCase();
-      cmSwatch.style.background = selectedCustomColor;
-      cmSwatches.querySelectorAll('.swatch-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.hex === selectedCustomColor);
-      });
-    }
-  });
-
-  const classDefaults = { powder: 150, liquid: 95, gas: 10, solid: 200, critter: 110 };
-  function syncCustomFormUI() {
-    const cls = cmClass.value;
-    cmViscosityWrap.hidden = cls !== 'liquid';
-    cmCritterWrap.hidden = cls !== 'critter';
-    cmPhaseWrap.hidden = !cmHasPhase.checked;
-    cmDensityVal.textContent = cmDensity.value;
-    cmViscosityVal.textContent = cmViscosity.value;
-    cmSpeedVal.textContent = Number(cmSpeed.value).toFixed(2);
-    cmHeatTolVal.textContent = `${cmHeatTol.value}°`;
-    cmGlowVal.textContent = cmGlow.value;
-  }
-
-  cmClass.addEventListener('change', () => {
-    cmDensity.value = String(classDefaults[cmClass.value] ?? 120);
-    syncCustomFormUI();
-  });
-  cmDensity.addEventListener('input', syncCustomFormUI);
-  cmViscosity.addEventListener('input', syncCustomFormUI);
-  cmSpeed.addEventListener('input', syncCustomFormUI);
-  cmHeatTol.addEventListener('input', syncCustomFormUI);
-  cmGlow.addEventListener('input', syncCustomFormUI);
-  cmHasPhase.addEventListener('change', syncCustomFormUI);
-
-  let editingCustomId = null;
-
-  function openCustomModal(existingDef = null) {
-    cmError.textContent = '';
-    if (existingDef) {
-      editingCustomId = existingDef.id;
-      customModalTitle.textContent = 'Edit Custom Material';
-      cmSubmit.textContent = 'Save changes';
-      cmDelete.hidden = false;
-      cmName.value = existingDef.name;
-      setCustomColor(existingDef.color);
-      cmClass.value = existingDef.class;
-      cmDensity.value = String(existingDef.density);
-      cmViscosity.value = String(existingDef.viscosity || 4);
-      cmThermal.value = existingDef.thermalConductivity >= 0.3 ? '0.45' : existingDef.thermalConductivity <= 0.05 ? '0.03' : '0.10';
-      cmFlammable.checked = existingDef.flammability > 0;
-      cmConductive.checked = existingDef.conductivity > 0;
-      if (existingDef.class === 'critter') {
-        cmHabitat.value = existingDef.habitat || 'land';
-        cmDiet.value = existingDef.diet || 'herbivore';
-        const t = decodeGenome(existingDef.genome ?? 0x1234);
-        cmSpeed.value = String(t.speed);
-        cmHeatTol.value = String(t.heatTolerance);
-        cmGlow.value = String(t.glow);
-      }
-      const pc = existingDef.phaseChange;
-      cmHasPhase.checked = Boolean(pc);
-      if (pc) {
-        if (pc.meltTemp !== undefined) {
-          cmPhaseType.value = 'melt';
-          cmPhaseTemp.value = String(pc.meltTemp);
-          cmPhaseInto.value = pc.meltInto;
-        } else if (pc.boilTemp !== undefined) {
-          cmPhaseType.value = 'boil';
-          cmPhaseTemp.value = String(pc.boilTemp);
-          cmPhaseInto.value = pc.boilInto;
-        } else if (pc.freezeTemp !== undefined) {
-          cmPhaseType.value = 'freeze';
-          cmPhaseTemp.value = String(pc.freezeTemp);
-          cmPhaseInto.value = pc.freezeInto;
-        }
-      }
-    } else {
-      editingCustomId = null;
-      customModalTitle.textContent = 'Create Custom Material';
-      cmSubmit.textContent = 'Create material';
-      cmDelete.hidden = true;
-      cmName.value = '';
-      setCustomColor(selectedCustomColor);
-      cmFlammable.checked = false;
-      cmConductive.checked = false;
-      cmHasPhase.checked = false;
-      cmHabitat.value = 'land';
-      cmDiet.value = 'herbivore';
-      cmSpeed.value = '1';
-      cmHeatTol.value = '100';
-      cmGlow.value = '2';
-    }
-    syncCustomFormUI();
-    customModal.showModal();
-    cmName.focus();
-  }
-
-  root.getElementById('custom').onclick = () => openCustomModal(null);
-
-  const closeCustomModal = () => customModal.close();
-  root.getElementById('cmClose').onclick = closeCustomModal;
-  root.getElementById('cmCancel').onclick = closeCustomModal;
-  customModal.addEventListener('click', (e) => {
-    if (e.target === customModal) closeCustomModal();
-  });
-
-  cmDelete.onclick = () => {
-    if (editingCustomId === null) return;
-    const delDef = registry.get(editingCustomId);
-    world.pushUndo();
-    world.purgeMaterial(editingCustomId);
-    if (delDef?.key && world.critters?.agents?.length) {
-      world.critters.agents = world.critters.agents.filter((a) => a.species !== delDef.key);
-    }
-    if (delDef?.key) hybridEntityKeys.delete(delDef.key);
-    registry.removeCustom(editingCustomId);
-    const btn = root.querySelector(`.tools button[data-mat-id="${editingCustomId}"]`);
-    btn?.remove();
-    if (selected === editingCustomId) {
-      root.querySelector('.tools button[data-m="sand"]')?.click();
-    }
-    renderFrame();
-    closeCustomModal();
-  };
-
-  customForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const label = cmName.value.trim();
-    if (!label) {
-      cmError.textContent = 'Please enter a material name.';
-      cmName.focus();
-      return;
-    }
-    const hex = cmHexInput.value.trim();
-    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
-      cmError.textContent = 'Please enter a valid 6-digit hex colour (e.g. #c080ff).';
-      cmHexInput.focus();
-      return;
-    }
-    let phaseChange = null;
-    if (cmHasPhase.checked) {
-      const temp = Number(cmPhaseTemp.value);
-      if (!Number.isFinite(temp)) {
-        cmError.textContent = 'Please enter a valid transition temperature.';
-        return;
-      }
-      const into = cmPhaseInto.value;
-      const type = cmPhaseType.value;
-      if (type === 'melt') phaseChange = { meltTemp: temp, meltInto: into };
-      else if (type === 'boil') phaseChange = { boilTemp: temp, boilInto: into };
-      else phaseChange = { freezeTemp: temp, freezeInto: into };
-    }
-    try {
-      const isCritter = cmClass.value === 'critter';
-      const spec = {
-        name: label,
-        color: hex,
-        class: cmClass.value,
-        density: Number(cmDensity.value),
-        viscosity: cmClass.value === 'liquid' ? Number(cmViscosity.value) : 0,
-        thermalConductivity: Number(cmThermal.value),
-        flammability: cmFlammable.checked ? 0.25 : 0,
-        conductivity: cmConductive.checked ? 1 : 0,
-        phaseChange,
-        ...(isCritter
-          ? {
-              category: 'critters',
-              habitat: cmHabitat.value,
-              diet: cmDiet.value,
-              genome: encodeGenome({
-                speed: Number(cmSpeed.value),
-                heatTolerance: Number(cmHeatTol.value),
-                glow: Number(cmGlow.value),
-              }),
-            }
-          : {}),
-      };
-      if (editingCustomId !== null) {
-        const updated = registry.updateCustom(editingCustomId, spec);
-        const btn = root.querySelector(`.tools button[data-mat-id="${editingCustomId}"]`);
-        if (btn && updated) {
-          btn.dataset.name = updated.name.toLowerCase();
-          renderButtonLabel(btn, updated);
-          if (selected === updated.id) {
-            selectedLabelEl.textContent = `Selected: ${updated.name} · click or drag to place`;
-            materialHintEl.textContent = describeMaterial(updated);
-          }
-        }
-        renderFrame();
-      } else {
-        const def = registry.registerCustom(spec);
-        const targetContainer = root.getElementById(def.class === 'critter' ? 'critters' : 'special');
-        addToolButton(def, targetContainer, true);
-      }
-      filterPalette();
-      closeCustomModal();
-    } catch (err) {
-      cmError.textContent = err.message;
-    }
+  const { openCustomModal } = initCustomModal({
+    root,
+    world,
+    registry,
+    hybridEntityKeys,
+    getSelected: () => selected,
+    addToolButton,
+    renderButtonLabel,
+    filterPalette,
+    renderFrame,
+    selectedLabelEl,
+    materialHintEl,
+    describeMaterial,
   });
 
   const onKeyDown = (e) => {
