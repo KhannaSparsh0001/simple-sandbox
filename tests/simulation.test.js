@@ -11,6 +11,7 @@ import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorld
 import { SoundEngine } from '../src/audio/soundEngine.js';
 import { collectCursorTags } from '../src/rendering/tagLabels.js';
 import { PRESETS, loadPreset } from '../src/core/presets.js';
+import { paintGalaxy, predictOrbit } from '../src/behaviours/tools.js';
 
 function makeSim(width = 20, height = 20, rng = () => 0.25) {
   const registry = createDefaultRegistry();
@@ -2175,4 +2176,40 @@ test('v5 phase 1: cold hydrogen nebula self-ignites via compression, stays conta
     }
   }
   assert.ok(maxIceTemp > -200 || melted, `Active star should radiatively warm nearby Ice (maxIceTemp=${maxIceTemp})`);
+});
+
+test('v5 phase 3: predictOrbit curves near Space attractors and paintGalaxy assigns Keplerian velocities', () => {
+  const { registry, world, sim } = makeSim(48, 48);
+  const bh = registry.idOf('blackhole');
+  const hydrogen = registry.idOf('hydrogen');
+  world.setMode('space');
+  world.setCell(24, 24, bh);
+  sim.step();
+
+  const pts = predictOrbit(world, sim.macro, 24, 14, 1.5, 0, 30);
+  assert.ok(pts.length >= 20, 'predictOrbit should generate trajectory points');
+  // Attractor at y=24 should pull the trajectory downward (y > 14)
+  assert.ok(pts[pts.length - 1].y > 14, `Predicted orbit should curve toward attractor (got y=${pts[pts.length - 1].y})`);
+
+  // Galaxy brush spawns central core + rotating spiral arm cells
+  const gSim = makeSim(48, 48);
+  gSim.world.setMode('space');
+  const placed = paintGalaxy(gSim.world, 24, 24, hydrogen, 12);
+  assert.ok(placed > 20, `paintGalaxy should place spiral arm cells (got ${placed})`);
+  assert.equal(gSim.world.grid[gSim.world.idx(24, 24)], bh, 'Galaxy center should have blackhole core');
+
+  let movingTangential = 0;
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      const idx = gSim.world.idx(x, y);
+      if (gSim.world.grid[idx] === hydrogen) {
+        const vx = gSim.world.vx[idx];
+        const vy = gSim.world.vy[idx];
+        const speed = Math.hypot(vx, vy);
+        const dot = vx * (x - 24) + vy * (y - 24);
+        if (speed > 0.2 && Math.abs(dot) < 0.05) movingTangential++;
+      }
+    }
+  }
+  assert.ok(movingTangential > 15, `Galaxy arms should have tangential Keplerian velocities (got ${movingTangential})`);
 });

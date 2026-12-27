@@ -7,6 +7,7 @@ import { StatsTracker } from '../core/StatsTracker.js';
 import { PRESETS, loadPreset } from '../core/presets.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
+import { paintGalaxy, predictOrbit } from '../behaviours/tools.js';
 import { SoundEngine } from '../audio/soundEngine.js';
 import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
@@ -131,6 +132,26 @@ export function mountPlayground(root = document) {
       previewCtx.lineTo(x + 0.5, y + 0.5);
       previewCtx.stroke();
       previewCtx.fillStyle = 'rgba(255, 200, 90, 0.95)';
+      previewCtx.fillRect(x, y, 1, 1);
+
+      const vx = Math.max(-4, Math.min(4, (x - strokeStart.x) * 0.15));
+      const vy = Math.max(-4, Math.min(4, (y - strokeStart.y) * 0.15));
+      const pts = predictOrbit(world, sim.macro, strokeStart.x, strokeStart.y, vx, vy, 54);
+      previewCtx.fillStyle = 'rgba(96, 220, 255, 0.92)';
+      for (let k = 0; k < pts.length; k += 2) {
+        previewCtx.fillRect(Math.round(pts[k].x), Math.round(pts[k].y), 1, 1);
+      }
+      return;
+    }
+
+    if (shapeMode === 'galaxy') {
+      const gr = Math.max(8, brush * 2);
+      previewCtx.strokeStyle = 'rgba(167, 139, 250, 0.85)';
+      previewCtx.lineWidth = 1;
+      previewCtx.beginPath();
+      previewCtx.arc(x + 0.5, y + 0.5, gr, 0, Math.PI * 2);
+      previewCtx.stroke();
+      previewCtx.fillStyle = 'rgba(167, 139, 250, 0.9)';
       previewCtx.fillRect(x, y, 1, 1);
       return;
     }
@@ -667,6 +688,14 @@ export function mountPlayground(root = document) {
     }
     if (shapeMode === 'fill') {
       world.floodFill(strokeStart.x, strokeStart.y, selected);
+      renderFrame();
+      painting = false;
+      strokeStart = null;
+      renderPreview();
+      return;
+    }
+    if (shapeMode === 'galaxy') {
+      paintGalaxy(world, strokeStart.x, strokeStart.y, selected, Math.max(8, brush * 2));
       renderFrame();
       painting = false;
       strokeStart = null;

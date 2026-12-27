@@ -694,3 +694,99 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     }
   }
 }
+
+/**
+ * Integrates MacroGrid + attractor (or Earth) gravity for `steps` ticks
+ * to preview a Slingshot trajectory without mutating the world.
+ */
+export function predictOrbit(world, macro, startX, startY, vx, vy, steps = 48) {
+  const points = [];
+  let px = startX;
+  let py = startY;
+  let pvx = vx;
+  let pvy = vy;
+  const selfGrav = Boolean(world.physics?.selfGravity && macro);
+  const gStrength = world.physics?.selfGravityStrength ?? 1;
+  const earthG = world.gravity ?? 1;
+
+  for (let s = 0; s < steps; s++) {
+    const ix = Math.round(px);
+    const iy = Math.round(py);
+    if (!world.inside(ix, iy)) break;
+
+    if (selfGrav) {
+      const cx = Math.min(macro.chunksX - 1, Math.max(0, Math.floor(ix / world.chunkSize)));
+      const cy = Math.min(macro.chunksY - 1, Math.max(0, Math.floor(iy / world.chunkSize)));
+      const c = cy * macro.chunksX + cx;
+      let gx = macro.gx[c] || 0;
+      let gy = macro.gy[c] || 0;
+      for (let a = 0; a < macro.attractors.length; a++) {
+        const att = macro.attractors[a];
+        const dx = att.x - px;
+        const dy = att.y - py;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0 && d2 <= 400) {
+          const softD2 = d2 + 1.5;
+          const invD = 1 / Math.sqrt(softD2);
+          const f = (att.mass * 0.00018 * gStrength) / softD2;
+          gx += dx * invD * f;
+          gy += dy * invD * f;
+        }
+      }
+      pvx = Math.max(-4, Math.min(4, pvx + gx * 0.65));
+      pvy = Math.max(-4, Math.min(4, pvy + gy * 0.65));
+    } else if (earthG !== 0) {
+      pvy = Math.max(-4, Math.min(4, pvy + 0.12 * earthG));
+    }
+
+    px += pvx;
+    py += pvy;
+    points.push({ x: px, y: py });
+  }
+  return points;
+}
+
+/**
+ * Stamps a rotating spiral galaxy / Keplerian ring around (cx, cy) with circular
+ * orbital velocities v = sqrt(GM / r) perpendicular to the radius vector.
+ */
+export function paintGalaxy(world, cx, cy, matId, radius = 14, opts = {}) {
+  if (!matId || matId === 0) return 0;
+  const reg = world.registry;
+  const coreId = opts.coreId ?? (reg.idOf('blackhole') || matId);
+  const armMat = matId === coreId ? (reg.idOf('hydrogen') || matId) : matId;
+  const rMax = Math.max(6, Math.min(36, Math.round(radius)));
+  const gm = Math.max(6, rMax * 1.15);
+  let placed = 0;
+
+  if (world.inside(cx, cy)) {
+    world.setCell(cx, cy, coreId);
+    placed++;
+  }
+
+  const arms = opts.arms ?? 2;
+  const stepR = 0.7;
+  for (let arm = 0; arm < arms; arm++) {
+    const baseAngle = (arm * Math.PI * 2) / arms;
+    for (let r = 3; r <= rMax; r += stepR) {
+      const theta = baseAngle + r * 0.28;
+      for (let jitter = -0.35; jitter <= 0.35; jitter += 0.35) {
+        const px = Math.round(cx + Math.cos(theta + jitter * 0.12) * r);
+        const py = Math.round(cy + Math.sin(theta + jitter * 0.12) * r);
+        if (!world.inside(px, py) || (px === cx && py === cy)) continue;
+        const dx = px - cx;
+        const dy = py - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 2.2) continue;
+        const idx = world.idx(px, py);
+        if (world.grid[idx] !== 0) continue;
+        world.setCell(px, py, armMat);
+        const speed = Math.min(3.5, Math.sqrt(gm / dist));
+        world.vx[idx] = (-dy / dist) * speed;
+        world.vy[idx] = (dx / dist) * speed;
+        placed++;
+      }
+    }
+  }
+  return placed;
+}
