@@ -294,5 +294,191 @@ export function loadBiospherePreset(world, presetId, id) {
     return true;
   }
 
+  if (presetId === 'swamp_web') {
+    const stone = id('stone');
+    const dirt = id('dirt');
+    const water = id('water');
+    const algae = id('algae');
+    const wood = id('wood');
+    const leaf = id('leaf');
+    const vine = id('vine');
+    const glowFlora = id('glow_flora');
+    const mushroom = id('mushroom');
+    const plant = id('plant');
+
+    fillBox(world, 0, 188, 329, 199, stone);
+    fillBox(world, 0, 162, 72, 187, dirt);
+    fillBox(world, 128, 166, 196, 187, dirt);
+    fillBox(world, 252, 160, 329, 187, dirt);
+    fillBox(world, 73, 170, 127, 187, water);
+    fillBox(world, 197, 170, 251, 187, water);
+    fillBox(world, 82, 176, 118, 184, algae);
+    fillBox(world, 206, 176, 242, 184, algae);
+
+    // Dead logs & mushrooms
+    fillBox(world, 24, 156, 52, 161, wood);
+    world.setCell(32, 155, mushroom);
+    world.setCell(44, 155, mushroom);
+
+    // Canopy arches with hanging vines
+    fillBox(world, 14, 48, 90, 54, wood);
+    fillBox(world, 220, 44, 316, 50, wood);
+    for (const vx of [28, 56, 78, 240, 272, 300]) {
+      for (let h = 0; h < 18; h++) world.setCell(vx, 55 + h, vine);
+    }
+    for (let x = 16; x <= 88; x += 6) world.setCell(x, 47, leaf);
+    for (let x = 224; x <= 312; x += 6) world.setCell(x, 43, leaf);
+
+    for (const gx of [18, 62, 146, 178, 266, 304]) {
+      world.setCell(gx, 159, glowFlora);
+    }
+    for (let h = 0; h < 10; h++) world.setCell(162, 165 - h, plant);
+
+    world.critters.spawn('frog', 142, 162, { energy: 145 });
+    world.critters.spawn('frog', 268, 156, { energy: 145 });
+    world.critters.spawn('spider', 56, 62, { energy: 135 });
+    world.critters.spawn('spider', 272, 60, { energy: 135 });
+    for (let k = 0; k < 6; k++) world.critters.spawn('firefly', 80 + k * 34, 118, { energy: 140 });
+    for (let k = 0; k < 4; k++) world.critters.spawn('fish', 90 + k * 42, 179, { energy: 130 });
+    world.critters.spawn('bee', 162, 140, { energy: 130 });
+
+    world.addLabel(162, 30, 'Midnight Swamp & Food Web');
+    return true;
+  }
+
+  if (presetId === 'tardigrade_tundra') {
+    const stone = id('stone');
+    const ice = id('ice');
+    const snow = id('snow');
+    const water = id('water');
+    const dirt = id('dirt');
+    const coral = id('coral');
+    const algae = id('algae');
+    const heater = id('heater');
+    const glowFlora = id('glow_flora');
+
+    world.ambientTemp = -40;
+    world.heat.fill(-40);
+    fillBox(world, 0, 186, 329, 199, stone);
+    fillBox(world, 0, 138, 115, 185, ice);
+    fillBox(world, 215, 138, 329, 185, ice);
+    fillBox(world, 0, 128, 115, 137, snow);
+    fillBox(world, 215, 128, 329, 137, snow);
+
+    // Geothermal spring basin
+    fillBox(world, 116, 166, 214, 185, dirt);
+    fillBox(world, 116, 142, 214, 165, water);
+    for (let y = 142; y <= 165; y++) {
+      for (let x = 116; x <= 214; x++) {
+        world.heat[world.idx(x, y)] = 22;
+      }
+    }
+    world.setCell(165, 167, heater);
+    for (let x = 132; x <= 198; x += 12) {
+      world.setCell(x, 164, coral);
+      world.setCell(x + 4, 163, algae);
+    }
+    for (const gx of [128, 202]) world.setCell(gx, 141, glowFlora);
+
+    for (let k = 0; k < 5; k++) world.critters.spawn('tardigrade', 28 + k * 18, 122, { energy: 120 });
+    for (let k = 0; k < 5; k++) world.critters.spawn('tardigrade', 230 + k * 18, 122, { energy: 120 });
+    for (let k = 0; k < 4; k++) world.critters.spawn('tardigrade', 135 + k * 20, 152, { energy: 140 });
+    for (let k = 0; k < 3; k++) world.critters.spawn('fish', 142 + k * 24, 155, { energy: 130 });
+
+    world.addLabel(56, 110, 'Dormant (-40°C)');
+    world.addLabel(165, 126, 'Geothermal Spring');
+    return true;
+  }
+
+  if (presetId === 'slime_labyrinth') {
+    const wall = id('wall');
+    const dirt = id('dirt');
+    const seed = id('seed');
+    const salt = id('salt');
+    const slimeMold = id('slime_mold');
+    const glowFlora = id('glow_flora');
+
+    fillBox(world, 30, 30, 300, 38, wall);
+    fillBox(world, 30, 162, 300, 170, wall);
+    fillBox(world, 30, 30, 38, 170, wall);
+    fillBox(world, 292, 30, 300, 170, wall);
+    fillBox(world, 39, 154, 291, 161, dirt);
+
+    // Internal maze walls
+    fillBox(world, 88, 39, 96, 126, wall);
+    fillBox(world, 158, 72, 166, 153, wall);
+    fillBox(world, 228, 39, 236, 126, wall);
+
+    // Salt deterrent strips
+    fillBox(world, 124, 149, 138, 153, salt);
+    fillBox(world, 192, 149, 206, 153, salt);
+
+    // Nutrient Seed clusters & Slime colonies
+    fillBox(world, 56, 148, 70, 153, seed);
+    fillBox(world, 116, 56, 132, 62, seed);
+    fillBox(world, 256, 148, 272, 153, seed);
+
+    for (let x = 110; x <= 146; x += 6) world.setCell(x, 153, slimeMold);
+    for (let x = 180; x <= 216; x += 6) world.setCell(x, 153, slimeMold);
+    world.setCell(62, 46, glowFlora);
+    world.setCell(264, 46, glowFlora);
+
+    world.critters.spawn('ant', 60, 144, { energy: 130 });
+    world.critters.spawn('ant', 265, 144, { energy: 130 });
+    world.addLabel(165, 20, 'Slime Mold vs Salt Barriers');
+    return true;
+  }
+
+  if (presetId === 'rainforest_canopy') {
+    const stone = id('stone');
+    const dirt = id('dirt');
+    const water = id('water');
+    const wood = id('wood');
+    const leaf = id('leaf');
+    const vine = id('vine');
+    const honey = id('honey');
+    const plant = id('plant');
+    const mushroom = id('mushroom');
+    const glowFlora = id('glow_flora');
+
+    fillBox(world, 0, 190, 329, 199, stone);
+    fillBox(world, 0, 162, 118, 189, dirt);
+    fillBox(world, 119, 174, 212, 189, water);
+    fillBox(world, 213, 162, 329, 189, dirt);
+
+    // Tall rainforest trunks & layered canopies
+    for (const tx of [54, 272]) {
+      fillBox(world, tx - 5, 58, tx + 5, 161, wood);
+      fillBox(world, tx - 38, 42, tx + 38, 57, leaf);
+      fillBox(world, tx - 26, 28, tx + 26, 41, leaf);
+      for (const ox of [-30, -14, 14, 30]) {
+        for (let h = 0; h < 20; h++) world.setCell(tx + ox, 58 + h, vine);
+      }
+    }
+    fillBox(world, 76, 62, 92, 74, wood);
+    fillBox(world, 80, 66, 88, 70, honey);
+
+    for (const px of [24, 96, 232, 302]) {
+      for (let h = 0; h < 12; h++) world.setCell(px, 161 - h, plant);
+      world.state[world.idx(px, 161)] = 6;
+    }
+    world.setCell(42, 161, mushroom);
+    world.setCell(288, 161, mushroom);
+    world.setCell(110, 161, glowFlora);
+    world.setCell(218, 161, glowFlora);
+
+    for (let k = 0; k < 5; k++) world.critters.spawn('bee', 75 + k * 42, 90, { energy: 135 });
+    for (let k = 0; k < 4; k++) world.critters.spawn('firefly', 120 + k * 30, 118, { energy: 135 });
+    for (let k = 0; k < 4; k++) world.critters.spawn('fish', 132 + k * 20, 180, { energy: 130 });
+    world.critters.spawn('spider', 40, 70, { energy: 135 });
+    world.critters.spawn('spider', 286, 70, { energy: 135 });
+    world.critters.spawn('frog', 112, 158, { energy: 145 });
+    world.critters.spawn('ant', 32, 158, { energy: 130 });
+    world.critters.spawn('worm', 240, 174, { energy: 130 });
+
+    world.addLabel(165, 22, 'Layered Rainforest Canopy');
+    return true;
+  }
+
   return false;
 }

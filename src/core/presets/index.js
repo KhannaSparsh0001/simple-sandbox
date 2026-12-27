@@ -55,6 +55,10 @@ export const PRESETS = [
   { id: 'planet_core', category: 'space', label: 'Molten Planet & Tidal Moon', description: 'Space Mode: Molten Iron sinks through Sand/Stone to form a core while a Snow moon warms via Black Hole tidal heating.' },
   { id: 'quark_strangelet', category: 'cosmos', label: 'Quark Confinement & Strangelet', description: 'Space Mode: Free Quarks confine into Protons/Neutrons + Hydrogen, opposite a shielded Strange Matter asteroid.' },
   { id: 'monopole_cyclotron', category: 'cosmos', label: 'Magnetic Monopole Cyclotron', description: 'EM Mode: Magnet coils spiral Magnetic Monopoles along field lines, catalyzing Proton decay flashes.' },
+  { id: 'swamp_web', category: 'biosphere', label: 'Midnight Swamp & Food Web', description: 'Bioluminescent swamp islands with hanging Vines, Algae ponds, Frogs hunting Fireflies, Spiders, and Fish.' },
+  { id: 'tardigrade_tundra', category: 'biosphere', label: 'Tardigrade Cryo-Tundra', description: '-40°C frozen tundra with dormant Tardigrades flanking a heated Coral & Algae geothermal spring.' },
+  { id: 'slime_labyrinth', category: 'biosphere', label: 'Slime Mold Nutrient Maze', description: 'Walled labyrinth where Slime Mold forages toward Seed clusters while avoiding Salt barriers.' },
+  { id: 'rainforest_canopy', category: 'biosphere', label: 'Layered Rainforest Canopy', description: 'Tall Wood trunks, branching Leaf canopies, hanging Vines, Beehive, Bees, Spiders, Frogs, Ants, and a Fish river.' },
 ];
 
 export { generateProceduralTerrain };
