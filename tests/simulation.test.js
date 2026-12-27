@@ -2707,3 +2707,38 @@ test('v6 phase 1: MacroGrid snapshot preserves dmMass and ripples', () => {
   assert.equal(sim2.macro.ripples.length, 1, 'ripples should round-trip through MacroGrid snapshot');
   assert.equal(sim2.macro.ripples[0].x, 16);
 });
+
+test('v6 phase 2: Hydrogen stays Hydrogen at -270C, laser beams do not flicker, and wired Heater is power-gated', () => {
+  // 1. Hydrogen does not transmute into BEC/Helium at -270C
+  const { registry, world, sim } = makeSim(24, 24, () => 0.05);
+  const hydrogen = registry.idOf('hydrogen');
+  const bec = registry.idOf('bec');
+  world.ambientTemp = -270;
+  world.heat.fill(-270);
+  world.setCell(8, 8, hydrogen);
+  for (let t = 0; t < 5; t++) sim.step();
+  assert.equal(world.grid.includes(bec), false, 'Hydrogen should not transmute to BEC');
+
+  // 2. Laser beam stays visible between firing ticks (no 2/3 frame flicker)
+  const laser = registry.idOf('laser');
+  world.setCell(2, 12, laser, 0, 0);
+  for (let t = 0; t < 3; t++) sim.step(); // fires on tick 3
+  assert.ok(world.laserBeams.length > 0, 'laser should emit beam on tick 3');
+  sim.step(); // tick 4
+  assert.ok(world.laserBeams.length > 0, 'laser beam should persist on tick 4 instead of flickering off');
+
+  // 3. Heater adjacent to unpowered copper wire does not heat until powered
+  const heater = registry.idOf('heater');
+  const copper = registry.idOf('copper');
+  const stone = registry.idOf('stone');
+  world.ambientTemp = 20;
+  world.heat.fill(20);
+  world.setCell(16, 16, heater);
+  world.setCell(17, 16, copper);
+  world.setCell(16, 18, stone);
+  for (let t = 0; t < 4; t++) sim.step();
+  assert.equal(world.heat[world.idx(16, 18)], 20, 'wired Heater should stay off when wire is unpowered');
+  world.state[world.idx(17, 16)] = 6;
+  sim.step();
+  assert.ok(world.heat[world.idx(16, 18)] > 20, 'wired Heater should heat when adjacent wire is powered');
+});

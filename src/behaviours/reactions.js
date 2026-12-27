@@ -8,7 +8,6 @@ function getReactionIds(reg) {
   let ids = REACTION_ID_CACHE.get(reg);
   if (ids) return ids;
   ids = {
-    snow: reg.idOf('snow'),
     water: reg.idOf('water'),
     lava: reg.idOf('lava'),
     acid: reg.idOf('acid'),
@@ -876,10 +875,6 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       // Adiabatic compression heating in Space/Cosmos: dense cold nebulae warm toward ignition
       if (world.physics?.selfGravity && starNeighbors >= 7 && world.heat[i] <= 420) {
         world.heat[i] = Math.min(450, world.heat[i] + 5);
-      } else if (world.heat[i] <= -265 && ID.bec > 0 && rng() < 0.25) {
-        world.grid[i] = ID.bec;
-        world.wake(x, y);
-        return;
       }
       // Stellar core fusion in Space mode: Hydrogen -> Helium (capped near 950C equilibrium)
       if (world.physics?.selfGravity && world.heat[i] > 400 && starNeighbors >= 4) {

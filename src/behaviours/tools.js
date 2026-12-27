@@ -44,6 +44,8 @@ function getToolIds(reg) {
     steel: reg.idOf('steel'),
     water: reg.idOf('water'),
     iron: reg.idOf('iron'),
+    copper: reg.idOf('copper'),
+    cpu: reg.idOf('cpu'),
   };
   TOOL_ID_CACHE.set(reg, ids);
   return ids;
@@ -195,6 +197,23 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   const delayId = TID.delay;
 
   if (m === heaterId || m === coolerId) {
+    let wired = false;
+    let powered = false;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const nm = world.grid[j];
+        if (nm === TID.copper || nm === TID.cpu) {
+          wired = true;
+          if (world.state[j] >= 4) powered = true;
+        }
+      }
+    }
+    if (wired && !powered) return;
     const delta = m === heaterId ? 4.5 : -4.5;
     for (let dy = -4; dy <= 4; dy++) {
       for (let dx = -4; dx <= 4; dx++) {
@@ -202,7 +221,7 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
         const yy = y + dy;
         if (world.inside(xx, yy)) {
           const j = world.idx(xx, yy);
-          world.heat[j] = Math.max(-200, Math.min(MAX_TEMP, world.heat[j] + delta));
+          world.heat[j] = Math.max(-270, Math.min(MAX_TEMP, world.heat[j] + delta));
           if (world.grid[j] !== EMPTY_ID) world.wake(xx, yy);
         }
       }
