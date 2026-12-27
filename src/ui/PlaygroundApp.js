@@ -1231,8 +1231,10 @@ export function mountPlayground(root = document) {
     if (world.redo()) afterHistoryRestore();
   };
 
+  const fieldsLegend = root.getElementById('fieldsLegend');
   root.getElementById('overlay').addEventListener('change', (e) => {
     renderer.overlayMode = e.target.value;
+    if (fieldsLegend) fieldsLegend.hidden = renderer.overlayMode !== 'fields';
     renderFrame();
     renderTags();
   });
@@ -1617,6 +1619,12 @@ export function mountPlayground(root = document) {
       } else if (e.key === 'Escape') {
         ambientManualWrap.hidden = true;
       }
+    });
+    ambientManualWrap.querySelectorAll('.temp-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        applyAmbientTempValue(chip.dataset.temp);
+        ambientManualWrap.hidden = true;
+      });
     });
   }
 

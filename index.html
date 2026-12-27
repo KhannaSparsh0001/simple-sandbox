@@ -178,8 +178,17 @@
               </label>
               <button id="ambientEditBtn" class="icon-tool" title="Type exact ambient temperature (°C)">✎</button>
               <div id="ambientManualWrap" class="ambient-manual" hidden>
-                <input id="ambientInput" type="number" min="-270" max="10000" step="1" value="20" aria-label="Exact temperature in °C">
-                <button id="ambientApplyBtn" type="button">Set</button>
+                <div class="ambient-row">
+                  <input id="ambientInput" type="number" min="-270" max="10000" step="1" value="20" aria-label="Exact temperature in °C">
+                  <button id="ambientApplyBtn" type="button">Set</button>
+                </div>
+                <div class="temp-chips">
+                  <button type="button" class="temp-chip" data-temp="-270">-270° BEC</button>
+                  <button type="button" class="temp-chip" data-temp="-200">-200° Space</button>
+                  <button type="button" class="temp-chip" data-temp="20">20°</button>
+                  <button type="button" class="temp-chip" data-temp="1500">1500° Star</button>
+                  <button type="button" class="temp-chip" data-temp="4000">4000° QGP</button>
+                </div>
               </div>
             </div>
             <label class="tb-select">
@@ -203,6 +212,7 @@
             <button id="guideBtn" class="icon-tool" title="Reaction &amp; Circuit Guide">?</button>
           </div>
         </div>
+        <div id="fieldsLegend" class="fields-legend" hidden>Fields: <span class="fl-mass">■ Mass</span> · <span class="fl-dm">■ Dark Matter</span> · <span class="fl-chg">■ Charge / Neutrino</span> · <span class="fl-gw">◯ GW Ripples</span></div>
         <div id="labBanner" class="lab-banner" hidden>
           <span id="labBannerText"></span>
           <div class="lab-banner-actions">
