@@ -140,6 +140,14 @@
             <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled hidden>Copy</button>
             <button id="saveStampBtn" title="Save selection as reusable stamp" disabled hidden>Save stamp</button>
             <label class="tb-select">
+              <span>Engine</span>
+              <select id="engineSelect" aria-label="Simulation engine">
+                <option value="sandbox" selected>Sandbox</option>
+                <option value="cosmos" disabled>Cosmos (Phase 9)</option>
+                <option value="quantum" disabled>Quantum (Phase 12)</option>
+              </select>
+            </label>
+            <label class="tb-select">
               <span>Mode</span>
               <select id="modeSelect" aria-label="Simulation mode">
                 <option value="earth" selected>Earth</option>

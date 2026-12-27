@@ -1,0 +1,173 @@
+import { BODY_KINDS } from './BodyStore.js';
+
+/**
+ * Compute softened Newtonian gravitational acceleration (ax, ay) at arbitrary point (px, py),
+ * optionally excluding body index `skipIdx`.
+ */
+export function computeAccelAt(store, px, py, G = 1, eps = 0.5, skipIdx = -1) {
+  const eps2 = eps * eps;
+  let ax = 0;
+  let ay = 0;
+  for (let j = 0; j < store.count; j++) {
+    if (j === skipIdx || !store.alive[j]) continue;
+    const dx = store.x[j] - px;
+    const dy = store.y[j] - py;
+    const d2 = dx * dx + dy * dy + eps2;
+    const invD = 1 / Math.sqrt(d2);
+    const f = (G * store.mass[j]) / d2;
+    ax += dx * invD * f;
+    ay += dy * invD * f;
+  }
+  return { ax, ay };
+}
+
+/**
+ * Recompute gravitational acceleration for all alive bodies using symmetric pair summation.
+ */
+export function computeAccel(store, G = 1, eps = 0.5) {
+  const eps2 = eps * eps;
+  for (let i = 0; i < store.count; i++) {
+    store.ax[i] = 0;
+    store.ay[i] = 0;
+  }
+  for (let i = 0; i < store.count; i++) {
+    if (!store.alive[i]) continue;
+    const xi = store.x[i];
+    const yi = store.y[i];
+    const mi = store.mass[i];
+    for (let j = i + 1; j < store.count; j++) {
+      if (!store.alive[j]) continue;
+      const dx = store.x[j] - xi;
+      const dy = store.y[j] - yi;
+      const d2 = dx * dx + dy * dy + eps2;
+      const invD3 = 1 / (d2 * Math.sqrt(d2));
+      const fx = dx * invD3 * G;
+      const fy = dy * invD3 * G;
+      const mj = store.mass[j];
+      store.ax[i] += fx * mj;
+      store.ay[i] += fy * mj;
+      store.ax[j] -= fx * mi;
+      store.ay[j] -= fy * mi;
+    }
+  }
+}
+
+/**
+ * Resolve inelastic collisions / mergers for non-DarkMatter bodies,
+ * conserving total mass and linear momentum exactly.
+ */
+export function resolveMergers(store) {
+  for (let i = 0; i < store.count; i++) {
+    if (!store.alive[i] || store.kind[i] === BODY_KINDS.DARK_MATTER) continue;
+    for (let j = i + 1; j < store.count; j++) {
+      if (!store.alive[j] || store.kind[j] === BODY_KINDS.DARK_MATTER) continue;
+      const dx = store.x[j] - store.x[i];
+      const dy = store.y[j] - store.y[i];
+      const rSum = store.radius[i] + store.radius[j];
+      if (dx * dx + dy * dy >= rSum * rSum) continue;
+
+      const keep = store.mass[i] >= store.mass[j] ? i : j;
+      const absorb = keep === i ? j : i;
+      const m1 = store.mass[keep];
+      const m2 = store.mass[absorb];
+      const totalM = m1 + m2;
+      if (totalM <= 0) continue;
+
+      store.x[keep] = (store.x[keep] * m1 + store.x[absorb] * m2) / totalM;
+      store.y[keep] = (store.y[keep] * m1 + store.y[absorb] * m2) / totalM;
+      store.vx[keep] = (store.vx[keep] * m1 + store.vx[absorb] * m2) / totalM;
+      store.vy[keep] = (store.vy[keep] * m1 + store.vy[absorb] * m2) / totalM;
+      store.mass[keep] = totalM;
+      store.radius[keep] = Math.max(store.radius[keep], Math.cbrt(Math.pow(store.radius[keep], 3) + Math.pow(store.radius[absorb], 3)));
+      store.temp[keep] = Math.max(store.temp[keep], store.temp[absorb]);
+      store.fuel[keep] += store.fuel[absorb];
+
+      const k1 = store.kind[keep];
+      const k2 = store.kind[absorb];
+      if (k1 >= BODY_KINDS.WHITE_DWARF && k2 >= BODY_KINDS.WHITE_DWARF) {
+        if (store.ripples.length >= 16) store.ripples.shift();
+        store.ripples.push({ x: store.x[keep], y: store.y[keep], r: store.radius[keep], maxR: 120, amp: 1 });
+        if (k1 === BODY_KINDS.NEUTRON_STAR && k2 === BODY_KINDS.NEUTRON_STAR) {
+          store.kind[keep] = BODY_KINDS.BLACK_HOLE;
+        }
+      }
+
+      store.removeBody(absorb);
+      if (keep === j) break;
+    }
+  }
+}
+
+/**
+ * Advance the BodyStore by one tick using adaptive-substepped symplectic Velocity Verlet.
+ */
+export function stepVerlet(store, { G = 1, eps = 0.5, dt = 0.05, maxSubsteps = 8, maxDisp = 0.75, recordTrails = true } = {}) {
+  let maxSpeed = 0;
+  for (let i = 0; i < store.count; i++) {
+    if (!store.alive[i]) continue;
+    const spd = Math.hypot(store.vx[i], store.vy[i]);
+    if (spd > maxSpeed) maxSpeed = spd;
+  }
+  const substeps = Math.min(maxSubsteps, Math.max(1, Math.ceil((maxSpeed * dt) / maxDisp)));
+  const subDt = dt / substeps;
+  const halfDt = 0.5 * subDt;
+
+  computeAccel(store, G, eps);
+
+  for (let s = 0; s < substeps; s++) {
+    for (let i = 0; i < store.count; i++) {
+      if (!store.alive[i]) continue;
+      store.vx[i] += store.ax[i] * halfDt;
+      store.vy[i] += store.ay[i] * halfDt;
+      store.x[i] += store.vx[i] * subDt;
+      store.y[i] += store.vy[i] * subDt;
+    }
+
+    computeAccel(store, G, eps);
+
+    for (let i = 0; i < store.count; i++) {
+      if (!store.alive[i]) continue;
+      store.vx[i] += store.ax[i] * halfDt;
+      store.vy[i] += store.ay[i] * halfDt;
+    }
+
+    resolveMergers(store);
+  }
+
+  for (let i = store.ripples.length - 1; i >= 0; i--) {
+    store.ripples[i].r += 1.5;
+    if (store.ripples[i].r > store.ripples[i].maxR) store.ripples.splice(i, 1);
+  }
+
+  store.tick++;
+  if (recordTrails && store.tick % 2 === 0) {
+    for (let i = 0; i < store.count; i++) {
+      if (store.alive[i]) store.recordTrail(i);
+    }
+  }
+}
+
+/**
+ * Predict a test particle trajectory using the exact same Velocity Verlet & computeAccelAt().
+ */
+export function predictOrbit(store, startX, startY, vx, vy, steps = 64, { G = 1, eps = 0.5, dt = 0.05 } = {}) {
+  const pts = [];
+  let px = startX;
+  let py = startY;
+  let pvx = vx;
+  let pvy = vy;
+  const halfDt = 0.5 * dt;
+  let acc = computeAccelAt(store, px, py, G, eps);
+
+  for (let s = 0; s < steps; s++) {
+    pvx += acc.ax * halfDt;
+    pvy += acc.ay * halfDt;
+    px += pvx * dt;
+    py += pvy * dt;
+    acc = computeAccelAt(store, px, py, G, eps);
+    pvx += acc.ax * halfDt;
+    pvy += acc.ay * halfDt;
+    pts.push({ x: px, y: py });
+  }
+  return pts;
+}

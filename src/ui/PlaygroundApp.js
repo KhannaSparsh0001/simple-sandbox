@@ -9,6 +9,8 @@ import { Renderer } from '../rendering/Renderer.js';
 import { collectCursorTags } from '../rendering/tagLabels.js';
 import { paintGalaxy, predictOrbit } from '../behaviours/tools.js';
 import { SoundEngine } from '../audio/soundEngine.js';
+import { EngineHost } from '../engines/EngineHost.js';
+import { SandboxEngine } from '../engines/sandbox/SandboxEngine.js';
 import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
 import { initHelpModal } from './modals/helpModal.js';
@@ -27,6 +29,20 @@ export function mountPlayground(root = document) {
   const renderer = new Renderer(canvas, world);
   const timeline = new TimelineBuffer(120);
   const statsTracker = new StatsTracker(60);
+  const engineHost = new EngineHost();
+  const sandboxEngine = new SandboxEngine({
+    registry,
+    width: DEFAULT_WIDTH,
+    height: DEFAULT_HEIGHT,
+    canvas,
+    world,
+    sim,
+    renderer,
+  });
+  sandboxEngine.timeline = timeline;
+  sandboxEngine.stats = statsTracker;
+  engineHost.registerEngine(sandboxEngine);
+  let activeEngine = engineHost.active;
   const canvasB = root.getElementById('worldB');
   const worldB = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const simB = new Simulation(worldB);
@@ -382,9 +398,52 @@ export function mountPlayground(root = document) {
   }
 
   function renderFrame() {
-    renderer.render(sim.tick, sim.macro);
+    activeEngine.render(null, world.width, world.height, {
+      overlayMode: renderer.overlayMode,
+      nightMode: renderer.nightMode,
+    });
     updateStatus();
     renderTags();
+  }
+
+  function switchEngine(engineId) {
+    const next = engineHost.getEngine(engineId);
+    const engineSelectEl = root.getElementById('engineSelect');
+    if (!next) {
+      if (inspectInfoEl) {
+        inspectInfoEl.textContent = `Engine "${engineId}" is not available yet.`;
+      }
+      if (engineSelectEl) engineSelectEl.value = activeEngine.id;
+      return false;
+    }
+    paused = true;
+    worldEpoch++;
+    workerPending = false;
+    const pauseBtn = root.getElementById('pause');
+    if (pauseBtn) {
+      pauseBtn.textContent = '▶';
+      pauseBtn.classList.add('is-active');
+    }
+    activeEngine = engineHost.setActive(engineId);
+    const isSandbox = activeEngine.id === 'sandbox';
+    const modeSelectEl = root.getElementById('modeSelect');
+    const gravEl = root.getElementById('gravity');
+    const ambEl = root.getElementById('ambientTemp');
+    const physBtnEl = root.getElementById('physicsBtn');
+    if (modeSelectEl?.parentElement) modeSelectEl.parentElement.hidden = !isSandbox;
+    if (gravEl?.parentElement) gravEl.parentElement.hidden = !isSandbox;
+    if (ambEl?.parentElement) ambEl.parentElement.hidden = !isSandbox;
+    if (physBtnEl) physBtnEl.hidden = !isSandbox;
+    if (engineSelectEl) engineSelectEl.value = activeEngine.id;
+    renderFrame();
+    return true;
+  }
+
+  const engineSelectEl = root.getElementById('engineSelect');
+  if (engineSelectEl) {
+    engineSelectEl.addEventListener('change', (e) => {
+      switchEngine(e.target.value);
+    });
   }
 
   let simWorker = null;
@@ -420,7 +479,7 @@ export function mountPlayground(root = document) {
     if (fastForwardRemaining > 0 && !hiddenPaused) {
       const batch = Math.min(FF_CHUNK, fastForwardRemaining);
       for (let n = 0; n < batch; n++) {
-        sim.step();
+        activeEngine.step(1);
         if (sim.tick % 20 === 0) timeline.record(world, sim.tick);
         if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
         if (splitEnabled) simB.step();
@@ -471,7 +530,7 @@ export function mountPlayground(root = document) {
         } else {
           const timelineStep = Math.max(2, Math.round(speed * 2));
           for (let n = 0; n < stepsToRun; n++) {
-            sim.step();
+            activeEngine.step(1);
             if (sim.tick % timelineStep === 0) timeline.record(world, sim.tick);
             if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
             if (splitEnabled) simB.step();
@@ -1047,8 +1106,7 @@ export function mountPlayground(root = document) {
   root.getElementById('clear').onclick = () => {
     worldEpoch++;
     workerPending = false;
-    world.clear(true);
-    sim.macro.resetFields();
+    activeEngine.clear(true);
     resetTimelineUI();
     syncLabBanner();
     renderFrame();
