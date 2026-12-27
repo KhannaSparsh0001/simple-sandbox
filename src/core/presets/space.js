@@ -432,5 +432,32 @@ export function loadSpacePreset(world, presetId, id) {
     return true;
   }
 
+  if (presetId === 'collider') {
+    world.setMode('em');
+    const wall = id('wall');
+    const mag = id('magnet');
+    const iron = id('iron');
+    const proton = id('proton');
+    const electron = id('electron');
+
+    fillBox(world, 40, 75, 290, 77, wall);
+    fillBox(world, 40, 123, 290, 125, wall);
+    for (let x = 55; x <= 215; x += 25) {
+      fillBox(world, x, 79, x + 5, 83, mag);
+      fillBox(world, x, 117, x + 5, 121, mag);
+    }
+    fillBox(world, 255, 92, 260, 108, iron);
+    for (let k = 0; k < 12; k++) {
+      const px = 55 + k * 4;
+      world.setCell(px, 100, proton);
+      world.vx[world.idx(px, 100)] = 3.2;
+      world.setCell(px, 95, electron);
+      world.vx[world.idx(px, 95)] = 2.4;
+    }
+    world.addLabel(130, 66, 'Synchrotron Collider (EM Mode)');
+    world.addLabel(258, 84, 'Iron Target');
+    return true;
+  }
+
   return false;
 }

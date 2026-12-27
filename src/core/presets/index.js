@@ -47,6 +47,7 @@ export const PRESETS = [
   { id: 'cosmos_galaxy', category: 'space', label: 'Spiral Galaxy + Dark Matter', description: 'Cosmos Mode: Rotating Keplerian spiral galaxy stabilized by an invisible Dark Matter halo (view in Fields).' },
   { id: 'cosmos_big_bang', category: 'space', label: 'Big Bang → Cosmic Web', description: 'Cosmos Mode: Ultra-hot QGP singularity expands and cools into Hydrogen, Photons, and Dark Matter filaments.' },
   { id: 'cosmos_hubble_race', category: 'space', label: 'Multiverse H₀ Expansion Race', description: 'Cosmos Mode: Twin galaxies under H₀ = 0.8 Dark Energy; compare against Space Mode in Split-Screen (◫).' },
+  { id: 'collider', category: 'space', label: 'Synchrotron Particle Collider', description: 'EM Mode: Magnet rings accelerate Protons into an Iron target, spraying QGP, Neutrons, and Photons.' },
 ];
 
 export { generateProceduralTerrain };

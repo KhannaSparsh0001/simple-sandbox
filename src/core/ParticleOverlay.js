@@ -21,13 +21,16 @@ export class ParticleOverlay {
     this.items.push({ x, y, vx, vy, kind, life });
   }
 
-  step(world, macro = null) {
+  step(world, macro = null, rng = Math.random) {
     if (this.items.length === 0) return;
     const reg = world.registry;
     const mirrorId = reg.idOf('mirror');
     const glassId = reg.idOf('glass');
     const crystalId = reg.idOf('crystal');
     const bhId = reg.idOf('blackhole');
+    const ironId = reg.idOf('iron');
+    const protonId = reg.idOf('proton');
+    const electronId = reg.idOf('electron');
     const portalId = reg.idOf('portal');
     const portals = world._portals || [];
     const attractors = macro?.attractors || [];
@@ -124,6 +127,23 @@ export class ParticleOverlay {
           }
         }
         const def = reg.get(cell);
+        if (cell === ironId && protonId > 0 && electronId > 0 && rng() < 0.05) {
+          // Pair production (E = mc^2) near heavy nucleus
+          const e1x = Math.round(p.x);
+          const e1y = Math.round(p.y);
+          if (world.inside(e1x, e1y) && world.grid[world.idx(e1x, e1y)] === EMPTY_ID) {
+            world.setCell(e1x, e1y, electronId);
+            world.heat[world.idx(e1x, e1y)] = 750;
+            world.vx[world.idx(e1x, e1y)] = -p.vx * 0.4;
+            world.vy[world.idx(e1x, e1y)] = -p.vy * 0.4;
+          }
+          if (world.inside(e1x, e1y - 1) && world.grid[world.idx(e1x, e1y - 1)] === EMPTY_ID) {
+            world.setCell(e1x, e1y - 1, protonId);
+            world.heat[world.idx(e1x, e1y - 1)] = 750;
+          }
+          alive = false;
+          break;
+        }
         if (def && (def.class === 'solid' || def.class === 'tool')) {
           const j = world.idx(ix, iy);
           world.heat[j] = Math.min(2500, world.heat[j] + 2);

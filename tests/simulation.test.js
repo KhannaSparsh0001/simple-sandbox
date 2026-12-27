@@ -2410,3 +2410,26 @@ test('v5-post phase 1: Proton and Electron accelerate oppositely in EM mode and 
   assert.ok(rec.world.grid.includes(hId), 'Proton + Electron below 600C should recombine into Hydrogen');
   assert.ok(rec.world.particles.items.some((pt) => pt.kind === 'photon'), 'Recombination should emit a Photon flash');
 });
+
+test('v5-post phase 2: fast Proton collision sprays QGP/Neutron/Photon and Photon pair-produces near Iron', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.01);
+  const proton = registry.idOf('proton');
+  const iron = registry.idOf('iron');
+  const qgp = registry.idOf('qgp');
+  const electron = registry.idOf('electron');
+
+  world.setMode('em');
+  world.setCell(12, 12, iron);
+  world.setCell(11, 12, proton);
+  world.vx[world.idx(11, 12)] = 3.4;
+  sim.step();
+  assert.ok(world.grid.includes(qgp), 'High-speed Proton collision with Iron should produce QGP');
+  assert.ok(world.particles.items.some((p) => p.kind === 'photon'), 'Collision should spray Photon particles');
+
+  // Pair production near Iron nucleus
+  const pp = makeSim(24, 24, () => 0.01);
+  pp.world.setCell(14, 12, pp.registry.idOf('iron'));
+  pp.world.particles.spawn(10, 12, 4, 0, 'photon', 20);
+  pp.sim.step();
+  assert.ok(pp.world.grid.includes(electron), 'Energetic Photon hitting Iron should pair-produce Electron');
+});

@@ -71,7 +71,7 @@ export class Simulation {
         }
       }
     }
-    w.particles?.step(w, this.macro);
+    w.particles?.step(w, this.macro, this.rng);
 
     w.nextActiveChunks.fill(0);
 
@@ -336,6 +336,29 @@ export class Simulation {
               w.nextActiveChunks[c] = 1;
             }
             if (blocked) {
+              if (m === protonId && w.inside(hitX, hitY) && Math.hypot(w.vx[curIdx], w.vy[curIdx]) > 2.5) {
+                const hitMat = w.grid[w.idx(hitX, hitY)];
+                if (hitMat === reg.idOf('iron') || hitMat === reg.idOf('metal') || hitMat === protonId) {
+                  w.grid[curIdx] = reg.idOf('qgp');
+                  w.heat[curIdx] = 2800;
+                  w.vx[curIdx] = 0;
+                  w.vy[curIdx] = 0;
+                  w.wake(curX, curY);
+                  if (curY > 0 && w.grid[w.idx(curX, curY - 1)] === EMPTY_ID) {
+                    const ni = w.idx(curX, curY - 1);
+                    w.grid[ni] = reg.idOf('neutron');
+                    w.vy[ni] = -2;
+                    w.wake(curX, curY - 1);
+                  }
+                  if (w.particles) {
+                    for (let pk = 0; pk < 2; pk++) {
+                      const a = this.rng() * Math.PI * 2;
+                      w.particles.spawn(curX, curY, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 45);
+                    }
+                  }
+                  continue;
+                }
+              }
               if (w.physics?.impactHeating && w.inside(hitX, hitY)) {
                 const ke = (Math.abs(w.vx[curIdx]) + Math.abs(w.vy[curIdx])) * 25;
                 const hit = w.idx(hitX, hitY);

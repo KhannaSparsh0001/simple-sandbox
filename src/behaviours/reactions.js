@@ -999,6 +999,38 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
   }
 
   if (m === ID.proton || m === ID.electron) {
+    // High-energy Proton collision shower (Particle Collider) -> QGP + Neutron + Photons
+    if (m === ID.proton && Math.hypot(world.vx[i], world.vy[i]) > 2.5) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const v = world.grid[world.idx(xx, yy)];
+          if (v === ID.iron || v === ID.metal || v === ID.proton) {
+            world.grid[i] = ID.qgp;
+            world.heat[i] = 2800;
+            world.vx[i] = 0;
+            world.vy[i] = 0;
+            world.wake(x, y);
+            if (y > 0 && world.grid[world.idx(x, y - 1)] === EMPTY_ID) {
+              const ni = world.idx(x, y - 1);
+              world.grid[ni] = ID.neutron;
+              world.vy[ni] = -2;
+              world.wake(x, y - 1);
+            }
+            if (world.particles) {
+              for (let k = 0; k < 2; k++) {
+                const a = rng() * Math.PI * 2;
+                world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 45);
+              }
+            }
+            return;
+          }
+        }
+      }
+    }
     // Recombine Proton (+) + Electron (-) below 600C into Hydrogen + Photon flash
     if (world.heat[i] < 600) {
       const partner = m === ID.proton ? ID.electron : ID.proton;
