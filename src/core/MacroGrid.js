@@ -22,6 +22,10 @@ export class MacroGrid {
     this.ex = new Float32Array(this.size);
     this.ey = new Float32Array(this.size);
     this.dmMass = new Float32Array(this.size);
+    this.permR = new Float32Array(this.size);
+    this.permD = new Float32Array(this.size);
+    this.permR.fill(1);
+    this.permD.fill(1);
     this.attractors = [];
     this.ripples = [];
   }
@@ -79,29 +83,36 @@ export class MacroGrid {
     const nx = this.chunksX;
     const ny = this.chunksY;
 
-    // 1. Accelerate air velocity from pressure gradients, damped by solid obstacles.
+    // 1. Accelerate air velocity from face-permeable pressure gradients, damped by solid obstacles.
     for (let cy = 0; cy < ny; cy++) {
       for (let cx = 0; cx < nx; cx++) {
         const c = cy * nx + cx;
         const open = Math.max(0.05, 1 - this.solidRatio[c] * 0.95);
-        const pL = cx > 0 ? this.pressure[c - 1] : this.pressure[c];
-        const pR = cx + 1 < nx ? this.pressure[c + 1] : this.pressure[c];
-        const pU = cy > 0 ? this.pressure[c - nx] : this.pressure[c];
-        const pD = cy + 1 < ny ? this.pressure[c + nx] : this.pressure[c];
+        const permL = cx > 0 ? this.permR[c - 1] : 0;
+        const permR = cx + 1 < nx ? this.permR[c] : 0;
+        const permU = cy > 0 ? this.permD[c - nx] : 0;
+        const permD = cy + 1 < ny ? this.permD[c] : 0;
+        const pC = this.pressure[c];
+        const pL = cx > 0 ? this.pressure[c - 1] : pC;
+        const pR = cx + 1 < nx ? this.pressure[c + 1] : pC;
+        const pU = cy > 0 ? this.pressure[c - nx] : pC;
+        const pD = cy + 1 < ny ? this.pressure[c + nx] : pC;
+        const gradX = (pR - pC) * permR + (pC - pL) * permL;
+        const gradY = (pD - pC) * permD + (pC - pU) * permU;
 
-        this.airVx[c] = (this.airVx[c] - (pR - pL) * 0.22) * 0.92 * open;
-        this.airVy[c] = (this.airVy[c] - (pD - pU) * 0.22) * 0.92 * open;
+        this.airVx[c] = (this.airVx[c] - gradX * 0.22) * 0.92 * open;
+        this.airVy[c] = (this.airVy[c] - gradY * 0.22) * 0.92 * open;
       }
     }
 
-    // 2. Update pressure from velocity divergence.
+    // 2. Update pressure from face-permeable velocity divergence.
     for (let cy = 0; cy < ny; cy++) {
       for (let cx = 0; cx < nx; cx++) {
         const c = cy * nx + cx;
-        const vxL = cx > 0 ? this.airVx[c - 1] : 0;
-        const vxR = cx + 1 < nx ? this.airVx[c + 1] : 0;
-        const vyU = cy > 0 ? this.airVy[c - nx] : 0;
-        const vyD = cy + 1 < ny ? this.airVy[c + nx] : 0;
+        const vxL = cx > 0 ? this.airVx[c - 1] * this.permR[c - 1] : 0;
+        const vxR = cx + 1 < nx ? this.airVx[c + 1] * this.permR[c] : 0;
+        const vyU = cy > 0 ? this.airVy[c - nx] * this.permD[c - nx] : 0;
+        const vyD = cy + 1 < ny ? this.airVy[c + nx] * this.permD[c] : 0;
 
         const div = (vxR - vxL) + (vyD - vyU);
         this.pressure[c] = Math.max(-25, Math.min(25, (this.pressure[c] - div * 0.28) * 0.985));
@@ -153,6 +164,41 @@ export class MacroGrid {
           this.charge[c] += m === nsId ? 25 : m === magId ? 1.5 : 1;
         } else if (def.conductivity > 0 && world.state[i] >= 4) {
           this.charge[c] += 0.5;
+        }
+      }
+    }
+
+    // Compute 4-edge chunk face permeability so sealed 1px solid/tool walls block pressure
+    this.permR.fill(1);
+    this.permD.fill(1);
+    const isBarrier = (x, y) => {
+      const m = world.grid[world.idx(x, y)];
+      if (m === EMPTY_ID) return false;
+      const cls = reg.get(m)?.class;
+      return cls === 'solid' || cls === 'tool';
+    };
+    for (let cy = 0; cy < this.chunksY; cy++) {
+      const y0 = cy * this.chunkSize;
+      const y1 = Math.min(world.height, y0 + this.chunkSize);
+      for (let cx = 0; cx < this.chunksX; cx++) {
+        const c = cy * this.chunksX + cx;
+        const x0 = cx * this.chunkSize;
+        const x1 = Math.min(world.width, x0 + this.chunkSize);
+        if (cx + 1 < this.chunksX && x1 < world.width) {
+          let blocked = 0;
+          const rows = y1 - y0;
+          for (let y = y0; y < y1; y++) {
+            if (isBarrier(x1 - 1, y) || isBarrier(x1, y)) blocked++;
+          }
+          this.permR[c] = rows > 0 ? Math.max(0, 1 - blocked / rows) : 1;
+        }
+        if (cy + 1 < this.chunksY && y1 < world.height) {
+          let blocked = 0;
+          const cols = x1 - x0;
+          for (let x = x0; x < x1; x++) {
+            if (isBarrier(x, y1 - 1) || isBarrier(x, y1)) blocked++;
+          }
+          this.permD[c] = cols > 0 ? Math.max(0, 1 - blocked / cols) : 1;
         }
       }
     }

@@ -359,6 +359,71 @@ export function updateCritterCell(world, x, y, tick, rng = Math.random) {
     return;
   }
 
+  if (m === spiderId) {
+    const wallId = reg.idOf('wall');
+    if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID && !world.inside(x - 1, y)) {
+      world.swap(i, world.idx(x, y + g));
+      return;
+    }
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (!world.inside(xx, yy)) continue;
+        const j = world.idx(xx, yy);
+        const v = world.grid[j];
+        if ((v === fireflyId || v === beeId) && rng() < 0.45) {
+          world.grid[j] = EMPTY_ID;
+          world.life[i] = Math.min(255, world.life[i] + 50);
+          world.swap(i, j);
+          return;
+        }
+        if ((v === wallId || v === CID.wood) && rng() < 0.06 && yy + 1 < world.height && world.grid[world.idx(xx, yy + 1)] === EMPTY_ID) {
+          world.grid[world.idx(xx, yy + 1)] = webId;
+          world.wake(xx, yy + 1);
+        }
+      }
+    }
+    const dir = (world.state[i] & 1) ? -1 : 1;
+    if (world.inside(x + dir, y) && (world.grid[world.idx(x + dir, y)] === EMPTY_ID || world.grid[world.idx(x + dir, y)] === webId)) {
+      world.swap(i, world.idx(x + dir, y));
+    } else {
+      world.state[i] ^= 1;
+    }
+    return;
+  }
+
+  if (m === tardigradeId) {
+    const waterId = CID.water;
+    const inColdOrVac = world.heat[i] < -15 || Boolean(world.physics?.vacuum);
+    let nearWater = false;
+    for (let dy = -1; dy <= 1 && !nearWater; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (world.inside(xx, yy) && world.grid[world.idx(xx, yy)] === waterId) {
+          nearWater = true;
+          break;
+        }
+      }
+    }
+    if (inColdOrVac && !nearWater) {
+      world.state[i] = 1; // Cryptobiosis tun state
+      return;
+    }
+    world.state[i] = 0;
+    if (g !== 0 && world.inside(x, y + g) && world.grid[world.idx(x, y + g)] === EMPTY_ID) {
+      world.swap(i, world.idx(x, y + g));
+      return;
+    }
+    const dir = rng() < 0.5 ? -1 : 1;
+    if (world.inside(x + dir, y) && (world.grid[world.idx(x + dir, y)] === EMPTY_ID || world.grid[world.idx(x + dir, y)] === waterId)) {
+      world.swap(i, world.idx(x + dir, y));
+    }
+    return;
+  }
+
   // Fallback movement for custom critter species spawned in Cell mode
   const customDef = reg.get(m);
   if (customDef?.class === 'critter') {

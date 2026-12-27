@@ -333,8 +333,10 @@ export class Simulation {
 
             if (!blocked && steps > 0) {
               if (!w.physics?.vacuum && cls !== 'energy') {
-                w.vx[curIdx] = Math.abs(w.vx[curIdx]) <= 1 ? 0 : w.vx[curIdx] - Math.sign(w.vx[curIdx]);
-                w.vy[curIdx] = Math.abs(w.vy[curIdx]) <= 1 ? 0 : w.vy[curIdx] - Math.sign(w.vy[curIdx]);
+                w.vx[curIdx] *= 0.96;
+                w.vy[curIdx] *= 0.96;
+                if (Math.abs(w.vx[curIdx]) < 0.08) w.vx[curIdx] = 0;
+                if (Math.abs(w.vy[curIdx]) < 0.08) w.vy[curIdx] = 0;
               }
               w.nextActiveChunks[c] = 1;
               w.wake(curX, curY);

@@ -2742,3 +2742,32 @@ test('v6 phase 2: Hydrogen stays Hydrogen at -270C, laser beams do not flicker, 
   sim.step();
   assert.ok(world.heat[world.idx(16, 18)] > 20, 'wired Heater should heat when adjacent wire is powered');
 });
+
+test('v6 phase 13: sealed 1px Wall blocks pressure, multiplicative drag sustains flight, and cell Tardigrade enters cryptobiosis', () => {
+  // 1. 1px sealed Wall along chunk boundary blocks pressure propagation
+  const { registry, world, sim } = makeSim(32, 16);
+  const wall = registry.idOf('wall');
+  world.setMode('pressure');
+  for (let y = 0; y < 16; y++) world.setCell(15, y, wall);
+  sim.macro.injectPressure(4, 8, 20);
+  for (let t = 0; t < 4; t++) sim.step();
+  assert.equal(sim.macro.pressure[1], 0, 'Sealed 1px Wall on chunk seam must block pressure wave');
+
+  // 2. Multiplicative drag lets gentle throw move smoothly across multiple ticks
+  const sand = registry.idOf('sand');
+  const dSim = makeSim(24, 16);
+  dSim.world.gravity = 0;
+  dSim.world.setCell(2, 8, sand);
+  dSim.world.vx[dSim.world.idx(2, 8)] = 1.0;
+  for (let t = 0; t < 3; t++) dSim.sim.step();
+  assert.equal(dSim.world.grid[dSim.world.idx(2, 8)], EMPTY_ID, 'Gentle throw should not stall on tick 1');
+
+  // 3. Cell-mode Tardigrade enters cryptobiosis (state=1) in Space vacuum and survives
+  const tSim = makeSim(16, 16);
+  const tardi = tSim.registry.idOf('tardigrade');
+  tSim.world.setMode('space');
+  tSim.world.setCell(8, 8, tardi);
+  tSim.sim.step();
+  assert.equal(tSim.world.grid[tSim.world.idx(8, 8)], tardi);
+  assert.equal(tSim.world.state[tSim.world.idx(8, 8)], 1, 'Cell Tardigrade should enter cryptobiosis in vacuum');
+});
