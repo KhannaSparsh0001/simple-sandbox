@@ -285,6 +285,22 @@ export function mountPlayground(root = document) {
   const matCounts = new Int32Array(256);
 
   function updateStatus() {
+    if (activeEngine.id === 'cosmos') {
+      const st = cosmosEngine.getStats();
+      statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${fps} FPS · ${st.bodyCount} bodies`;
+      if (hudStatsEl && (hudCounter++ % 15 === 0 || paused)) {
+        hudStatsEl.textContent = `Bodies:${st.bodyCount} · E:${st.totalEnergy.toFixed(1)} · L:${st.angularMomentum.toFixed(1)} · Ripples:${st.ripples}`;
+      }
+      return;
+    }
+    if (activeEngine.id === 'quantum') {
+      const st = quantumEngine.getStats();
+      statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${fps} FPS · ${st.particleCount} particles`;
+      if (hudStatsEl && (hudCounter++ % 15 === 0 || paused)) {
+        hudStatsEl.textContent = `Particles:${st.particleCount} · Flashes:${st.flashes} · Elements:${st.elements}`;
+      }
+      return;
+    }
     const count = world.countActiveCells();
     statusEl.textContent = `${paused ? 'Paused' : 'Running'} · ${fps} FPS · ${count.toLocaleString()} cells · ${world.width}×${world.height}`;
     if (hudStatsEl && (hudCounter++ % 15 === 0 || paused)) {
@@ -330,6 +346,7 @@ export function mountPlayground(root = document) {
     }
     tagsCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     tagsCtx.clearRect(0, 0, cw, ch);
+    if (activeEngine.id !== 'sandbox') return;
 
     const sx = cw / world.width;
     const sy = ch / world.height;
@@ -507,6 +524,14 @@ export function mountPlayground(root = document) {
     if (gravEl?.parentElement) gravEl.parentElement.hidden = !isSandbox;
     if (ambEl?.parentElement) ambEl.parentElement.hidden = !isSandbox;
     if (physBtnEl) physBtnEl.hidden = !isSandbox;
+    const rainEl = root.getElementById('rain');
+    const customEl = root.getElementById('custom');
+    const splitEl = root.getElementById('splitBtn');
+    const workerEl = root.getElementById('workerBtn');
+    if (rainEl) rainEl.hidden = !isSandbox;
+    if (customEl) customEl.hidden = !isSandbox;
+    if (splitEl) splitEl.hidden = !isSandbox;
+    if (workerEl) workerEl.hidden = !isSandbox;
     if (engineSelectEl) engineSelectEl.value = activeEngine.id;
     renderEnginePalette();
     renderFrame();
@@ -554,9 +579,11 @@ export function mountPlayground(root = document) {
       const batch = Math.min(FF_CHUNK, fastForwardRemaining);
       for (let n = 0; n < batch; n++) {
         activeEngine.step(1);
-        if (sim.tick % 20 === 0) timeline.record(world, sim.tick);
-        if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
-        if (splitEnabled) simB.step();
+        if (activeEngine.id === 'sandbox') {
+          if (sim.tick % 20 === 0) timeline.record(world, sim.tick);
+          if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
+          if (splitEnabled) simB.step();
+        }
       }
       fastForwardRemaining -= batch;
       syncFastForwardBtn();
@@ -606,9 +633,11 @@ export function mountPlayground(root = document) {
           const timelineStep = Math.max(2, Math.round(speed * 2));
           for (let n = 0; n < stepsToRun; n++) {
             activeEngine.step(1);
-            if (sim.tick % timelineStep === 0) timeline.record(world, sim.tick);
-            if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
-            if (splitEnabled) simB.step();
+            if (activeEngine.id === 'sandbox') {
+              if (sim.tick % timelineStep === 0) timeline.record(world, sim.tick);
+              if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
+              if (splitEnabled) simB.step();
+            }
           }
           const scrub = root.getElementById('timelineScrub');
           const tVal = root.getElementById('timelineVal');
@@ -1210,11 +1239,18 @@ export function mountPlayground(root = document) {
     worldEpoch++;
     workerPending = false;
     speedAccum = 0;
-    sim.tick = 0;
-    world.resetPhysics();
-    world.clear(true);
-    sim.macro.resetFields();
-    resetTimelineUI();
+    if (activeEngine.id === 'sandbox') {
+      sim.tick = 0;
+      world.resetPhysics();
+      world.clear(true);
+      sim.macro.resetFields();
+      resetTimelineUI();
+      syncPhysicsUI();
+      syncLabBanner();
+    } else {
+      activeEngine.clear();
+      labBannerEl.hidden = true;
+    }
     paused = false;
     zoom = 1;
     panX = 0;
@@ -1227,8 +1263,6 @@ export function mountPlayground(root = document) {
     root.getElementById('pause').textContent = '⏸';
     root.getElementById('pause').classList.remove('is-active');
     modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
-    syncPhysicsUI();
-    syncLabBanner();
     renderFrame();
   };
 
