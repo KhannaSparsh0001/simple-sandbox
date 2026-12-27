@@ -1634,26 +1634,6 @@ export function mountPlayground(root = document) {
     });
   }
 
-  const bridgeBackEl = root.getElementById('bridgeBackBtn');
-  if (bridgeBackEl) {
-    bridgeBackEl.addEventListener('click', () => {
-      bridgeReturnLabel = '';
-      switchEngine('cosmos');
-    });
-  }
-
-  const cosmosInspCloseEl = root.getElementById('cosmosInspectorClose');
-  if (cosmosInspCloseEl) {
-    cosmosInspCloseEl.addEventListener('click', () => {
-      if (activeEngine.id === 'cosmos') {
-        cosmosEngine.renderer.selectedBody = -1;
-      } else {
-        bridgeReturnLabel = '';
-      }
-      renderFrame();
-    });
-  }
-
   root.getElementById('save').onclick = () => {
     const a = document.createElement('a');
     a.download = 'simple-sandbox.png';
