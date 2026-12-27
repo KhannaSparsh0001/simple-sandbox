@@ -70,19 +70,34 @@ export class CosmosEngine {
       enableStellar: true,
       enableRoche: true,
       fuelBurnRate: 0.0002,
+      bounceBounds: true,
     };
+    this.viewWidth = 330;
+    this.viewHeight = 200;
     this.loadPreset('solar_system');
   }
 
   step(dtScale = 1) {
     const steps = Math.max(1, Math.round(dtScale));
+    const hw = (this.viewWidth * 0.5) / this.renderer.zoom;
+    const hh = (this.viewHeight * 0.5) / this.renderer.zoom;
+    const bounds = this.config.bounceBounds && this.config.hubbleRate === 0
+      ? {
+          minX: this.renderer.camX - hw,
+          maxX: this.renderer.camX + hw,
+          minY: this.renderer.camY - hh,
+          maxY: this.renderer.camY + hh,
+        }
+      : null;
     for (let s = 0; s < steps; s++) {
-      stepVerlet(this.store, this.config);
+      stepVerlet(this.store, { ...this.config, bounds });
     }
     return this.store.tick;
   }
 
   render(ctx, width = 330, height = 200, viewState = {}) {
+    this.viewWidth = width;
+    this.viewHeight = height;
     this.renderer.render(ctx, this.store, width, height, viewState);
   }
 
@@ -188,7 +203,7 @@ export class CosmosEngine {
   loadPreset(presetId) {
     this.renderer.camX = 0;
     this.renderer.camY = 0;
-    this.renderer.zoom = presetId === 'spiral_galaxy' ? 1.0 : 1.7;
+    this.renderer.zoom = presetId === 'spiral_galaxy' ? 1.0 : 1.3;
     this.renderer.selectedBody = -1;
     return loadCosmosPreset(this.store, presetId, this.config);
   }

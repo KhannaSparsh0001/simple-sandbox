@@ -36,7 +36,8 @@ export class QuantumEngine {
       kCoulomb: 2.0,
       eps: 1.5,
       enableCoulomb: true,
-      wrapBounds: true,
+      wrapBounds: false,
+      bounceBounds: true,
     };
     this.loadPreset('cyclotron');
   }

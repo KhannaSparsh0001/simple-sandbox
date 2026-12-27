@@ -17,9 +17,11 @@ const KIND_STYLE = {
 export class QuantumRenderer {
   render(ctx, store, field, width = 330, height = 200, viewState = {}) {
     if (!ctx) return;
-    const showFields = viewState.overlayMode === 'fields' || Boolean(viewState.showFields);
+    const overlay = viewState.overlayMode || 'material';
+    const nightMode = Boolean(viewState.nightMode);
+    const showFields = overlay === 'fields' || overlay === 'electric' || overlay === 'pressure' || Boolean(viewState.showFields);
 
-    ctx.fillStyle = '#080d16';
+    ctx.fillStyle = nightMode ? '#04070d' : '#080d16';
     ctx.fillRect(0, 0, width, height);
 
     // Subtle detector grid
@@ -53,16 +55,17 @@ export class QuantumRenderer {
           const cx = (gx + 0.5) * cellW;
           const cy = (gy + 0.5) * cellH;
           const bz = field.Bz[c];
-          if (Math.abs(bz) > 0.05) {
-            ctx.fillStyle = bz > 0 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(251, 113, 133, 0.28)';
-            ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+          if ((overlay === 'fields' || overlay === 'pressure') && Math.abs(bz) > 0.05) {
+            ctx.fillStyle = bz > 0 ? 'rgba(56, 189, 248, 0.34)' : 'rgba(251, 113, 133, 0.34)';
+            const sz = overlay === 'pressure' ? 5 : 3;
+            ctx.fillRect(cx - sz * 0.5, cy - sz * 0.5, sz, sz);
           }
           const ex = field.Ex[c];
           const ey = field.Ey[c];
           const emag = Math.hypot(ex, ey);
-          if (emag > 0.05) {
+          if ((overlay === 'fields' || overlay === 'electric') && emag > 0.05) {
             const sc = Math.min(8, emag * 6) / emag;
-            ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(cx, cy);
@@ -142,10 +145,23 @@ export class QuantumRenderer {
     for (let i = 0; i < store.count; i++) {
       if (!store.alive[i]) continue;
       const st = KIND_STYLE[store.kind[i]] || KIND_STYLE[Q_KINDS.ELECTRON];
-      ctx.fillStyle = st.color;
+      let color = st.color;
+      let r = st.r;
+      if (overlay === 'temperature') {
+        const ke = 0.5 * store.m[i] * (store.vx[i] * store.vx[i] + store.vy[i] * store.vy[i]) + (store.energyMeV[i] || 0);
+        const norm = Math.min(1, ke / 12);
+        color = norm < 0.35 ? '#38bdf8' : norm < 0.7 ? '#facc15' : '#fb7185';
+      } else if (overlay === 'density') {
+        color = store.m[i] >= 100 ? '#f97316' : store.m[i] >= 1 ? '#38bdf8' : '#64748b';
+        r = store.m[i] >= 100 ? st.r * 1.35 : st.r;
+      } else if (overlay === 'electric') {
+        const q = store.q[i];
+        color = q > 0 ? '#ef4444' : q < 0 ? '#38bdf8' : '#64748b';
+      }
+      ctx.fillStyle = color;
       if (ctx.beginPath && ctx.arc) {
         ctx.beginPath();
-        ctx.arc(store.x[i], store.y[i], st.r, 0, Math.PI * 2);
+        ctx.arc(store.x[i], store.y[i], r, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.fillRect(store.x[i] - 1, store.y[i] - 1, 2, 2);

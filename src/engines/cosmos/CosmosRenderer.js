@@ -20,7 +20,7 @@ export class CosmosRenderer {
   constructor() {
     this.camX = 0;
     this.camY = 0;
-    this.zoom = 1.6;
+    this.zoom = 1.3;
     this.selectedBody = -1;
     this.stars = this._buildStarfield(140);
   }
@@ -73,10 +73,12 @@ export class CosmosRenderer {
 
   render(ctx, store, width, height, viewState = {}) {
     if (!ctx) return;
-    const showDM = Boolean(viewState.showDarkMatter || viewState.overlayMode === 'fields');
+    const overlay = viewState.overlayMode || 'material';
+    const nightMode = Boolean(viewState.nightMode);
+    const showDM = Boolean(viewState.showDarkMatter || overlay === 'fields');
     const showTrails = viewState.showTrails !== false;
-    const showVectors = Boolean(viewState.showVectors);
-    const showHabitable = Boolean(viewState.showHabitableZones);
+    const showVectors = Boolean(viewState.showVectors || overlay === 'fields');
+    const showHabitable = Boolean(viewState.showHabitableZones || overlay === 'temperature');
 
     ctx.fillStyle = '#05070e';
     ctx.fillRect(0, 0, width, height);
@@ -86,7 +88,8 @@ export class CosmosRenderer {
       const s = this.stars[i];
       const px = (((s.u * width - this.camX * s.depth) % width) + width) % width;
       const py = (((s.v * height - this.camY * s.depth) % height) + height) % height;
-      ctx.fillStyle = `rgba(210, 225, 255, ${s.alpha.toFixed(2)})`;
+      const a = nightMode ? s.alpha * 0.45 : s.alpha;
+      ctx.fillStyle = `rgba(210, 225, 255, ${a.toFixed(2)})`;
       ctx.fillRect(px, py, s.size, s.size);
     }
 
@@ -161,7 +164,50 @@ export class CosmosRenderer {
         continue;
       }
 
-      if (k === BODY_KINDS.STAR) {
+      if (overlay === 'temperature') {
+        const t = Math.max(0, store.temp[i] || 120);
+        const norm = Math.min(1, Math.log10(Math.max(10, t)) / 4.6);
+        const [tr, tg, tb] = norm < 0.35
+          ? [56, 189, 248]
+          : norm < 0.65
+            ? [250, 204, 21]
+            : [251, 113, 133];
+        if (ctx.createRadialGradient && norm > 0.4) {
+          const g = ctx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 2.6);
+          g.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, 0.8)`);
+          g.addColorStop(1, `rgba(${tr}, ${tg}, ${tb}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr * 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = `rgb(${tr}, ${tg}, ${tb})`;
+      } else if (overlay === 'density') {
+        const m = Math.max(0.05, store.mass[i]);
+        const dNorm = Math.min(1, Math.log10(1 + m) / 3);
+        const hue = Math.round(255 - dNorm * 235);
+        ctx.fillStyle = `hsl(${hue}, 88%, ${Math.round(45 + dNorm * 25)}%)`;
+      } else if (overlay === 'electric') {
+        const isMag = k === BODY_KINDS.STAR || k === BODY_KINDS.NEUTRON_STAR || k === BODY_KINDS.WHITE_DWARF || k === BODY_KINDS.BLACK_HOLE;
+        if (isMag && ctx.beginPath && ctx.arc) {
+          ctx.strokeStyle = k === BODY_KINDS.BLACK_HOLE ? 'rgba(192, 132, 252, 0.7)' : 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr * 2.4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = isMag ? '#38bdf8' : 'rgba(148, 163, 184, 0.55)';
+      } else if (overlay === 'pressure') {
+        if (store.mass[i] >= 10 && ctx.beginPath && ctx.arc) {
+          const wellR = Math.min(48, Math.sqrt(store.mass[i]) * 1.4 * this.zoom);
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(sx, sy, wellR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = store.mass[i] >= 100 ? '#f97316' : store.mass[i] >= 10 ? '#facc15' : '#64748b';
+      } else if (k === BODY_KINDS.STAR) {
         const [r, g, b] = tempToRGB(store.temp[i] || 5800);
         if (showHabitable && store.lum[i] > 0 && ctx.beginPath && ctx.arc) {
           const hzR = Math.sqrt(store.lum[i]) * 26 * this.zoom;

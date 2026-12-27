@@ -122,3 +122,12 @@ test('v7 phase 3: wkb_tunneling disables wrapBounds and quark_string preset stay
   q.step(200);
   assert.ok(q.store.aliveCount < 30, `quark_string preset must stay bounded (got ${q.store.aliveCount})`);
 });
+
+test('quantum boundary containment bounces particles off canvas walls by default', () => {
+  const q = new QuantumEngine();
+  q.clear();
+  q.store.addParticle({ x: 325, y: 100, vx: 10, vy: 0, kind: Q_KINDS.ELECTRON, life: 500 });
+  q.step(10);
+  assert.equal(q.store.aliveCount, 1, 'Particle must remain alive after bouncing off wall');
+  assert.ok(q.store.x[0] <= q.width - 1 && q.store.vx[0] < 0, 'Particle hitting right wall must bounce back');
+});

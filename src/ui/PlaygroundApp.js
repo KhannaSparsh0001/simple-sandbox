@@ -144,27 +144,8 @@ export function mountPlayground(root = document) {
       return;
     }
 
-    if ((activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') && painting && strokeStart && shapeMode === 'throw') {
-      const endP = point(e);
-      const vx = Math.max(-6, Math.min(6, (endP.x - strokeStart.x) * 0.15));
-      const vy = Math.max(-6, Math.min(6, (endP.y - strokeStart.y) * 0.15));
-      activeEngine.handlePointer('up', strokeStart, {
-        cosmosItem: cosmosSelectedId,
-        quantumItem: quantumSelectedId,
-        shapeMode: 'throw',
-        vx,
-        vy,
-        width: world.width,
-        height: world.height,
-      });
-      painting = false;
-      strokeStart = null;
-      renderFrame();
-      renderPreview();
-      return;
-    }
     if (painting && strokeStart && shapeMode === 'throw') {
-      const r = Math.max(1, brush);
+      const r = activeEngine.id === 'sandbox' ? Math.max(1, brush) : 3;
       previewCtx.strokeStyle = 'rgba(255, 200, 90, 0.92)';
       previewCtx.lineWidth = 1;
       previewCtx.beginPath();
@@ -177,6 +158,7 @@ export function mountPlayground(root = document) {
       previewCtx.fillStyle = 'rgba(255, 200, 90, 0.95)';
       previewCtx.fillRect(x, y, 1, 1);
 
+      if (activeEngine.id === 'quantum') return;
       const vx = Math.max(-4, Math.min(4, (x - strokeStart.x) * 0.15));
       const vy = Math.max(-4, Math.min(4, (y - strokeStart.y) * 0.15));
       const pts = activeEngine.id === 'cosmos'
@@ -366,7 +348,6 @@ export function mountPlayground(root = document) {
     }
     tagsCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     tagsCtx.clearRect(0, 0, cw, ch);
-    if (activeEngine.id !== 'sandbox') return;
 
     const sx = cw / world.width;
     const sy = ch / world.height;
@@ -412,7 +393,50 @@ export function mountPlayground(root = document) {
     tagsCtx.stroke();
     tagsCtx.restore();
 
-    const tags = collectCursorTags(world, hoverCell.x, hoverCell.y, radius, 8);
+    let tags = [];
+    if (activeEngine.id === 'sandbox') {
+      tags = collectCursorTags(world, hoverCell.x, hoverCell.y, radius, 8);
+    } else if (activeEngine.id === 'cosmos') {
+      const kindNames = ['Dust', 'Asteroid', 'Planet', 'Gas Giant', 'Star', 'White Dwarf', 'Neutron Star', 'Black Hole', 'Dark Matter'];
+      const kindColors = ['#cbd5e1', '#94a3b8', '#60a5fa', '#f59e0b', '#fde047', '#e0f2fe', '#7dd3fc', '#7c3aed', '#a855f7'];
+      const store = cosmosEngine.store;
+      const showDM = renderer.overlayMode === 'fields';
+      const candidates = [];
+      for (let i = 0; i < store.count; i++) {
+        if (!store.alive[i]) continue;
+        const k = store.kind[i];
+        if (k === 8 && !showDM) continue;
+        const scr = cosmosEngine.renderer.worldToScreen(store.x[i], store.y[i], world.width, world.height);
+        const d2 = (scr.sx - hoverCell.x) ** 2 + (scr.sy - hoverCell.y) ** 2;
+        if (d2 <= radius * radius) {
+          candidates.push({ x: scr.sx, y: scr.sy, name: kindNames[k] || 'Body', color: kindColors[k] || '#94a3b8', d2 });
+        }
+      }
+      candidates.sort((a, b) => a.d2 - b.d2);
+      tags = candidates.slice(0, 8);
+    } else if (activeEngine.id === 'quantum') {
+      const qNames = ['Electron (e⁻)', 'Positron (e⁺)', 'Proton (p⁺)', 'Neutron (n⁰)', 'Photon (γ)', 'Neutrino (ν)', 'Quark', 'Muon'];
+      const qColors = ['#38bdf8', '#fb7185', '#ef4444', '#cbd5e1', '#facc15', '#34d399', '#c084fc', '#f97316'];
+      const store = quantumEngine.store;
+      const candidates = [];
+      for (let i = 0; i < store.count; i++) {
+        if (!store.alive[i]) continue;
+        const d2 = (store.x[i] - hoverCell.x) ** 2 + (store.y[i] - hoverCell.y) ** 2;
+        if (d2 <= radius * radius) {
+          const k = store.kind[i];
+          candidates.push({ x: store.x[i], y: store.y[i], name: qNames[k] || 'Particle', color: qColors[k] || '#94a3b8', d2 });
+        }
+      }
+      const elNames = { dipoleMagnet: 'Dipole Magnet', target: 'Heavy Target', barrierWall: 'WKB Barrier', detectorRing: 'Detector Ring', rfCavity: 'RF Cavity', solenoidRing: 'Solenoid', parallelPlate: 'Parallel Plate' };
+      for (const el of quantumEngine.field.elements) {
+        const d2 = (el.x - hoverCell.x) ** 2 + (el.y - hoverCell.y) ** 2;
+        if (d2 <= radius * radius) {
+          candidates.push({ x: el.x, y: el.y, name: elNames[el.type] || el.type, color: '#94a3b8', d2 });
+        }
+      }
+      candidates.sort((a, b) => a.d2 - b.d2);
+      tags = candidates.slice(0, 8);
+    }
     if (tags.length === 0) return;
 
     tagsCtx.font = '600 11px system-ui, Segoe UI, sans-serif';
@@ -538,20 +562,45 @@ export function mountPlayground(root = document) {
     const isSandbox = activeEngine.id === 'sandbox';
     const modeSelectEl = root.getElementById('modeSelect');
     const gravEl = root.getElementById('gravity');
-    const ambEl = root.getElementById('ambientTemp');
+    const tempWrapEl = root.querySelector('.tb-temp-wrap');
+    const ambManualEl = root.getElementById('ambientManualWrap');
     const physBtnEl = root.getElementById('physicsBtn');
     if (modeSelectEl?.parentElement) modeSelectEl.parentElement.hidden = !isSandbox;
     if (gravEl?.parentElement) gravEl.parentElement.hidden = !isSandbox;
-    if (ambEl?.parentElement) ambEl.parentElement.hidden = !isSandbox;
+    if (tempWrapEl) tempWrapEl.hidden = !isSandbox;
+    if (!isSandbox && ambManualEl) ambManualEl.hidden = true;
     if (physBtnEl) physBtnEl.hidden = !isSandbox;
     const rainEl = root.getElementById('rain');
     const customEl = root.getElementById('custom');
     const splitEl = root.getElementById('splitBtn');
     const workerEl = root.getElementById('workerBtn');
+    const undoEl = root.getElementById('undo');
+    const redoEl = root.getElementById('redo');
+    const timelineBarEl = root.querySelector('.timeline-bar');
+    const stampEl = root.getElementById('stampSelect');
+    const shapeEl = root.getElementById('shape');
     if (rainEl) rainEl.hidden = !isSandbox;
     if (customEl) customEl.hidden = !isSandbox;
     if (splitEl) splitEl.hidden = !isSandbox;
     if (workerEl) workerEl.hidden = !isSandbox;
+    if (undoEl) undoEl.hidden = !isSandbox;
+    if (redoEl) redoEl.hidden = !isSandbox;
+    if (timelineBarEl) timelineBarEl.hidden = !isSandbox;
+    if (stampEl) stampEl.hidden = !isSandbox;
+    if (shapeEl) {
+      const allowed = isSandbox
+        ? null
+        : activeEngine.id === 'cosmos'
+          ? new Set(['circle', 'throw', 'galaxy', 'label'])
+          : new Set(['circle', 'throw', 'label']);
+      for (const opt of shapeEl.options) {
+        opt.hidden = allowed ? !allowed.has(opt.value) : false;
+      }
+      if (allowed && !allowed.has(shapeMode)) {
+        shapeMode = 'circle';
+        shapeEl.value = 'circle';
+      }
+    }
     if (engineSelectEl) engineSelectEl.value = activeEngine.id;
     renderEnginePalette();
     renderFrame();
@@ -872,6 +921,10 @@ export function mountPlayground(root = document) {
         return;
       }
     }
+    if (shapeMode === 'label') {
+      openLabelModal(hoverCell.x, hoverCell.y);
+      return;
+    }
     if (activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') {
       painting = true;
       canvas.setPointerCapture(e.pointerId);
@@ -889,10 +942,6 @@ export function mountPlayground(root = document) {
         renderFrame();
       }
       renderPreview();
-      return;
-    }
-    if (shapeMode === 'label') {
-      openLabelModal(hoverCell.x, hoverCell.y);
       return;
     }
     const cpuId = registry.idOf('cpu');
@@ -985,8 +1034,37 @@ export function mountPlayground(root = document) {
         const vx = Math.max(-6, Math.min(6, (hoverCell.x - strokeStart.x) * 0.15));
         const vy = Math.max(-6, Math.min(6, (hoverCell.y - strokeStart.y) * 0.15));
         inspectInfoEl.textContent = `Slingshot: (${strokeStart.x}, ${strokeStart.y}) · v=(${vx.toFixed(2)}, ${vy.toFixed(2)})`;
-        renderPreview();
+      } else if (inspect) {
+        if (activeEngine.id === 'cosmos') {
+          const { wx, wy } = cosmosEngine.renderer.screenToWorld(hoverCell.x, hoverCell.y, world.width, world.height);
+          const idx = cosmosEngine.renderer.pickBodyAt(cosmosEngine.store, wx, wy, 10 / cosmosEngine.renderer.zoom);
+          if (idx !== -1) {
+            const st = cosmosEngine.store;
+            const kindNames = ['Dust', 'Asteroid', 'Planet', 'Gas Giant', 'Star', 'White Dwarf', 'Neutron Star', 'Black Hole', 'Dark Matter'];
+            const spd = Math.hypot(st.vx[idx], st.vy[idx]);
+            inspectInfoEl.textContent = `${kindNames[st.kind[idx]] || 'Body'} #${idx} · m=${st.mass[idx].toFixed(1)} · v=${spd.toFixed(2)} · T=${Math.round(st.temp[idx])}K · r=${st.radius[idx].toFixed(1)}`;
+          } else {
+            inspectInfoEl.textContent = `Cosmos · (${wx.toFixed(1)}, ${wy.toFixed(1)})`;
+          }
+        } else {
+          const qNames = ['Electron (e⁻)', 'Positron (e⁺)', 'Proton (p⁺)', 'Neutron (n⁰)', 'Photon (γ)', 'Neutrino (ν)', 'Quark', 'Muon'];
+          const st = quantumEngine.store;
+          let best = -1;
+          let bestD2 = 64;
+          for (let i = 0; i < st.count; i++) {
+            if (!st.alive[i]) continue;
+            const d2 = (st.x[i] - hoverCell.x) ** 2 + (st.y[i] - hoverCell.y) ** 2;
+            if (d2 < bestD2) { bestD2 = d2; best = i; }
+          }
+          if (best !== -1) {
+            const spd = Math.hypot(st.vx[best], st.vy[best]);
+            inspectInfoEl.textContent = `${qNames[st.kind[best]] || 'Particle'} #${best} · q=${st.q[best].toFixed(2)} · m=${st.m[best].toFixed(2)} · v=${spd.toFixed(2)}${st.energyMeV[best] ? ` · E=${st.energyMeV[best].toFixed(2)} MeV` : ''}`;
+          } else {
+            inspectInfoEl.textContent = `Quantum · (${hoverCell.x}, ${hoverCell.y})`;
+          }
+        }
       }
+      renderPreview();
       return;
     }
     if (painting) {
@@ -1035,6 +1113,25 @@ export function mountPlayground(root = document) {
     if (panning) {
       panning = false;
       panStart = null;
+      renderPreview();
+      return;
+    }
+    if (painting && shapeMode === 'throw' && strokeStart && (activeEngine.id === 'cosmos' || activeEngine.id === 'quantum')) {
+      const end = point(e);
+      const vx = Math.max(-6, Math.min(6, (end.x - strokeStart.x) * 0.15));
+      const vy = Math.max(-6, Math.min(6, (end.y - strokeStart.y) * 0.15));
+      activeEngine.handlePointer('up', strokeStart, {
+        cosmosItem: cosmosSelectedId,
+        quantumItem: quantumSelectedId,
+        shapeMode: 'throw',
+        vx,
+        vy,
+        width: world.width,
+        height: world.height,
+      });
+      painting = false;
+      strokeStart = null;
+      renderFrame();
       renderPreview();
       return;
     }
@@ -1566,6 +1663,7 @@ export function mountPlayground(root = document) {
     sim,
     statsTracker,
     getFps: () => fps,
+    getEngine: () => activeEngine,
   });
 
   root.getElementById('nightBtn').onclick = (e) => {

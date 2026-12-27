@@ -145,6 +145,7 @@ export function stepVerlet(store, {
   enableStellar = false,
   enableRoche = false,
   fuelBurnRate = 0.05,
+  bounds = null,
   rng = Math.random,
 } = {}) {
   let maxSpeed = 0;
@@ -181,6 +182,28 @@ export function stepVerlet(store, {
 
     if ((s === substeps - 1 || maxSpeed * subDt > 0.5) && resolveMergers(store)) {
       computeAccel(store, G, eps);
+    }
+  }
+
+  if (bounds && hubbleRate === 0) {
+    const { minX, maxX, minY, maxY } = bounds;
+    for (let i = 0; i < store.count; i++) {
+      if (!store.alive[i]) continue;
+      const pad = Math.min(8, Math.max(0.5, store.radius[i]));
+      if (store.x[i] < minX + pad) {
+        store.x[i] = minX + pad;
+        store.vx[i] = Math.abs(store.vx[i]) * 0.96;
+      } else if (store.x[i] > maxX - pad) {
+        store.x[i] = maxX - pad;
+        store.vx[i] = -Math.abs(store.vx[i]) * 0.96;
+      }
+      if (store.y[i] < minY + pad) {
+        store.y[i] = minY + pad;
+        store.vy[i] = Math.abs(store.vy[i]) * 0.96;
+      } else if (store.y[i] > maxY - pad) {
+        store.y[i] = maxY - pad;
+        store.vy[i] = -Math.abs(store.vy[i]) * 0.96;
+      }
     }
   }
 

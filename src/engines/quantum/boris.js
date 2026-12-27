@@ -8,6 +8,7 @@ export function stepBoris(store, field, {
   eps = 1.5,
   enableCoulomb = true,
   wrapBounds = false,
+  bounceBounds = false,
   recordTrails = true,
 } = {}) {
   const n = store.count;
@@ -80,6 +81,21 @@ export function stepBoris(store, field, {
       else if (store.x[i] >= w) store.x[i] -= w;
       if (store.y[i] < 0) store.y[i] += h;
       else if (store.y[i] >= h) store.y[i] -= h;
+    } else if (bounceBounds) {
+      if (store.x[i] < 1) {
+        store.x[i] = 1;
+        store.vx[i] = Math.abs(store.vx[i]);
+      } else if (store.x[i] > w - 1) {
+        store.x[i] = w - 1;
+        store.vx[i] = -Math.abs(store.vx[i]);
+      }
+      if (store.y[i] < 1) {
+        store.y[i] = 1;
+        store.vy[i] = Math.abs(store.vy[i]);
+      } else if (store.y[i] > h - 1) {
+        store.y[i] = h - 1;
+        store.vy[i] = -Math.abs(store.vy[i]);
+      }
     } else if (store.x[i] < 0 || store.x[i] >= w || store.y[i] < 0 || store.y[i] >= h) {
       store.removeParticle(i);
       continue;

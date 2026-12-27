@@ -156,3 +156,13 @@ test('cosmos dust accretion ignites into Planet (>=2) and Star (>=80)', () => {
   assert.equal(s.kind[0], BODY_KINDS.STAR, 'Accreted dust >= 80 mass must ignite into a Star');
   assert.ok(s.lum[0] > 0 && s.fuel[0] > 0);
 });
+
+test('cosmos boundary containment bounces fast bodies instead of passing through canvas', () => {
+  const c = new CosmosEngine();
+  c.clear();
+  c.store.addBody({ x: 100, y: 0, vx: 60, vy: 0, mass: 1, radius: 1.5, kind: BODY_KINDS.PLANET });
+  c.step(40);
+  const hw = (c.viewWidth * 0.5) / c.renderer.zoom;
+  assert.ok(Math.abs(c.store.x[0]) <= hw + 1e-6, 'Body must stay within visible canvas bounds');
+  assert.ok(c.store.vx[0] < 0, 'Body hitting right edge must bounce back');
+});
