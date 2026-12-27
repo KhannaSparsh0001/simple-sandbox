@@ -267,6 +267,16 @@ export class Simulation {
             if (Math.abs(gy) > 0.002) {
               w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + gy * 0.65));
             }
+            if (w.physics.mode === 'cosmos' && (w.physics.hubbleRate ?? 0) > 0 && this.macro.mass[c] < 12000) {
+              const dx = x - w.width * 0.5;
+              const dy = y - w.height * 0.5;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 4) {
+                const hPush = w.physics.hubbleRate * 0.015;
+                w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + (dx / dist) * hPush));
+                w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + (dy / dist) * hPush));
+              }
+            }
           }
           if (w.vx[i] !== 0 || w.vy[i] !== 0) {
             if (grav !== 0 && cls !== 'energy' && cls !== 'tool' && cls !== 'solid') {

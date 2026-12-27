@@ -388,6 +388,7 @@ export function mountPlayground(root = document) {
     root.getElementById('gravity').value = String(world.gravity);
     root.getElementById('ambientTemp').value = String(world.ambientTemp);
     root.getElementById('ambientVal').textContent = `${world.ambientTemp}°`;
+    filterPalette();
   }
 
   function dispatchSoundFlags(flags) {
@@ -860,7 +861,22 @@ export function mountPlayground(root = document) {
 
   function filterPalette() {
     const q = root.getElementById('search').value.trim().toLowerCase();
+    const showAll = Boolean(root.getElementById('showAllMats')?.checked);
+    const mode = world.physics.mode || 'earth';
+    const hideCosmic = !showAll && (mode === 'earth' || mode === 'pressure');
+    const cosmicTab = root.querySelector('#catTabs .cat-tab[data-cat="cosmic"]');
+    if (cosmicTab) cosmicTab.hidden = hideCosmic;
+    if (hideCosmic && activeCategory === 'cosmic') {
+      activeCategory = 'all';
+      root.querySelectorAll('#catTabs .cat-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.cat === 'all');
+      });
+    }
     root.querySelectorAll('.category').forEach((cat) => {
+      if (hideCosmic && cat.dataset.cat === 'cosmic') {
+        cat.style.display = 'none';
+        return;
+      }
       const catMatch = activeCategory === 'all' || cat.dataset.cat === activeCategory;
       if (!catMatch) {
         cat.style.display = 'none';
@@ -876,6 +892,7 @@ export function mountPlayground(root = document) {
     });
   }
 
+  root.getElementById('showAllMats')?.addEventListener('change', filterPalette);
   root.getElementById('search').addEventListener('input', filterPalette);
   root.querySelectorAll('#catTabs .cat-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -1490,6 +1507,9 @@ export function mountPlayground(root = document) {
   const phThermalVal = root.getElementById('phThermalVal');
   const phGravStrength = root.getElementById('phGravStrength');
   const phGravVal = root.getElementById('phGravVal');
+  const phHubbleWrap = root.getElementById('phHubbleWrap');
+  const phHubble = root.getElementById('phHubble');
+  const phHubbleVal = root.getElementById('phHubbleVal');
   const phVacuum = root.getElementById('phVacuum');
   const phSelfGrav = root.getElementById('phSelfGrav');
   const phPressure = root.getElementById('phPressure');
@@ -1501,6 +1521,12 @@ export function mountPlayground(root = document) {
     phThermalVal.textContent = `${phThermal.value}×`;
     phGravStrength.value = String(world.physics.selfGravityStrength ?? 1);
     phGravVal.textContent = `${phGravStrength.value}×`;
+    const isCosmos = world.physics.mode === 'cosmos';
+    if (phHubbleWrap) phHubbleWrap.hidden = !isCosmos;
+    if (phHubble && phHubbleVal) {
+      phHubble.value = String(world.physics.hubbleRate ?? 0.3);
+      phHubbleVal.textContent = `${phHubble.value}×`;
+    }
     phVacuum.checked = Boolean(world.physics.vacuum);
     phSelfGrav.checked = Boolean(world.physics.selfGravity);
     phPressure.checked = Boolean(world.physics.pressureEnabled);
@@ -1529,6 +1555,11 @@ export function mountPlayground(root = document) {
   phGravStrength.addEventListener('input', () => {
     world.physics.selfGravityStrength = Number(phGravStrength.value);
     phGravVal.textContent = `${phGravStrength.value}×`;
+    world.wakeAll();
+  });
+  phHubble?.addEventListener('input', () => {
+    world.physics.hubbleRate = Number(phHubble.value);
+    phHubbleVal.textContent = `${phHubble.value}×`;
     world.wakeAll();
   });
   phVacuum.addEventListener('change', () => { world.physics.vacuum = phVacuum.checked; world.wakeAll(); });
@@ -1701,6 +1732,7 @@ export function mountPlayground(root = document) {
     }
   }
 
+  filterPalette();
   renderFrame();
   rafId = requestAnimationFrame(loop);
 

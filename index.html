@@ -19,7 +19,10 @@
     </header>
     <div class="layout">
       <aside>
-        <div class="label">Materials &amp; tools</div>
+        <div class="label-row">
+          <div class="label">Materials &amp; tools</div>
+          <label class="show-all-toggle" title="Show Cosmic materials in all modes"><input id="showAllMats" type="checkbox"> Show All</label>
+        </div>
         <input id="search" class="search" type="search" placeholder="Filter materials..." aria-label="Filter materials">
         <div class="cat-tabs" id="catTabs" role="tablist" aria-label="Material categories">
           <button class="cat-tab active" data-cat="all" role="tab">All</button>
@@ -141,6 +144,7 @@
               <select id="modeSelect" aria-label="Simulation mode">
                 <option value="earth" selected>Earth</option>
                 <option value="space">Space</option>
+                <option value="cosmos">Cosmos</option>
                 <option value="em">EM / Plasma</option>
                 <option value="pressure">Pressure Lab</option>
               </select>
@@ -152,6 +156,7 @@
               <select id="modeSelectB" aria-label="Pane B simulation mode">
                 <option value="earth">Earth</option>
                 <option value="space" selected>Space</option>
+                <option value="cosmos">Cosmos</option>
                 <option value="em">EM / Plasma</option>
                 <option value="pressure">Pressure Lab</option>
               </select>
@@ -517,6 +522,7 @@
           <select id="phMode">
             <option value="earth">Earth (Standard)</option>
             <option value="space">Space (Vacuum + Accretion)</option>
+            <option value="cosmos">Cosmos (2.7K + Dark Energy H₀)</option>
             <option value="em">EM / Plasma</option>
             <option value="pressure">Pressure Lab</option>
           </select>
@@ -528,6 +534,10 @@
         <label class="field">
           <span>Self-Gravity <strong id="phGravVal">1×</strong></span>
           <input id="phGravStrength" type="range" min="0.25" max="4" step="0.25" value="1">
+        </label>
+        <label class="field" id="phHubbleWrap" hidden>
+          <span>Dark Energy H₀ <strong id="phHubbleVal">0.3×</strong></span>
+          <input id="phHubble" type="range" min="0" max="2" step="0.1" value="0.3">
         </label>
       </div>
       <div class="check-row">

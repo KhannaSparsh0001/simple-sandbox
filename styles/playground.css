@@ -222,6 +222,22 @@ button.active {
   background: #223549;
   color: #93c5fd;
 }
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.show-all-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.show-all-toggle input { accent-color: var(--accent); margin: 0; }
 .ff-btn {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

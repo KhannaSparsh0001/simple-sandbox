@@ -19,6 +19,20 @@ export function createPhysicsConfig(mode = 'earth') {
       impactHeating: true,
     };
   }
+  if (mode === 'cosmos') {
+    return {
+      mode: 'cosmos',
+      gravity: 0,
+      vacuum: true,
+      selfGravity: true,
+      selfGravityStrength: 1,
+      hubbleRate: 0.3,
+      pressureEnabled: false,
+      emEnabled: false,
+      thermalScale: 0.5,
+      impactHeating: true,
+    };
+  }
   if (mode === 'em') {
     return {
       mode: 'em',
@@ -109,10 +123,11 @@ export class World {
 
   setMode(mode) {
     this.physics = createPhysicsConfig(mode);
-    if (mode === 'space') {
-      this.ambientTemp = -200;
+    if (mode === 'space' || mode === 'cosmos') {
+      const amb = mode === 'cosmos' ? -270 : -200;
+      this.ambientTemp = amb;
       for (let i = 0; i < this.size; i++) {
-        if (this.grid[i] === EMPTY_ID) this.heat[i] = -200;
+        if (this.grid[i] === EMPTY_ID) this.heat[i] = amb;
       }
     } else if (this.ambientTemp <= -150) {
       this.ambientTemp = AMBIENT_TEMP;

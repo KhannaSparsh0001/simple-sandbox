@@ -2213,3 +2213,27 @@ test('v5 phase 3: predictOrbit curves near Space attractors and paintGalaxy assi
   }
   assert.ok(movingTangential > 15, `Galaxy arms should have tangential Keplerian velocities (got ${movingTangential})`);
 });
+
+test('v5 phase 4: cosmos mode sets -270C ambient and Dark Energy H0 expands unbound matter', () => {
+  const { registry, world, sim } = makeSim(48, 48);
+  const sand = registry.idOf('sand');
+  world.setMode('cosmos');
+  assert.equal(world.physics.mode, 'cosmos');
+  assert.equal(world.ambientTemp, -270);
+  assert.equal(world.physics.selfGravity, true);
+  assert.ok(world.physics.hubbleRate > 0);
+
+  world.physics.hubbleRate = 1.5;
+  world.setCell(36, 24, sand); // right of center (24, 24)
+  for (let t = 0; t < 15; t++) sim.step();
+  let maxX = 0;
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      if (world.grid[world.idx(x, y)] === sand && x > maxX) maxX = x;
+    }
+  }
+  assert.ok(maxX > 36, `Hubble expansion should push unbound matter outward (got maxX=${maxX})`);
+
+  world.setMode('earth');
+  assert.equal(world.ambientTemp, 20, 'Leaving Cosmos mode should restore 20C Earth ambient');
+});
