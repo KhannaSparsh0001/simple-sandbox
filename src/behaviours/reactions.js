@@ -306,6 +306,10 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
     }
+    if (world.particles && rng() < 0.06) {
+      const a = rng() * Math.PI * 2;
+      world.particles.spawn(x, y, Math.cos(a) * 3.5, Math.sin(a) * 3.5, 'neutrino', 50);
+    }
     world.state[i] = (world.state[i] + 1) & 15;
     if (hasEmptyEdge && (world.state[i] & 3) === 0) {
       const theta = (world.state[i] / 16) * Math.PI * 2;
@@ -771,6 +775,12 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 80);
           return;
         }
+        // Radiate overlay Photon / Neutrino packets from active stars
+        if (world.particles && rng() < 0.04) {
+          const a = rng() * Math.PI * 2;
+          const kind = rng() < 0.3 ? 'neutrino' : 'photon';
+          world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, kind, 55);
+        }
         // Inverse-square radiative warming for nearby planets/ice (habitable zone)
         if (rng() < 0.25) {
           const r = 2 + Math.floor(rng() * 7); // 2..8 cells
@@ -950,6 +960,10 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
           world.life[i] = 25;
         }
       }
+    }
+    if (m === ID.fire && world.particles && rng() < 0.015) {
+      const a = rng() * Math.PI * 2;
+      world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 36);
     }
     if (y > 0 && world.grid[i - world.width] === EMPTY_ID && rng() < 0.25) {
       world.grid[i - world.width] = ID.smoke;

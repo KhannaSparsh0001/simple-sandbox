@@ -230,3 +230,27 @@ test('renderer: v5 Dark Matter is invisible in Material view and glows violet wi
   const ripplePx = pixelAt(canvas.getLastImageData(), 32, 20, 16); // dist = 4 vs r = 3.5 (within 1.1)
   assert.ok(ripplePx[2] > 50, 'Gravitational wave ripple should brighten Fields view ring');
 });
+
+test('renderer: v5 ParticleOverlay renders Photon in Material view and Neutrino only in Fields view', () => {
+  const registry = createDefaultRegistry();
+  const world = new World(registry, 24, 24);
+  const macro = new MacroGrid(world.chunksX, world.chunksY, world.chunkSize);
+  const canvas = createMockCanvas(24, 24);
+  const renderer = new Renderer(canvas, world);
+
+  world.particles.spawn(6, 6, 4, 0, 'photon', 20);
+  world.particles.spawn(12, 12, 4, 0, 'neutrino', 20);
+
+  renderer.overlayMode = 'material';
+  renderer.render(1, macro);
+  const phMat = pixelAt(canvas.getLastImageData(), 24, 6, 6);
+  const nuMat = pixelAt(canvas.getLastImageData(), 24, 12, 12);
+  const emptyPx = pixelAt(canvas.getLastImageData(), 24, 0, 0);
+  assert.deepEqual(phMat, [255, 245, 175, 255], 'Photon should render bright in Material view');
+  assert.deepEqual(nuMat, emptyPx, 'Neutrino should be hidden in Material view');
+
+  renderer.overlayMode = 'fields';
+  renderer.render(1, macro);
+  const nuFields = pixelAt(canvas.getLastImageData(), 24, 12, 12);
+  assert.deepEqual(nuFields, [90, 240, 210, 255], 'Neutrino should render cyan-mint in Fields view');
+});

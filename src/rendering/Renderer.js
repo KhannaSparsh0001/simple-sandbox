@@ -388,6 +388,27 @@ export class Renderer {
       }
     }
 
+    if (w.particles?.items?.length && (this.overlayMode === 'material' || this.overlayMode === 'fields')) {
+      const items = w.particles.items;
+      for (let pi = 0; pi < items.length; pi++) {
+        const pt = items[pi];
+        if (pt.kind === 'neutrino' && this.overlayMode !== 'fields') continue;
+        const px = Math.round(pt.x);
+        const py = Math.round(pt.y);
+        if (!w.inside(px, py)) continue;
+        const p = w.idx(px, py) * 4;
+        if (pt.kind === 'neutrino') {
+          d[p] = 90;
+          d[p + 1] = 240;
+          d[p + 2] = 210;
+        } else {
+          d[p] = 255;
+          d[p + 1] = 245;
+          d[p + 2] = 175;
+        }
+      }
+    }
+
     if (this.overlayMode === 'material') {
       const boost = this.nightMode ? 1.5 : 1;
       for (let y = 1; y < w.height - 1; y++) {

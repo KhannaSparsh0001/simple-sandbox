@@ -71,6 +71,7 @@ export class Simulation {
         }
       }
     }
+    w.particles?.step(w, this.macro);
 
     w.nextActiveChunks.fill(0);
 

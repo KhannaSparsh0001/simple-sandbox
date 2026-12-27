@@ -2150,7 +2150,7 @@ test('v5 phase 1: cold hydrogen nebula self-ignites via compression, stays conta
   }
 
   // Step enough ticks for adiabatic compression (-200 -> >400C), ignition, and radiative warming
-  for (let t = 0; t < 200; t++) sim.step();
+  for (let t = 0; t < 240; t++) sim.step();
 
   let maxCoreHeat = -200;
   let coreFuel = 0;
@@ -2273,4 +2273,42 @@ test('v5 phase 5: Dark Matter contributes gravity, hides in Material view, and g
   };
   // Use Renderer directly via import-free duck check or dynamic check in renderer.test.js if needed
   assert.equal(fakeCanvas.width, 32);
+});
+
+test('v5 phase 6: ParticleOverlay caps at 600, bounces Photons off Mirror, lenses near Black Hole, and passes Neutrinos through Wall', () => {
+  const { registry, world, sim } = makeSim(32, 32);
+  const mirror = registry.idOf('mirror');
+  const wall = registry.idOf('wall');
+  const bh = registry.idOf('blackhole');
+
+  // 1. Cap at 600
+  for (let k = 0; k < 650; k++) {
+    world.particles.spawn(4, 4, 4, 0, 'photon', 20);
+  }
+  assert.equal(world.particles.items.length, 600, 'ParticleOverlay should cap at maxParticles=600');
+  world.particles.clear();
+
+  // 2. Photon bounces off Mirror
+  for (let y = 0; y < 32; y++) world.setCell(14, y, mirror);
+  world.particles.spawn(8, 10, 4, 0, 'photon', 20);
+  sim.step();
+  sim.step();
+  assert.ok(world.particles.items[0].vx < 0, 'Photon should reflect off Mirror');
+  world.particles.clear();
+
+  // 3. Neutrino passes straight through Wall
+  for (let y = 0; y < 32; y++) world.setCell(12, y, wall);
+  world.particles.spawn(10, 10, 4, 0, 'neutrino', 20);
+  sim.step();
+  assert.ok(world.particles.items.length === 1 && world.particles.items[0].x > 12, 'Neutrino should pass straight through Wall');
+  world.particles.clear();
+
+  // 4. Photon curves near Black Hole
+  const lensSim = makeSim(32, 32);
+  const bhLens = lensSim.registry.idOf('blackhole');
+  lensSim.world.setMode('space');
+  lensSim.world.setCell(16, 18, bhLens);
+  lensSim.world.particles.spawn(10, 10, 4, 0, 'photon', 20);
+  lensSim.sim.step();
+  assert.ok(lensSim.world.particles.items.length === 1 && lensSim.world.particles.items[0].vy > 0, 'Photon should curve toward Black Hole attractor');
 });

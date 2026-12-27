@@ -1,6 +1,7 @@
 import { AMBIENT_TEMP, EMPTY_ID, ERASER_ID } from '../materials/registry.js';
 import { MachineManager } from '../entities/MachineManager.js';
 import { CritterManager } from '../entities/CritterManager.js';
+import { ParticleOverlay } from './ParticleOverlay.js';
 
 export const DEFAULT_WIDTH = 330;
 export const DEFAULT_HEIGHT = 200;
@@ -101,6 +102,7 @@ export class World {
     this.heat.fill(AMBIENT_TEMP);
     this.physics = createPhysicsConfig('earth');
     this.ambientTemp = AMBIENT_TEMP;
+    this.particles = new ParticleOverlay(600);
     this.soundFlags = 0; // bit 1 = spark, bit 2 = sizzle, bit 4 = pop
     this.notes = '';
     this.labels = []; // [{ x, y, text }]
