@@ -222,6 +222,10 @@ button.active {
   background: #223549;
   color: #93c5fd;
 }
+.ff-btn {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .tb-temp-wrap {
   position: relative;
   display: inline-flex;

@@ -85,6 +85,16 @@ export function mountPlayground(root = document) {
     }
   }
 
+  let fastForwardRemaining = 0;
+  const FF_CHUNK = 16;
+
+  function syncFastForwardBtn() {
+    const btn = root.getElementById('fastForward');
+    if (!btn) return;
+    btn.classList.toggle('is-active', fastForwardRemaining > 0);
+    btn.textContent = fastForwardRemaining > 0 ? `⏩ ${fastForwardRemaining}` : '⏩ +500';
+  }
+
   function applyTransform() {
     canvasStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
   }
@@ -374,7 +384,30 @@ export function mountPlayground(root = document) {
       fpsFrames = 0;
       fpsLastTime = now;
     }
-    if (!paused && !hiddenPaused) {
+    if (fastForwardRemaining > 0 && !hiddenPaused) {
+      const batch = Math.min(FF_CHUNK, fastForwardRemaining);
+      for (let n = 0; n < batch; n++) {
+        sim.step();
+        if (sim.tick % 20 === 0) timeline.record(world, sim.tick);
+        if (sim.tick % 30 === 0) statsTracker.sample(world, sim.tick);
+        if (splitEnabled) simB.step();
+      }
+      fastForwardRemaining -= batch;
+      syncFastForwardBtn();
+      if (fastForwardRemaining > 0) {
+        rafId = requestAnimationFrame(loop);
+        return;
+      }
+      const scrub = root.getElementById('timelineScrub');
+      const tVal = root.getElementById('timelineVal');
+      if (scrub && tVal && timeline.length > 0) {
+        scrub.max = String(timeline.length - 1);
+        scrub.value = String(timeline.length - 1);
+        tVal.textContent = `${timeline.length}/${timeline.length}`;
+      }
+      dispatchSoundFlags(world.soundFlags);
+      world.soundFlags = 0;
+    } else if (!paused && !hiddenPaused) {
       speedAccum += speed;
       const stepsToRun = Math.floor(speedAccum);
       speedAccum -= stepsToRun;
@@ -848,6 +881,17 @@ export function mountPlayground(root = document) {
     if (paused) {
       sim.step();
       renderFrame();
+    }
+  };
+
+  root.getElementById('fastForward').onclick = () => {
+    if (fastForwardRemaining > 0) {
+      fastForwardRemaining = 0;
+      syncFastForwardBtn();
+      renderFrame();
+    } else {
+      fastForwardRemaining = 500;
+      syncFastForwardBtn();
     }
   };
 
