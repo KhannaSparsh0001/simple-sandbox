@@ -100,6 +100,7 @@ export class BodyStore {
     this.kind[idx] = kind;
     this.trailCount[idx] = 0;
     this.trailHead[idx] = 0;
+    this._accelDirty = true;
     return idx;
   }
 
@@ -108,6 +109,7 @@ export class BodyStore {
     this.alive[i] = 0;
     this.aliveCount--;
     this.trailCount[i] = 0;
+    this._accelDirty = true;
     while (this.count > 0 && !this.alive[this.count - 1]) {
       this.count--;
     }

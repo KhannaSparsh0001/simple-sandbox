@@ -1,4 +1,8 @@
 import { BODY_KINDS } from './BodyStore.js';
+import { BarnesHutTree } from './barnesHut.js';
+
+const SHARED_TREE = new BarnesHutTree();
+const DIRECT_THRESHOLD = 128;
 
 /**
  * Compute softened Newtonian gravitational acceleration (ax, ay) at arbitrary point (px, py),
@@ -22,14 +26,24 @@ export function computeAccelAt(store, px, py, G = 1, eps = 0.5, skipIdx = -1) {
 }
 
 /**
- * Recompute gravitational acceleration for all alive bodies using symmetric pair summation.
+ * Recompute gravitational acceleration for all alive bodies.
+ * Uses exact symmetric pair summation for <= 128 bodies and Barnes-Hut O(N log N) above.
  */
-export function computeAccel(store, G = 1, eps = 0.5) {
-  const eps2 = eps * eps;
+export function computeAccel(store, G = 1, eps = 0.5, { forceDirect = false, theta = 0.6 } = {}) {
   for (let i = 0; i < store.count; i++) {
     store.ax[i] = 0;
     store.ay[i] = 0;
   }
+
+  if (!forceDirect && store.aliveCount > DIRECT_THRESHOLD) {
+    SHARED_TREE.build(store);
+    for (let i = 0; i < store.count; i++) {
+      if (store.alive[i]) SHARED_TREE.computeAccelForBody(store, i, G, eps, theta);
+    }
+    return;
+  }
+
+  const eps2 = eps * eps;
   for (let i = 0; i < store.count; i++) {
     if (!store.alive[i]) continue;
     const xi = store.x[i];
@@ -57,13 +71,16 @@ export function computeAccel(store, G = 1, eps = 0.5) {
  * conserving total mass and linear momentum exactly.
  */
 export function resolveMergers(store) {
+  let merged = false;
   for (let i = 0; i < store.count; i++) {
     if (!store.alive[i] || store.kind[i] === BODY_KINDS.DARK_MATTER) continue;
     for (let j = i + 1; j < store.count; j++) {
       if (!store.alive[j] || store.kind[j] === BODY_KINDS.DARK_MATTER) continue;
-      const dx = store.x[j] - store.x[i];
-      const dy = store.y[j] - store.y[i];
       const rSum = store.radius[i] + store.radius[j];
+      const dx = store.x[j] - store.x[i];
+      if (dx > rSum || dx < -rSum) continue;
+      const dy = store.y[j] - store.y[i];
+      if (dy > rSum || dy < -rSum) continue;
       if (dx * dx + dy * dy >= rSum * rSum) continue;
 
       const keep = store.mass[i] >= store.mass[j] ? i : j;
@@ -93,9 +110,11 @@ export function resolveMergers(store) {
       }
 
       store.removeBody(absorb);
+      merged = true;
       if (keep === j) break;
     }
   }
+  return merged;
 }
 
 /**
@@ -112,7 +131,10 @@ export function stepVerlet(store, { G = 1, eps = 0.5, dt = 0.05, maxSubsteps = 8
   const subDt = dt / substeps;
   const halfDt = 0.5 * subDt;
 
-  computeAccel(store, G, eps);
+  if (store._accelDirty !== false || store.tick === 0) {
+    computeAccel(store, G, eps);
+    store._accelDirty = false;
+  }
 
   for (let s = 0; s < substeps; s++) {
     for (let i = 0; i < store.count; i++) {
@@ -130,8 +152,10 @@ export function stepVerlet(store, { G = 1, eps = 0.5, dt = 0.05, maxSubsteps = 8
       store.vx[i] += store.ax[i] * halfDt;
       store.vy[i] += store.ay[i] * halfDt;
     }
+  }
 
-    resolveMergers(store);
+  if (resolveMergers(store)) {
+    store._accelDirty = true;
   }
 
   for (let i = store.ripples.length - 1; i >= 0; i--) {

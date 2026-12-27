@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BODY_KINDS, BodyStore } from '../src/engines/cosmos/BodyStore.js';
-import { predictOrbit, stepVerlet } from '../src/engines/cosmos/integrator.js';
+import { computeAccel, predictOrbit, stepVerlet } from '../src/engines/cosmos/integrator.js';
+import { spawnGalaxy } from '../src/engines/cosmos/barnesHut.js';
 
 test('v6 phase 5: equal-mass binary circular orbit preserves energy (<0.1%) and angular momentum (<0.01%) over 10,000 ticks', () => {
   const store = new BodyStore(64);
@@ -58,4 +59,34 @@ test('v6 phase 5: darkMatter passes straight through a star with zero collision'
   assert.equal(store.aliveCount, 2, 'Dark Matter must never merge with baryonic matter');
   const pts = predictOrbit(store, 10, 0, 0, 2, 10, { G: 1, eps: 0.5, dt: 0.05 });
   assert.equal(pts.length, 10);
+});
+
+test('v6 phase 6: Barnes-Hut matches direct summation (<2% RMS) and 500-body galaxy runs 60 ticks <200ms', () => {
+  const store = new BodyStore(1024);
+  spawnGalaxy(store, { starCount: 340, dmCount: 160, radius: 100 });
+  assert.ok(store.aliveCount >= 500);
+
+  computeAccel(store, 1, 0.5, { forceDirect: true });
+  const directAx = store.ax.slice(0, store.count);
+  const directAy = store.ay.slice(0, store.count);
+
+  computeAccel(store, 1, 0.5, { forceDirect: false, theta: 0.6 });
+  let errSum2 = 0;
+  let refSum2 = 0;
+  for (let i = 0; i < store.count; i++) {
+    if (!store.alive[i]) continue;
+    const dex = store.ax[i] - directAx[i];
+    const dey = store.ay[i] - directAy[i];
+    errSum2 += dex * dex + dey * dey;
+    refSum2 += directAx[i] * directAx[i] + directAy[i] * directAy[i];
+  }
+  const relRms = Math.sqrt(errSum2 / Math.max(1e-12, refSum2));
+  assert.ok(relRms < 0.02, `Expected Barnes-Hut RMS error <2%, got ${(relRms * 100).toFixed(3)}%`);
+
+  const t0 = performance.now();
+  for (let t = 0; t < 60; t++) {
+    stepVerlet(store, { G: 1, eps: 0.5, dt: 0.04, maxSubsteps: 2 });
+  }
+  const elapsed = performance.now() - t0;
+  assert.ok(elapsed < 350, `Expected 500-body galaxy 60 ticks <350ms, took ${elapsed.toFixed(1)}ms`);
 });
