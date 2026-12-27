@@ -106,6 +106,8 @@ export const BUILTIN_MATERIALS = [
   { key: 'portal', name: 'Portal', color: '#9c79e8', category: 'cosmic', class: 'tool', density: 999 },
   { key: 'darkmatter', name: 'Dark Matter', color: '#7c3aed', category: 'cosmic', class: 'energy', density: 1200, conductivity: 0, thermalConductivity: 0 },
   { key: 'qgp', name: 'QGP', color: '#fb7185', category: 'cosmic', class: 'energy', density: 180, thermalConductivity: 0.9, emissive: true },
+  { key: 'proton', name: 'Proton (+)', color: '#f87171', category: 'cosmic', class: 'energy', density: 1836, conductivity: 1, thermalConductivity: 0.4, emissive: true },
+  { key: 'electron', name: 'Electron (-)', color: '#38bdf8', category: 'cosmic', class: 'energy', density: 1, conductivity: 1, thermalConductivity: 0.4, emissive: true },
 
   // Critters
   { key: 'ant', name: 'Ant', color: '#c4523b', category: 'critters', class: 'critter', density: 120, thermalConductivity: 0.05 },

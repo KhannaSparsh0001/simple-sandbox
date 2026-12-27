@@ -201,6 +201,8 @@ export class Simulation {
 
     // 4a. Update falling/solid/liquid/organic/energy/heavy-gas cells bottom-up (or top-down under inverted gravity).
     const dmId = reg.idOf('darkmatter');
+    const protonId = reg.idOf('proton');
+    const electronId = reg.idOf('electron');
     const grav = w.gravity ?? 1;
     const yStart = grav < 0 ? 0 : w.height - 1;
     const yEnd = grav < 0 ? w.height : -1;
@@ -238,14 +240,15 @@ export class Simulation {
             w.nextActiveChunks[c] = 1;
             continue;
           }
-          if (w.physics?.emEnabled && (m === elecId || m === plasmaId || (reg.get(m)?.conductivity > 0 && w.state[i] >= 4 && cls !== 'solid' && cls !== 'tool'))) {
+          if (w.physics?.emEnabled && (m === elecId || m === plasmaId || m === protonId || m === electronId || (reg.get(m)?.conductivity > 0 && w.state[i] >= 4 && cls !== 'solid' && cls !== 'tool'))) {
             const ex = this.macro.ex[c];
             const ey = this.macro.ey[c];
+            const qSign = m === electronId ? -1 : 1;
             if (Math.abs(ex) > 0.02 && this.rng() < Math.min(1, Math.abs(ex))) {
-              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + Math.sign(ex)));
+              w.vx[i] = Math.max(-4, Math.min(4, w.vx[i] + Math.sign(ex) * qSign));
             }
             if (Math.abs(ey) > 0.02 && this.rng() < Math.min(1, Math.abs(ey))) {
-              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + Math.sign(ey)));
+              w.vy[i] = Math.max(-4, Math.min(4, w.vy[i] + Math.sign(ey) * qSign));
             }
           }
           if (w.physics?.selfGravity && cls && cls !== 'tool' && (cls !== 'energy' || m === dmId) && cls !== 'solid') {

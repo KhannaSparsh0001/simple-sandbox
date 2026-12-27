@@ -2377,3 +2377,36 @@ test('v5 phase 8: QGP cools into Hydrogen + Photon flash and StatsTracker tracks
   const snapAfter = tracker.collectSnapshot(world, sim.tick, sim.macro);
   assert.ok(snapAfter.cosmic.photons >= 1, 'StatsTracker should count active overlay Photons');
 });
+
+test('v5-post phase 1: Proton and Electron accelerate oppositely in EM mode and recombine into Hydrogen + Photon', () => {
+  // 1. Opposite EM acceleration
+  const { registry, world, sim } = makeSim(48, 32, () => 0.1);
+  const mag = registry.idOf('magnet');
+  const proton = registry.idOf('proton');
+  const electron = registry.idOf('electron');
+  world.setMode('em');
+  // Charge source at left (x=4, y=16) creates rightward +ex at (20, 16)
+  for (let y = 12; y <= 20; y++) world.setCell(4, y, mag);
+  world.setCell(20, 14, proton);
+  world.setCell(20, 18, electron);
+  sim.step();
+  let pVx = 0;
+  let eVx = 0;
+  for (let i = 0; i < world.size; i++) {
+    if (world.grid[i] === proton) pVx = world.vx[i];
+    if (world.grid[i] === electron) eVx = world.vx[i];
+  }
+  assert.ok(pVx !== 0 && eVx !== 0 && Math.sign(pVx) === -Math.sign(eVx), `Proton (vx=${pVx}) and Electron (vx=${eVx}) should accelerate oppositely in EM field`);
+
+  // 2. Recombination below 600C -> Hydrogen + Photon
+  const rec = makeSim(16, 16);
+  const pId = rec.registry.idOf('proton');
+  const eId = rec.registry.idOf('electron');
+  const hId = rec.registry.idOf('hydrogen');
+  rec.world.setMode('space');
+  rec.world.setCell(8, 8, pId);
+  rec.world.setCell(9, 8, eId);
+  rec.sim.step();
+  assert.ok(rec.world.grid.includes(hId), 'Proton + Electron below 600C should recombine into Hydrogen');
+  assert.ok(rec.world.particles.items.some((pt) => pt.kind === 'photon'), 'Recombination should emit a Photon flash');
+});

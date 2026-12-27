@@ -64,6 +64,8 @@ function getReactionIds(reg) {
     antimatter: reg.idOf('antimatter'),
     darkmatter: reg.idOf('darkmatter'),
     qgp: reg.idOf('qgp'),
+    proton: reg.idOf('proton'),
+    electron: reg.idOf('electron'),
     glass: reg.idOf('glass'),
   };
   ids.commonPowders = new Set([ids.sand, ids.dirt, ids.gravel, ids.ash]);
@@ -992,6 +994,49 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
     if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === EMPTY_ID) {
       world.swap(i, world.idx(x + dx, y + dy));
       world.wake(x + dx, y + dy);
+    }
+    return;
+  }
+
+  if (m === ID.proton || m === ID.electron) {
+    // Recombine Proton (+) + Electron (-) below 600C into Hydrogen + Photon flash
+    if (world.heat[i] < 600) {
+      const partner = m === ID.proton ? ID.electron : ID.proton;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (!world.inside(xx, yy)) continue;
+          const j = world.idx(xx, yy);
+          if (world.grid[j] === partner) {
+            world.grid[i] = ID.hydrogen;
+            world.heat[i] = Math.min(MAX_TEMP, world.heat[i] + 120);
+            world.vx[i] = 0;
+            world.vy[i] = 0;
+            world.grid[j] = EMPTY_ID;
+            world.life[j] = 0;
+            world.state[j] = 0;
+            world.vx[j] = 0;
+            world.vy[j] = 0;
+            world.wake(x, y);
+            world.wake(xx, yy);
+            if (world.particles) {
+              const a = rng() * Math.PI * 2;
+              world.particles.spawn(x, y, Math.cos(a) * 4, Math.sin(a) * 4, 'photon', 45);
+            }
+            return;
+          }
+        }
+      }
+    }
+    if (world.vx[i] === 0 && world.vy[i] === 0 && rng() < 0.35) {
+      const dx = rng() < 0.5 ? -1 : 1;
+      const dy = rng() < 0.5 ? -1 : 1;
+      if (world.inside(x + dx, y + dy) && world.grid[world.idx(x + dx, y + dy)] === EMPTY_ID) {
+        world.swap(i, world.idx(x + dx, y + dy));
+        world.wake(x + dx, y + dy);
+      }
     }
     return;
   }

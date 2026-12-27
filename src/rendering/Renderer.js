@@ -50,6 +50,8 @@ function getRendererIds(reg) {
     whiteDwarfId: reg.idOf('whitedwarf'),
     darkMatterId: reg.idOf('darkmatter'),
     qgpId: reg.idOf('qgp'),
+    protonId: reg.idOf('proton'),
+    electronId: reg.idOf('electron'),
     neutronId: reg.idOf('neutron'),
     crystalId: reg.idOf('crystal'),
     oobleckId: reg.idOf('oobleck'),
@@ -93,7 +95,7 @@ export class Renderer {
       doorId, elecId, fireflyId, antId, brickId, woodId, glassId, steelId,
       fireId, plasmaId, lavaId, waterId, acidId, smokeId, steamId, fogId, toxicId,
       cloudId, conveyorId, fanId, pistonId, switchId, plateId, sensorId, timerId,
-      lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId, darkMatterId, qgpId,
+      lampId, notGateId, andGateId, delayId, cpuId, neutronStarId, whiteDwarfId, darkMatterId, qgpId, protonId, electronId,
       neutronId, crystalId, oobleckId, antimatterId, plantId, leafId, glowFloraId, coralId, blackbodyIds, grainIds,
     } = getRendererIds(reg);
 
@@ -216,6 +218,14 @@ export class Renderer {
           d[p] = 255;
           d[p + 1] = clampByte(95 + 125 * shimmer);
           d[p + 2] = clampByte(150 + 85 * (1 - shimmer));
+        } else if (m === protonId) {
+          d[p] = 252;
+          d[p + 1] = 110;
+          d[p + 2] = 110;
+        } else if (m === electronId) {
+          d[p] = 56;
+          d[p + 1] = 200;
+          d[p + 2] = 255;
         } else if (m === crystalId) {
           const facet = ((x * 5 + y * 3) & 3) * 18;
           d[p] = clampByte(85 + facet);
