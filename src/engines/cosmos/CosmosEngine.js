@@ -14,6 +14,7 @@ const COSMOS_PALETTE = [
   { id: 'neutron_star', name: 'Neutron Star', color: '#7dd3fc', kind: BODY_KINDS.NEUTRON_STAR, mass: 220, radius: 0.9, temp: 45000, lum: 0.8, spin: 1 },
   { id: 'black_hole', name: 'Black Hole', color: '#7c3aed', kind: BODY_KINDS.BLACK_HOLE, mass: 650, radius: 2.0, temp: 0 },
   { id: 'dark_matter', name: 'Dark Matter', color: '#a855f7', kind: BODY_KINDS.DARK_MATTER, mass: 40, radius: 1.5, temp: 0 },
+  { id: 'eraser', name: 'Erase Body', color: '#f87171', isEraser: true },
 ];
 
 const KIND_NAMES = [
@@ -81,6 +82,18 @@ export class CosmosEngine {
       if (type === 'down') {
         this.renderer.selectedBody = this.renderer.pickBodyAt(this.store, wx, wy, 10 / this.renderer.zoom);
         return true;
+      }
+      return false;
+    }
+
+    if (spec.isEraser) {
+      if (type === 'down' || type === 'move') {
+        const hit = this.renderer.pickBodyAt(this.store, wx, wy, 10 / this.renderer.zoom);
+        if (hit !== -1) {
+          this.store.removeBody(hit);
+          if (this.renderer.selectedBody === hit) this.renderer.selectedBody = -1;
+          return true;
+        }
       }
       return false;
     }

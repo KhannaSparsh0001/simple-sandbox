@@ -13,6 +13,10 @@ const QUANTUM_PALETTE = [
   { id: 'photon', name: 'Gamma Photon (2 MeV)', color: '#facc15', kind: Q_KINDS.PHOTON, energyMeV: 2.0 },
   { id: 'neutrino', name: 'Neutrino (ν)', color: '#34d399', kind: Q_KINDS.NEUTRINO },
   { id: 'quark', name: 'Quark (u/d)', color: '#c084fc', kind: Q_KINDS.QUARK },
+  { id: 'dipole_magnet', name: 'Dipole Magnet', color: '#0284c7', element: { type: 'dipoleMagnet', r: 26, bz: 0.9 } },
+  { id: 'target', name: 'Heavy Target', color: '#f59e0b', element: { type: 'target', w: 14, h: 48 } },
+  { id: 'barrier', name: 'WKB Barrier', color: '#94a3b8', element: { type: 'barrierWall', w: 6, h: 72, v0: 2.2 } },
+  { id: 'eraser', name: 'Eraser', color: '#f87171', isEraser: true },
 ];
 
 /**
@@ -58,6 +62,40 @@ export class QuantumEngine {
   handlePointer(type, pos, toolState = {}) {
     if (!pos) return false;
     const spec = QUANTUM_PALETTE.find((p) => p.id === toolState.quantumItem) || QUANTUM_PALETTE[0];
+    if (spec.isEraser) {
+      if (type !== 'down' && type !== 'move') return false;
+      let removed = false;
+      for (let i = this.store.count - 1; i >= 0; i--) {
+        if (!this.store.alive[i]) continue;
+        const dx = this.store.x[i] - pos.x;
+        const dy = this.store.y[i] - pos.y;
+        if (dx * dx + dy * dy <= 64) {
+          this.store.removeParticle(i);
+          removed = true;
+          break;
+        }
+      }
+      if (!removed) {
+        for (let k = this.field.elements.length - 1; k >= 0; k--) {
+          const el = this.field.elements[k];
+          const r = el.r ?? Math.max(el.w ?? 16, el.h ?? 16) * 0.5;
+          if (Math.hypot(el.x - pos.x, el.y - pos.y) <= r) {
+            this.field.elements.splice(k, 1);
+            this.field.rebuildStaticFields();
+            removed = true;
+            break;
+          }
+        }
+      }
+      return removed;
+    }
+    if (spec.element) {
+      if (type === 'down') {
+        this.field.addElement({ ...spec.element, x: pos.x, y: pos.y });
+        return true;
+      }
+      return false;
+    }
     if ((type === 'down' && toolState.shapeMode !== 'throw') || (type === 'up' && toolState.shapeMode === 'throw')) {
       this.store.addParticle({
         x: pos.x,

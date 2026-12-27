@@ -80,3 +80,21 @@ test('v6 phase 12: QuantumEngine satisfies EngineHost contract, loads all 5 pres
   quantum.deserialize(saved);
   assert.equal(quantum.getStats().particleCount, beforeCount);
 });
+
+test('v7 phase 7: Cosmos eraser deletes bodies and Quantum places/removes collider elements', () => {
+  const cosmos = new CosmosEngine();
+  cosmos.loadPreset('solar_system');
+  const beforeBodies = cosmos.getStats().bodyCount;
+  // Sun is at world (0,0) -> screen (165, 100)
+  const erased = cosmos.handlePointer('down', { x: 165, y: 100 }, { cosmosItem: 'eraser', width: 330, height: 200 });
+  assert.equal(erased, true);
+  assert.equal(cosmos.getStats().bodyCount, beforeBodies - 1, 'Cosmos eraser should remove nearest body');
+
+  const quantum = new QuantumEngine();
+  quantum.clear();
+  assert.equal(quantum.handlePointer('down', { x: 165, y: 100 }, { quantumItem: 'dipole_magnet' }), true);
+  assert.equal(quantum.field.elements.length, 1);
+  assert.ok(quantum.field.sampleAt(165, 100).bz > 0.5, 'dipole_magnet should inject Bz field');
+  assert.equal(quantum.handlePointer('down', { x: 165, y: 100 }, { quantumItem: 'eraser' }), true);
+  assert.equal(quantum.field.elements.length, 0, 'Quantum eraser should remove static collider element');
+});
