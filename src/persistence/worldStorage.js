@@ -13,6 +13,8 @@ export function serializeWorld(world) {
     life: Array.from(world.life),
     state: Array.from(world.state),
     heat: Array.from(world.heat),
+    vx: Array.from(world.vx),
+    vy: Array.from(world.vy),
     gravity: world.gravity,
     ambientTemp: world.ambientTemp,
     physics: { ...world.physics },
@@ -105,6 +107,18 @@ export function loadWorldData(world, data, onCustomMaterial = null) {
   } else {
     world.heat.fill(AMBIENT_TEMP);
   }
+  if (Array.isArray(data.vx) && data.vx.length === world.size) {
+    world.vx.set(data.vx);
+  } else {
+    world.vx.fill(0);
+  }
+  if (Array.isArray(data.vy) && data.vy.length === world.size) {
+    world.vy.set(data.vy);
+  } else {
+    world.vy.fill(0);
+  }
+  world.rx.fill(0);
+  world.ry.fill(0);
   if (data.physics && typeof data.physics === 'object') {
     Object.assign(world.physics, data.physics);
   }

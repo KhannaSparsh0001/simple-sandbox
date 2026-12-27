@@ -250,6 +250,8 @@ export class MacroGrid {
       gy: this.gy.slice(),
       ex: this.ex.slice(),
       ey: this.ey.slice(),
+      dmMass: this.dmMass.slice(),
+      ripples: this.ripples.map((r) => ({ ...r })),
       attractors: this.attractors.map((a) => ({ ...a })),
     };
   }
@@ -266,6 +268,8 @@ export class MacroGrid {
     if (snap.gy) this.gy.set(snap.gy);
     if (snap.ex) this.ex.set(snap.ex);
     if (snap.ey) this.ey.set(snap.ey);
+    if (snap.dmMass) this.dmMass.set(snap.dmMass);
+    this.ripples = Array.isArray(snap.ripples) ? snap.ripples.map((r) => ({ ...r })) : [];
     this.attractors = Array.isArray(snap.attractors) ? snap.attractors.map((a) => ({ ...a })) : [];
   }
 }

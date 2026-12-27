@@ -41,7 +41,16 @@ self.onmessage = (e) => {
     if (msg.physics) Object.assign(world.physics, msg.physics);
     if (Array.isArray(msg.machines)) world.machines.deserialize(msg.machines);
     if (Array.isArray(msg.critters)) world.critters.deserialize(msg.critters);
-    world.wakeAll();
+    if (Array.isArray(msg.particles) && world.particles) {
+      world.particles.items = msg.particles.map((p) => ({ ...p }));
+    }
+    world.activeChunks.fill(0);
+    world.nextActiveChunks.fill(0);
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        if (world.grid[world.idx(x, y)] !== 0) world.wake(x, y);
+      }
+    }
 
     const steps = msg.steps || 1;
     for (let n = 0; n < steps; n++) sim.step();
@@ -72,6 +81,7 @@ self.onmessage = (e) => {
         ry: ryOut,
         machines: world.machines.serialize(),
         critters: world.critters.serialize(),
+        particles: world.particles ? world.particles.items.map((p) => ({ ...p })) : [],
         laserBeams: world.laserBeams.slice(),
         macro: macroSnap,
       },
@@ -81,6 +91,7 @@ self.onmessage = (e) => {
         macroSnap.mass.buffer, macroSnap.charge.buffer, macroSnap.solidRatio.buffer,
         macroSnap.pressure.buffer, macroSnap.airVx.buffer, macroSnap.airVy.buffer,
         macroSnap.gx.buffer, macroSnap.gy.buffer, macroSnap.ex.buffer, macroSnap.ey.buffer,
+        macroSnap.dmMass.buffer,
       ]
     );
     world.soundFlags = 0;

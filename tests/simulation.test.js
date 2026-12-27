@@ -2677,3 +2677,33 @@ test('v5-polish phase 2: non-vacuum ambient cools down to -270C and clear() empt
   world.clear(false);
   assert.equal(world.particles.items.length, 0, 'world.clear() should clear ParticleOverlay items');
 });
+
+test('v6 phase 1: JSON save/load round-trips vx and vy velocities', () => {
+  const { registry, world } = makeSim(16, 16);
+  const sand = registry.idOf('sand');
+  world.setCell(4, 4, sand);
+  const idx = world.idx(4, 4);
+  world.vx[idx] = 2.5;
+  world.vy[idx] = -1.75;
+
+  const saved = serializeWorld(world);
+  const { world: restored } = makeSim(16, 16);
+  loadWorldData(restored, saved);
+
+  assert.equal(restored.grid[idx], sand);
+  assert.ok(Math.abs(restored.vx[idx] - 2.5) < 1e-5, 'vx should survive JSON save/load');
+  assert.ok(Math.abs(restored.vy[idx] - (-1.75)) < 1e-5, 'vy should survive JSON save/load');
+});
+
+test('v6 phase 1: MacroGrid snapshot preserves dmMass and ripples', () => {
+  const { sim } = makeSim(32, 32);
+  sim.macro.dmMass[1] = 3200;
+  sim.macro.addRipple(16, 16, 48, 0.9);
+  const snap = sim.macro.exportSnapshot();
+
+  const { sim: sim2 } = makeSim(32, 32);
+  sim2.macro.importSnapshot(snap);
+  assert.equal(sim2.macro.dmMass[1], 3200, 'dmMass should round-trip through MacroGrid snapshot');
+  assert.equal(sim2.macro.ripples.length, 1, 'ripples should round-trip through MacroGrid snapshot');
+  assert.equal(sim2.macro.ripples[0].x, 16);
+});
