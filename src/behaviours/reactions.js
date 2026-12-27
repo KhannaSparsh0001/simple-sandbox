@@ -405,6 +405,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
 
   if (m === ID.iron && world.physics?.selfGravity && world.heat[i] > 1550) {
     let coreCount = 0;
+    let fuelNeighbors = 0;
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const xx = x + dx;
@@ -412,6 +413,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         if (!world.inside(xx, yy)) continue;
         const v = world.grid[world.idx(xx, yy)];
         if (v === ID.iron || v === ID.whitedwarf || v === ID.neutronstar) coreCount++;
+        else if (v === ID.hydrogen || v === ID.helium) fuelNeighbors++;
       }
     }
     if (coreCount >= 10) {
@@ -470,7 +472,7 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
         }
       }
       return;
-    } else if (coreCount >= 4 && world.heat[i] > 1650 && rng() < 0.05) {
+    } else if (coreCount >= 4 && fuelNeighbors <= 2 && world.heat[i] > 1650 && rng() < 0.05) {
       world.grid[i] = ID.whitedwarf;
       world.heat[i] = 1400;
       return;

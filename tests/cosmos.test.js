@@ -146,3 +146,13 @@ test('v7 phase 1: solar_system Sun stays alive after 500 ticks and binary_inspir
   assert.equal(bhCount, 1, 'binary_inspiral neutron stars should merge into 1 Black Hole');
   assert.equal(mergedRipple, true, 'binary_inspiral merger should emit a GW ripple');
 });
+
+test('cosmos dust accretion ignites into Planet (>=2) and Star (>=80)', () => {
+  const s = new BodyStore(16);
+  s.addBody({ x: 0, y: 0, vx: 0, vy: 0, mass: 50, radius: 1.5, kind: BODY_KINDS.DUST });
+  s.addBody({ x: 1, y: 0, vx: 0, vy: 0, mass: 45, radius: 1.5, kind: BODY_KINDS.DUST });
+  stepVerlet(s, { G: 1, eps: 0.5, dt: 0.05 });
+  assert.equal(s.aliveCount, 1);
+  assert.equal(s.kind[0], BODY_KINDS.STAR, 'Accreted dust >= 80 mass must ignite into a Star');
+  assert.ok(s.lum[0] > 0 && s.fuel[0] > 0);
+});

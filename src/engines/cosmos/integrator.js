@@ -102,7 +102,17 @@ export function resolveMergers(store) {
 
       const k1 = store.kind[keep];
       const k2 = store.kind[absorb];
-      if (k1 >= BODY_KINDS.WHITE_DWARF && k2 >= BODY_KINDS.WHITE_DWARF) {
+      if ((k1 === BODY_KINDS.DUST || k1 === BODY_KINDS.ASTEROID) && totalM >= 80) {
+        // Protostar ignition when accreting nebula/dust reaches stellar mass
+        store.kind[keep] = BODY_KINDS.STAR;
+        store.temp[keep] = 5800;
+        store.lum[keep] = Math.pow(totalM / 100, 3.5);
+        store.fuel[keep] = totalM * 0.5;
+        store.radius[keep] = Math.max(2.2, Math.cbrt(totalM) * 0.5);
+      } else if (k1 === BODY_KINDS.DUST && totalM >= 2) {
+        store.kind[keep] = BODY_KINDS.PLANET;
+        store.radius[keep] = Math.max(1.1, store.radius[keep]);
+      } else if (k1 >= BODY_KINDS.WHITE_DWARF && k2 >= BODY_KINDS.WHITE_DWARF) {
         if (store.ripples.length >= 16) store.ripples.shift();
         store.ripples.push({ x: store.x[keep], y: store.y[keep], r: store.radius[keep], maxR: 120, amp: 1 });
         if (k1 === BODY_KINDS.NEUTRON_STAR && k2 === BODY_KINDS.NEUTRON_STAR) {

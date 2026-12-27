@@ -2771,3 +2771,25 @@ test('v6 phase 13: sealed 1px Wall blocks pressure, multiplicative drag sustains
   assert.equal(tSim.world.grid[tSim.world.idx(8, 8)], tardi);
   assert.equal(tSim.world.state[tSim.world.idx(8, 8)], 1, 'Cell Tardigrade should enter cryptobiosis in vacuum');
 });
+
+test('sandbox star ignition: 4 Iron cells surrounded by Hydrogen fuel do not prematurely collapse to White Dwarf', () => {
+  const { registry, world, sim } = makeSim(24, 24, () => 0.01);
+  const iron = registry.idOf('iron');
+  const hydrogen = registry.idOf('hydrogen');
+  const wd = registry.idOf('whitedwarf');
+  world.setMode('space');
+
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      world.setCell(12 + dx, 12 + dy, hydrogen);
+      world.heat[world.idx(12 + dx, 12 + dy)] = 950;
+    }
+  }
+  for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    world.setCell(12 + ox, 12 + oy, iron);
+    world.heat[world.idx(12 + ox, 12 + oy)] = 1750;
+  }
+
+  for (let t = 0; t < 5; t++) sim.step();
+  assert.equal(world.grid.includes(wd), false, 'Fuel-rich star must not prematurely turn into a White Dwarf');
+});
