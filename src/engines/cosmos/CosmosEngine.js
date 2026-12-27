@@ -23,6 +23,36 @@ const KIND_NAMES = [
 ];
 
 /**
+ * Compute one-way cross-scale zoom-in target from an inspected Cosmos body.
+ */
+export function buildBridgeTarget(bodyInfo) {
+  if (!bodyInfo) return null;
+  const k = bodyInfo.kind;
+  if (k === BODY_KINDS.ASTEROID || k === BODY_KINDS.PLANET || k === BODY_KINDS.GAS_GIANT) {
+    const celsius = Math.max(-270, Math.min(900, Math.round((bodyInfo.temp ?? 288) - 273)));
+    const presetHint = celsius < -10 ? 'ice' : celsius > 120 ? 'volcanic' : 'temperate';
+    return {
+      engine: 'sandbox',
+      label: 'Inspect Surface → Sandbox',
+      gravity: k === BODY_KINDS.ASTEROID ? 0 : 1,
+      ambientTemp: celsius,
+      presetHint,
+    };
+  }
+  if (k === BODY_KINDS.STAR || k === BODY_KINDS.WHITE_DWARF || k === BODY_KINDS.NEUTRON_STAR || k === BODY_KINDS.BLACK_HOLE) {
+    const energyMeV = Number(Math.max(1.2, Math.min(8, (bodyInfo.temp || 5800) / 2500)).toFixed(2));
+    return {
+      engine: 'quantum',
+      label: 'Inspect Core → Quantum',
+      energyMeV,
+      particleCount: 16,
+      uniformBz: k === BODY_KINDS.NEUTRON_STAR ? 1.8 : 0.7,
+    };
+  }
+  return null;
+}
+
+/**
  * Scale 2 (Continuous N-Body Astrophysics & Cosmology) EngineHost adapter.
  */
 export class CosmosEngine {

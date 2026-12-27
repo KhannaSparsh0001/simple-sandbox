@@ -11,7 +11,7 @@ import { paintGalaxy, predictOrbit } from '../behaviours/tools.js';
 import { SoundEngine } from '../audio/soundEngine.js';
 import { EngineHost } from '../engines/EngineHost.js';
 import { SandboxEngine } from '../engines/sandbox/SandboxEngine.js';
-import { CosmosEngine } from '../engines/cosmos/CosmosEngine.js';
+import { CosmosEngine, buildBridgeTarget } from '../engines/cosmos/CosmosEngine.js';
 import { QuantumEngine } from '../engines/quantum/QuantumEngine.js';
 import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
@@ -293,13 +293,20 @@ export function mountPlayground(root = document) {
       }
       const inspEl = root.getElementById('cosmosInspector');
       const inspTextEl = root.getElementById('cosmosInspectorText');
+      const bridgeBtnEl = root.getElementById('bridgeBtn');
       if (inspEl && inspTextEl) {
         const info = cosmosEngine.getSelectedBodyInfo();
         if (info) {
           inspEl.hidden = false;
           inspTextEl.textContent = `${info.kindName} #${info.idx} · m=${info.mass.toFixed(1)} · v=${info.speed.toFixed(2)} · T=${Math.round(info.temp)}K · r=${info.radius.toFixed(1)}${info.fuel > 0 ? ` · fuel=${info.fuel.toFixed(0)}` : ''}`;
+          if (bridgeBtnEl) {
+            const target = buildBridgeTarget(info);
+            bridgeBtnEl.hidden = !target;
+            if (target) bridgeBtnEl.textContent = target.label;
+          }
         } else {
           inspEl.hidden = true;
+          if (bridgeBtnEl) bridgeBtnEl.hidden = true;
         }
       }
       return;
@@ -555,6 +562,48 @@ export function mountPlayground(root = document) {
   if (engineSelectEl) {
     engineSelectEl.addEventListener('change', (e) => {
       switchEngine(e.target.value);
+    });
+  }
+
+  const bridgeBtnEl = root.getElementById('bridgeBtn');
+  if (bridgeBtnEl) {
+    bridgeBtnEl.addEventListener('click', () => {
+      const info = cosmosEngine.getSelectedBodyInfo();
+      const target = buildBridgeTarget(info);
+      if (!target) return;
+      switchEngine(target.engine);
+      if (target.engine === 'sandbox') {
+        world.resetPhysics();
+        world.clear(false);
+        world.gravity = target.gravity;
+        world.ambientTemp = target.ambientTemp;
+        world.heat.fill(target.ambientTemp);
+        const crustId = registry.idOf(target.presetHint === 'ice' ? 'snow' : target.presetHint === 'volcanic' ? 'stone' : 'dirt');
+        const fluidId = registry.idOf(target.presetHint === 'ice' ? 'snow' : target.presetHint === 'volcanic' ? 'lava' : 'water');
+        for (let y = 155; y < world.height; y++) {
+          for (let x = 0; x < world.width; x++) {
+            world.setCell(x, y, y < 170 && x > 110 && x < 220 ? fluidId : crustId);
+          }
+        }
+        syncPhysicsUI();
+      } else if (target.engine === 'quantum') {
+        quantumEngine.clear();
+        quantumEngine.field.uniformBz = target.uniformBz;
+        quantumEngine.field.addElement({ type: 'detectorRing', x: 165, y: 100, r: 72 });
+        for (let k = 0; k < target.particleCount; k++) {
+          const a = (k / target.particleCount) * Math.PI * 2;
+          const kind = k % 3 === 0 ? 4 : k % 2 === 0 ? 2 : 0; // photon, proton, electron
+          quantumEngine.store.addParticle({
+            x: 165 + Math.cos(a) * 14,
+            y: 100 + Math.sin(a) * 14,
+            vx: Math.cos(a) * 3.5,
+            vy: Math.sin(a) * 3.5,
+            kind,
+            energyMeV: target.energyMeV,
+          });
+        }
+      }
+      renderFrame();
     });
   }
 

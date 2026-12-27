@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EngineHost, assertEngineContract } from '../src/engines/EngineHost.js';
 import { SandboxEngine } from '../src/engines/sandbox/SandboxEngine.js';
-import { CosmosEngine } from '../src/engines/cosmos/CosmosEngine.js';
+import { CosmosEngine, buildBridgeTarget } from '../src/engines/cosmos/CosmosEngine.js';
 import { QuantumEngine } from '../src/engines/quantum/QuantumEngine.js';
 import { loadWorldData, parseEnvelope, serializeEnvelope, serializeWorld } from '../src/persistence/worldStorage.js';
 
@@ -134,4 +134,22 @@ test('v7 phase 8: v4 save envelope round-trips sandbox/cosmos/quantum and parses
   quantum2.clear();
   quantum2.deserialize(qEnv.state);
   assert.equal(quantum2.getStats().particleCount, quantum.getStats().particleCount);
+});
+
+test('v7 phase 9: cross-scale buildBridgeTarget maps Planet->Sandbox and Star->Quantum', () => {
+  const cosmos = new CosmosEngine();
+  cosmos.loadPreset('solar_system');
+
+  // Index 2 is temperate Planet (290K -> ~17C)
+  cosmos.renderer.selectedBody = 2;
+  const planetBridge = buildBridgeTarget(cosmos.getSelectedBodyInfo());
+  assert.equal(planetBridge.engine, 'sandbox');
+  assert.equal(planetBridge.ambientTemp, 17);
+  assert.equal(planetBridge.presetHint, 'temperate');
+
+  // Index 0 is Star (5800K -> >= 1.2 MeV in Quantum)
+  cosmos.renderer.selectedBody = 0;
+  const starBridge = buildBridgeTarget(cosmos.getSelectedBodyInfo());
+  assert.equal(starBridge.engine, 'quantum');
+  assert.ok(starBridge.energyMeV >= 1.2);
 });
