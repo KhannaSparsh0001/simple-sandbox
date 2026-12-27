@@ -1,7 +1,7 @@
 /**
  * Preset Browser Modal: category filter pills, search, Random launcher, and cards.
  */
-export function initPresetModal({ root, PRESETS, getLastPresetId, onSelectPreset }) {
+export function initPresetModal({ root, PRESETS = [], getPresets = null, isSandbox = () => true, getLastPresetId, onSelectPreset }) {
   const presetBtn = root.getElementById('presetBtn');
   const presetModal = root.getElementById('presetModal');
   const presetSearch = root.getElementById('presetSearch');
@@ -13,16 +13,25 @@ export function initPresetModal({ root, PRESETS, getLastPresetId, onSelectPreset
     biosphere: 'Biosphere',
     space: 'Space & Gravity',
     cosmos: 'Cosmos & Quantum',
+    quantum: 'Quantum',
     circuits: 'Circuits & Logic',
     physics: 'Physics & Chem',
   };
 
+  function currentPresets() {
+    return typeof getPresets === 'function' ? getPresets() : PRESETS;
+  }
+
   function renderPresetCards() {
     if (!presetGrid) return;
+    const list = currentPresets();
+    const sandboxMode = isSandbox();
+    if (presetCatTabs) presetCatTabs.hidden = !sandboxMode;
+    if (!sandboxMode) activePresetCategory = 'all';
     const q = (presetSearch?.value || '').trim().toLowerCase();
     const lastId = getLastPresetId();
     presetGrid.innerHTML = '';
-    const filtered = PRESETS.filter((p) => {
+    const filtered = list.filter((p) => {
       const catMatch = activePresetCategory === 'all' || p.category === activePresetCategory;
       const textMatch = !q || p.label.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
       return catMatch && textMatch;
@@ -72,7 +81,8 @@ export function initPresetModal({ root, PRESETS, getLastPresetId, onSelectPreset
       });
     });
     root.getElementById('presetRandomBtn').onclick = () => {
-      const pick = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+      const list = currentPresets();
+      const pick = list[Math.floor(Math.random() * list.length)];
       if (!pick) return;
       onSelectPreset(pick.id);
       presetModal.close();

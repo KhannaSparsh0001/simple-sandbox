@@ -19,9 +19,13 @@
     </header>
     <div class="layout">
       <aside>
-        <div class="label-row">
+        <div class="label-row" id="sandboxPaletteHeader">
           <div class="label">Materials &amp; tools</div>
           <label class="show-all-toggle" title="Show Cosmic materials in all modes"><input id="showAllMats" type="checkbox"> Show All</label>
+        </div>
+        <div id="enginePaletteWrap" hidden>
+          <div class="label" id="enginePaletteTitle">Engine Palette</div>
+          <div class="tools" id="enginePalette"></div>
         </div>
         <input id="search" class="search" type="search" placeholder="Filter materials..." aria-label="Filter materials">
         <div class="cat-tabs" id="catTabs" role="tablist" aria-label="Material categories">

@@ -436,6 +436,49 @@ export function mountPlayground(root = document) {
     renderTags();
   }
 
+  function renderEnginePalette() {
+    const wrap = root.getElementById('enginePaletteWrap');
+    const container = root.getElementById('enginePalette');
+    const titleEl = root.getElementById('enginePaletteTitle');
+    const headerEl = root.getElementById('sandboxPaletteHeader');
+    const searchEl = root.getElementById('search');
+    const tabsEl = root.getElementById('catTabs');
+    const scrollEl = root.querySelector('.palette-scroll');
+    const isSandbox = activeEngine.id === 'sandbox';
+
+    if (headerEl) headerEl.hidden = !isSandbox;
+    if (searchEl) searchEl.hidden = !isSandbox;
+    if (tabsEl) tabsEl.hidden = !isSandbox;
+    if (scrollEl) scrollEl.hidden = !isSandbox;
+    if (!wrap || !container) return;
+    wrap.hidden = isSandbox;
+    if (isSandbox) return;
+
+    if (titleEl) titleEl.textContent = activeEngine.id === 'cosmos' ? 'Cosmos Bodies' : 'Quantum Particles';
+    const items = activeEngine.getPalette();
+    const curId = activeEngine.id === 'cosmos' ? cosmosSelectedId : quantumSelectedId;
+    container.innerHTML = '';
+    for (const item of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `tool${item.id === curId ? ' active' : ''}`;
+      btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span><span>${item.name}</span>`;
+      btn.onclick = () => {
+        if (activeEngine.id === 'cosmos') cosmosSelectedId = item.id;
+        else quantumSelectedId = item.id;
+        selectedLabelEl.textContent = item.name;
+        materialHintEl.textContent = activeEngine.id === 'cosmos' ? `mass ${item.mass ?? '-'} · r ${item.radius ?? '-'}` : 'charged/quantum particle';
+        container.querySelectorAll('.tool').forEach((b) => b.classList.toggle('active', b === btn));
+      };
+      container.appendChild(btn);
+    }
+    const activeItem = items.find((i) => i.id === curId) || items[0];
+    if (activeItem) {
+      selectedLabelEl.textContent = activeItem.name;
+      materialHintEl.textContent = activeEngine.id === 'cosmos' ? `mass ${activeItem.mass ?? '-'} · r ${activeItem.radius ?? '-'}` : 'charged/quantum particle';
+    }
+  }
+
   function switchEngine(engineId) {
     const next = engineHost.getEngine(engineId);
     const engineSelectEl = root.getElementById('engineSelect');
@@ -465,6 +508,7 @@ export function mountPlayground(root = document) {
     if (ambEl?.parentElement) ambEl.parentElement.hidden = !isSandbox;
     if (physBtnEl) physBtnEl.hidden = !isSandbox;
     if (engineSelectEl) engineSelectEl.value = activeEngine.id;
+    renderEnginePalette();
     renderFrame();
     return true;
   }
@@ -1207,22 +1251,36 @@ export function mountPlayground(root = document) {
     worldEpoch++;
     workerPending = false;
     speedAccum = 0;
-    sim.tick = 0;
-    sim.macro.resetFields();
-    loadPreset(world, id);
-    resetTimelineUI(true);
-    if (splitEnabled) syncWorldAtoB();
+    const presetsList = activeEngine.getPresets();
+    const activePreset = presetsList.find((p) => p.id === id);
+
+    if (activeEngine.id === 'sandbox') {
+      sim.tick = 0;
+      sim.macro.resetFields();
+      loadPreset(world, id);
+      resetTimelineUI(true);
+      if (splitEnabled) syncWorldAtoB();
+      if (!world.notes && activePreset?.description) {
+        world.notes = activePreset.description;
+      }
+      syncLabBanner();
+      syncPhysicsUI();
+    } else {
+      activeEngine.loadPreset(id);
+      bannerDismissed = false;
+      if (activePreset?.description) {
+        labBannerTextEl.textContent = activePreset.description;
+        labBannerEl.hidden = false;
+      } else {
+        labBannerEl.hidden = true;
+      }
+    }
+
     paused = true;
     const pauseBtn = root.getElementById('pause');
     pauseBtn.textContent = '▶';
     pauseBtn.classList.add('is-active');
     modeEl.textContent = 'PAUSED (T=0)';
-    bannerDismissed = false;
-    const activePreset = PRESETS.find((p) => p.id === id);
-    if (!world.notes && activePreset?.description) {
-      world.notes = activePreset.description;
-    }
-    syncLabBanner();
     if (presetBtn && activePreset) {
       presetBtn.title = `Active preset: ${activePreset.label}`;
     }
@@ -1230,7 +1288,6 @@ export function mountPlayground(root = document) {
     if (activePreset) {
       replayPresetBtn.title = `Replay "${activePreset.label}" at T=0`;
     }
-    syncPhysicsUI();
     renderFrame();
     inspectInfoEl.textContent = 'Paused at T=0 — press Space or ▶ to run';
   }
@@ -1238,6 +1295,8 @@ export function mountPlayground(root = document) {
   const { presetBtn } = initPresetModal({
     root,
     PRESETS,
+    getPresets: () => activeEngine.getPresets(),
+    isSandbox: () => activeEngine.id === 'sandbox',
     getLastPresetId: () => lastPresetId,
     onSelectPreset: (id) => {
       lastPresetId = id;
