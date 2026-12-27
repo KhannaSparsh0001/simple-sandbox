@@ -17,7 +17,7 @@ import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
 import { initHelpModal } from './modals/helpModal.js';
 import { initCustomModal } from './modals/customModal.js';
-import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
+import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, parseEnvelope, serializeEnvelope, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
   const canvas = root.getElementById('world');
@@ -1895,11 +1895,11 @@ export function mountPlayground(root = document) {
   };
 
   root.getElementById('saveWorld').onclick = () => {
-    const payload = serializeWorld(world);
+    const payload = serializeEnvelope(activeEngine);
     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'sandbox-world.json';
+    a.download = `${activeEngine.id}-world.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -1911,13 +1911,21 @@ export function mountPlayground(root = document) {
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      loadWorldData(world, data, (cm) => addToolButton(cm, root.getElementById('special'), false));
+      const env = parseEnvelope(data);
+      if (!switchEngine(env.engine)) {
+        throw new Error(`Unsupported engine "${env.engine}".`);
+      }
+      if (env.engine === 'sandbox') {
+        loadWorldData(world, env.state, (cm) => addToolButton(cm, root.getElementById('special'), false));
+        resetTimelineUI();
+        bannerDismissed = false;
+        syncPhysicsUI();
+        syncLabBanner();
+      } else {
+        activeEngine.deserialize(env.state);
+      }
       worldEpoch++;
       workerPending = false;
-      resetTimelineUI();
-      bannerDismissed = false;
-      syncPhysicsUI();
-      syncLabBanner();
       renderFrame();
     } catch (err) {
       alert('Could not load world: ' + err.message);

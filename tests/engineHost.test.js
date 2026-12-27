@@ -4,6 +4,7 @@ import { EngineHost, assertEngineContract } from '../src/engines/EngineHost.js';
 import { SandboxEngine } from '../src/engines/sandbox/SandboxEngine.js';
 import { CosmosEngine } from '../src/engines/cosmos/CosmosEngine.js';
 import { QuantumEngine } from '../src/engines/quantum/QuantumEngine.js';
+import { loadWorldData, parseEnvelope, serializeEnvelope, serializeWorld } from '../src/persistence/worldStorage.js';
 
 test('v6 phase 3: SandboxEngine satisfies EngineHost contract, steps, clears, and round-trips serialize', () => {
   const host = new EngineHost();
@@ -97,4 +98,40 @@ test('v7 phase 7: Cosmos eraser deletes bodies and Quantum places/removes collid
   assert.ok(quantum.field.sampleAt(165, 100).bz > 0.5, 'dipole_magnet should inject Bz field');
   assert.equal(quantum.handlePointer('down', { x: 165, y: 100 }, { quantumItem: 'eraser' }), true);
   assert.equal(quantum.field.elements.length, 0, 'Quantum eraser should remove static collider element');
+});
+
+test('v7 phase 8: v4 save envelope round-trips sandbox/cosmos/quantum and parses v3 legacy saves', () => {
+  const sandbox = new SandboxEngine({ width: 16, height: 16 });
+  const sandId = sandbox.registry.idOf('sand');
+  sandbox.world.setCell(3, 3, sandId);
+  const sEnv = parseEnvelope(serializeEnvelope(sandbox));
+  assert.equal(sEnv.engine, 'sandbox');
+  const sandbox2 = new SandboxEngine({ width: 16, height: 16 });
+  loadWorldData(sandbox2.world, sEnv.state);
+  assert.equal(sandbox2.world.grid[sandbox2.world.idx(3, 3)], sandId);
+
+  // Legacy v3 JSON save normalizes cleanly to engine: 'sandbox'
+  const legacyV3 = serializeWorld(sandbox.world);
+  const parsedV3 = parseEnvelope(legacyV3);
+  assert.equal(parsedV3.engine, 'sandbox');
+
+  // Cosmos v4 envelope
+  const cosmos = new CosmosEngine();
+  cosmos.loadPreset('solar_system');
+  const cEnv = parseEnvelope(serializeEnvelope(cosmos));
+  assert.equal(cEnv.engine, 'cosmos');
+  const cosmos2 = new CosmosEngine();
+  cosmos2.clear();
+  cosmos2.deserialize(cEnv.state);
+  assert.equal(cosmos2.getStats().bodyCount, cosmos.getStats().bodyCount);
+
+  // Quantum v4 envelope
+  const quantum = new QuantumEngine();
+  quantum.loadPreset('cyclotron');
+  const qEnv = parseEnvelope(serializeEnvelope(quantum));
+  assert.equal(qEnv.engine, 'quantum');
+  const quantum2 = new QuantumEngine();
+  quantum2.clear();
+  quantum2.deserialize(qEnv.state);
+  assert.equal(quantum2.getStats().particleCount, quantum.getStats().particleCount);
 });

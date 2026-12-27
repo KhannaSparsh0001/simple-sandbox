@@ -2,6 +2,29 @@ import { AMBIENT_TEMP, EMPTY_ID, MAX_MATERIAL_ID } from '../materials/registry.j
 
 export const SAVE_FORMAT = 'simple-sandbox';
 export const SAVE_VERSION = 3;
+export const SAVE_VERSION_V4 = 4;
+
+export function serializeEnvelope(engine) {
+  return {
+    format: SAVE_FORMAT,
+    version: SAVE_VERSION_V4,
+    engine: engine.id,
+    state: engine.serialize(),
+  };
+}
+
+export function parseEnvelope(data) {
+  if (!data || typeof data !== 'object') {
+    throw new Error('Invalid world file.');
+  }
+  if (data.format !== undefined && data.format !== SAVE_FORMAT) {
+    throw new Error('Unsupported world format.');
+  }
+  if (data.version === SAVE_VERSION_V4 && typeof data.engine === 'string' && data.state && typeof data.state === 'object') {
+    return { engine: data.engine, state: data.state };
+  }
+  return { engine: 'sandbox', state: data };
+}
 
 export function serializeWorld(world) {
   return {
