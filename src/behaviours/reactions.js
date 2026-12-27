@@ -13,6 +13,7 @@ function getReactionIds(reg) {
     lava: reg.idOf('lava'),
     acid: reg.idOf('acid'),
     stone: reg.idOf('stone'),
+    snow: reg.idOf('snow'),
     salt: reg.idOf('salt'),
     sand: reg.idOf('sand'),
     smoke: reg.idOf('smoke'),
@@ -459,6 +460,27 @@ export function updateMaterialCell(world, x, y, rng = Math.random) {
       world.grid[i] = ID.whitedwarf;
       world.heat[i] = 1400;
       return;
+    }
+  }
+
+  // Planetary Differentiation: molten Iron (>900C) sinks inward along self-gravity through Sand/Stone
+  if (m === ID.iron && world.physics?.selfGravity && world.heat[i] > 900 && world._macro && rng() < 0.25) {
+    const c = world._macro.cellToChunk(x, y);
+    const gx = world._macro.gx[c];
+    const gy = world._macro.gy[c];
+    if (Math.abs(gx) + Math.abs(gy) > 0.01) {
+      const sx = Math.abs(gx) >= Math.abs(gy) * 0.5 ? Math.sign(gx) : 0;
+      const sy = Math.abs(gy) >= Math.abs(gx) * 0.5 ? Math.sign(gy) : 0;
+      const nx = x + sx;
+      const ny = y + sy;
+      if (world.inside(nx, ny)) {
+        const nj = world.idx(nx, ny);
+        if (world.grid[nj] === ID.sand || world.grid[nj] === ID.stone) {
+          world.swap(i, nj);
+          world.wake(nx, ny);
+          return;
+        }
+      }
     }
   }
 

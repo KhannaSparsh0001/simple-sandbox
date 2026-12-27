@@ -2532,3 +2532,54 @@ test('v5-post phase 5: Type Ia White Dwarf detonation, Red Giant puffing, and Hy
   grbSim.sim.step();
   assert.ok(grbSim.world.particles.items.some((p) => p.kind === 'photon' && Math.abs(p.vy) >= 3.5), 'Massive Iron collapse should fire polar GRB Photons');
 });
+
+test('v5-post phase 6: Solar Sail momentum, Dyson Swarm power, Iron differentiation, and Tidal Heating', () => {
+  // 1. Solar Sail: Photon hitting Mirror in Space imparts momentum
+  const ss = makeSim(24, 24);
+  const mirror = ss.registry.idOf('mirror');
+  ss.world.setMode('space');
+  ss.world.setCell(14, 12, mirror);
+  ss.world.particles.spawn(10, 12, 4, 0, 'photon', 20);
+  ss.sim.step();
+  assert.ok(ss.world.vx[ss.world.idx(14, 12)] > 0, 'Photon hitting Mirror sail in Space should impart positive vx momentum');
+
+  // 2. Dyson Swarm: heated Generator in Space powers adjacent Lamp on even ticks
+  const dy = makeSim(20, 20);
+  const gen = dy.registry.idOf('generator');
+  const lamp = dy.registry.idOf('lamp');
+  dy.world.setMode('space');
+  dy.world.setCell(10, 10, gen);
+  dy.world.heat[dy.world.idx(10, 10)] = 200;
+  dy.world.setCell(11, 10, lamp);
+  dy.sim.step(); // tick 1 -> odd
+  dy.sim.step(); // tick 2 -> dysonBoost pulses every 2 ticks
+  assert.ok(dy.world.state[dy.world.idx(11, 10)] >= 4, 'Heated Space Generator (Dyson Swarm) should power Lamp');
+
+  // 3. Planetary Differentiation: hot Iron sinks inward along MacroGrid gravity through Sand
+  const df = makeSim(40, 20, () => 0.1);
+  const iron = df.registry.idOf('iron');
+  const sand = df.registry.idOf('sand');
+  df.world.setMode('space');
+  // Heavy core at right chunk (x=24) creates rightward gx at (x=10)
+  for (let y = 6; y < 14; y++) for (let x = 22; x < 30; x++) df.world.setCell(x, y, iron);
+  df.world.setCell(10, 10, iron);
+  df.world.heat[df.world.idx(10, 10)] = 1100;
+  df.world.setCell(11, 10, sand);
+  df.sim.step();
+  assert.equal(df.world.grid[df.world.idx(11, 10)], iron, 'Molten Iron should sink inward through Sand (differentiation)');
+
+  // 4. Tidal Heating: Stone 8px from Black Hole warms up
+  const th = makeSim(24, 24, () => 0.4);
+  const bh = th.registry.idOf('blackhole');
+  const stone = th.registry.idOf('stone');
+  th.world.setMode('space');
+  th.world.setCell(6, 12, bh);
+  th.world.setCell(14, 12, stone); // 8px away -> d2 = 64 in [49..144]
+  th.world.heat[th.world.idx(14, 12)] = -100;
+  th.sim.step();
+  let maxStoneHeat = -200;
+  for (let i = 0; i < th.world.size; i++) {
+    if (th.world.grid[i] === stone && th.world.heat[i] > maxStoneHeat) maxStoneHeat = th.world.heat[i];
+  }
+  assert.ok(maxStoneHeat > -100, `Stone orbiting just outside Roche limit should warm via tidal heating (got ${maxStoneHeat})`);
+});

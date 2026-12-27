@@ -363,7 +363,7 @@ export function loadSpacePreset(world, presetId, id) {
   if (presetId === 'cosmos_nebula') {
     world.setMode('cosmos');
     const hydrogen = id('hydrogen');
-    const ice = id('ice');
+    const snow = id('snow');
     for (let dy = -12; dy <= 12; dy++) {
       for (let dx = -12; dx <= 12; dx++) {
         if (dx * dx + dy * dy <= 144) {
@@ -372,7 +372,7 @@ export function loadSpacePreset(world, presetId, id) {
         }
       }
     }
-    fillBox(world, 182, 97, 188, 103, ice);
+    fillBox(world, 182, 97, 188, 103, snow);
     world.addLabel(145, 76, 'Cold Nebula (-250C)');
     world.addLabel(185, 88, 'Ice Comet');
     return true;

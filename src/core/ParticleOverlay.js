@@ -93,6 +93,12 @@ export class ParticleOverlay {
           continue;
         }
         if (cell === mirrorId) {
+          if (world.physics?.selfGravity) {
+            const mj = world.idx(ix, iy);
+            world.vx[mj] = Math.max(-3, Math.min(3, world.vx[mj] + Math.sign(p.vx) * 0.25));
+            world.vy[mj] = Math.max(-3, Math.min(3, world.vy[mj] + Math.sign(p.vy) * 0.25));
+            world.wake(ix, iy);
+          }
           const prevX = Math.round(p.x);
           const prevY = Math.round(p.y);
           const hitX = ix !== prevX && world.inside(ix, prevY) && world.grid[world.idx(ix, prevY)] === mirrorId;

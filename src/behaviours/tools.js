@@ -247,7 +247,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
   }
 
   if (m === generatorId || m === batteryId) {
-    if (tick % 6 === 0) {
+    const dysonBoost = m === generatorId && world.physics?.selfGravity && world.heat[i] > 100;
+    if (dysonBoost) world.state[i] = 8;
+    if (tick % (dysonBoost ? 2 : 6) === 0) {
       propagatePower(world, x, y);
     }
     return;
@@ -433,6 +435,9 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
     }
     const wallId = reg.idOf('wall');
     const plasmaId = reg.idOf('plasma');
+    const snowId = reg.idOf('snow');
+    const stoneId = reg.idOf('stone');
+    const sandId = reg.idOf('sand');
     let consumed = 0;
     const spin = world.state[i];
     for (let dy = -14; dy <= 14; dy++) {
@@ -445,6 +450,10 @@ export function updateToolCell(world, x, y, tick, rng = Math.random, portals = [
         const j = world.idx(xx, yy);
         const v = world.grid[j];
         if (v === EMPTY_ID || v === wallId || v === blackholeId) continue;
+        if (d2 >= 49 && d2 <= 144 && (v === snowId || v === stoneId || v === sandId) && rng() < 0.45) {
+          world.heat[j] = Math.min(v === snowId ? 120 : 950, world.heat[j] + 25);
+          world.wake(xx, yy);
+        }
         if (d2 <= 4) {
           // Event horizon: consume adjacent non-wall matter immediately
           world.grid[j] = EMPTY_ID;
