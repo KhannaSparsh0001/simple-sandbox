@@ -107,127 +107,140 @@
       </aside>
       <section class="stage">
         <div class="toolbar">
-          <div class="tb-group">
-            <button id="pause" class="icon-tool" title="Pause / Resume simulation">⏸</button>
-            <button id="step" class="icon-tool" title="Step 1 tick">⏭</button>
-            <button id="fastForward" class="icon-tool ff-btn" title="Fast-forward +500 ticks (click again to cancel)">⏩ +500</button>
-            <button id="undo" class="icon-tool" title="Undo (Ctrl+Z)">↩</button>
-            <button id="redo" class="icon-tool" title="Redo (Ctrl+Y)">↪</button>
-            <button id="clear" class="icon-tool" title="Clear canvas">🗑</button>
-          </div>
-          <div class="tb-group tb-sliders">
-            <label class="tb-slider">
-              <span>Brush <strong id="brushVal">5</strong></span>
-              <input id="brush" type="range" min="1" max="18" value="5">
-            </label>
-            <label class="tb-slider">
-              <span>Speed <strong id="speedVal">2×</strong></span>
-              <input id="speed" type="range" min="0" max="9" step="1" value="4">
-            </label>
-          </div>
-          <div class="tb-group">
-            <label class="tb-select">
-              <span>Tool</span>
-              <select id="shape" aria-label="Drawing tool">
-                <option value="circle" selected>Circle</option>
-                <option value="square">Square</option>
-                <option value="spray">Spray</option>
-                <option value="line">Line</option>
-                <option value="rect">Rectangle</option>
-                <option value="throw">Slingshot</option>
-                <option value="galaxy">Galaxy</option>
-                <option value="earthquake">Earthquake</option>
-                <option value="tornado">Tornado</option>
-                <option value="fill">Fill</option>
-                <option value="select">Select</option>
-                <option value="paste">Paste</option>
-                <option value="label">Label</option>
-              </select>
-            </label>
-            <button id="rotateBtn" title="Rotate directional tool (R)" hidden>↻ Dir</button>
-            <button id="entityModeBtn" title="Toggle 1-pixel Cell vs Hybrid Entity placement" hidden>Spawn: Cell</button>
-            <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled hidden>Copy</button>
-            <button id="saveStampBtn" title="Save selection as reusable stamp" disabled hidden>Save stamp</button>
-            <label class="tb-select">
-              <span>Engine</span>
-              <select id="engineSelect" aria-label="Simulation engine">
-                <option value="sandbox" selected>Sandbox</option>
-                <option value="cosmos">Cosmos (N-Body)</option>
-                <option value="quantum">Quantum (Collider)</option>
-              </select>
-            </label>
-            <label class="tb-select">
-              <span>Mode</span>
-              <select id="modeSelect" aria-label="Simulation mode">
-                <option value="earth" selected>Earth</option>
-                <option value="space">Space</option>
-                <option value="cosmos">Cosmos</option>
-                <option value="em">EM / Plasma</option>
-                <option value="pressure">Pressure Lab</option>
-              </select>
-            </label>
-            <button id="physicsBtn" title="Configure world physics laws">Physics</button>
-            <button id="splitBtn" class="icon-tool" title="Toggle Split-Screen Multiverse comparison">◫</button>
-            <label class="tb-select" id="modeBWrap" hidden>
-              <span>Pane B</span>
-              <select id="modeSelectB" aria-label="Pane B simulation mode">
-                <option value="earth">Earth</option>
-                <option value="space" selected>Space</option>
-                <option value="cosmos">Cosmos</option>
-                <option value="em">EM / Plasma</option>
-                <option value="pressure">Pressure Lab</option>
-              </select>
-            </label>
-            <button id="syncSplitBtn" hidden title="Copy Pane A state into Pane B">Sync A→B</button>
-            <label class="tb-select">
-              <span>Grav</span>
-              <select id="gravity" aria-label="Gravity mode">
-                <option value="1" selected>Normal</option>
-                <option value="0">Zero-G</option>
-                <option value="-1">Inverted</option>
-              </select>
-            </label>
-            <div class="tb-temp-wrap">
+          <div class="tb-row tb-primary">
+            <div class="tb-group">
+              <button id="pause" class="icon-tool" title="Pause / Resume simulation">⏸</button>
+              <button id="step" class="icon-tool" title="Step 1 tick">⏭</button>
+              <button id="fastForward" class="icon-tool ff-btn" title="Fast-forward +500 ticks (click again to cancel)">⏩ +500</button>
               <label class="tb-slider">
-                <span>Temp <strong id="ambientVal">20°</strong></span>
-                <input id="ambientTemp" type="range" min="-200" max="600" value="20" step="10"
-                  aria-label="Ambient temperature">
+                <span>Speed <strong id="speedVal">2×</strong></span>
+                <input id="speed" type="range" min="0" max="9" step="1" value="4">
               </label>
-              <button id="ambientEditBtn" class="icon-tool" title="Type exact ambient temperature (°C)">✎</button>
-              <div id="ambientManualWrap" class="ambient-manual" hidden>
-                <div class="ambient-row">
-                  <input id="ambientInput" type="number" min="-270" max="10000" step="1" value="20" aria-label="Exact temperature in °C">
-                  <button id="ambientApplyBtn" type="button">Set</button>
+              <span class="tb-divider" aria-hidden="true"></span>
+              <button id="undo" class="icon-tool" title="Undo (Ctrl+Z)">↩</button>
+              <button id="redo" class="icon-tool" title="Redo (Ctrl+Y)">↪</button>
+              <button id="clear" class="icon-tool" title="Clear canvas">🗑</button>
+            </div>
+            <div class="tb-group">
+              <label class="tb-select">
+                <span>Engine</span>
+                <select id="engineSelect" aria-label="Simulation engine">
+                  <option value="sandbox" selected>Sandbox</option>
+                  <option value="cosmos">Cosmos (N-Body)</option>
+                  <option value="quantum">Quantum (Collider)</option>
+                </select>
+              </label>
+              <label class="tb-select">
+                <span>Mode</span>
+                <select id="modeSelect" aria-label="Simulation mode">
+                  <option value="earth" selected>Earth</option>
+                  <option value="space">Space</option>
+                  <option value="cosmos">Cosmos</option>
+                  <option value="em">EM / Plasma</option>
+                  <option value="pressure">Pressure Lab</option>
+                </select>
+              </label>
+              <span class="tb-divider" aria-hidden="true"></span>
+              <label class="tb-select">
+                <span>View</span>
+                <select id="overlay" aria-label="View overlay">
+                  <option value="material" selected>Material</option>
+                  <option value="temperature">Temperature</option>
+                  <option value="density">Density</option>
+                  <option value="electric">Electric</option>
+                  <option value="pressure">Pressure</option>
+                  <option value="fields">Fields</option>
+                </select>
+              </label>
+              <button id="inspect" class="icon-tool" title="Inspect cell / body / particle">🔍</button>
+              <button id="tagsBtn" class="icon-tool" title="Toggle Cursor X-Ray Tags">🏷</button>
+              <button id="statsBtn" class="icon-tool" title="World &amp; Engine Stats">📊</button>
+              <button id="nightBtn" class="icon-tool" title="Toggle Night Mode">🌙</button>
+              <button id="sound" class="icon-tool" title="Toggle Sound SFX">🔊</button>
+              <button id="musicBtn" class="icon-tool" title="Toggle Ambient Music">🎵</button>
+              <button id="resetView" class="icon-tool" title="Reset camera zoom &amp; pan">⌖</button>
+              <button id="guideBtn" class="icon-tool" title="Reaction &amp; Engine Guide">?</button>
+              <details class="lab-menu" id="labMenu">
+                <summary title="Advanced Lab &amp; Multiverse controls">Lab ▾</summary>
+                <div class="lab-menu-panel">
+                  <button id="physicsBtn" title="Configure world physics laws">Physics Laws…</button>
+                  <button id="notesBtn" title="Lab notes &amp; annotations">📝 Lab Notes…</button>
+                  <button id="splitBtn" title="Toggle Split-Screen Multiverse comparison">◫ Split-Screen</button>
+                  <label class="tb-select" id="modeBWrap" hidden>
+                    <span>Pane B</span>
+                    <select id="modeSelectB" aria-label="Pane B simulation mode">
+                      <option value="earth">Earth</option>
+                      <option value="space" selected>Space</option>
+                      <option value="cosmos">Cosmos</option>
+                      <option value="em">EM / Plasma</option>
+                      <option value="pressure">Pressure Lab</option>
+                    </select>
+                  </label>
+                  <button id="syncSplitBtn" hidden title="Copy Pane A state into Pane B">Sync A→B</button>
                 </div>
-                <div class="temp-chips">
-                  <button type="button" class="temp-chip" data-temp="-270">-270° BEC</button>
-                  <button type="button" class="temp-chip" data-temp="-200">-200° Space</button>
-                  <button type="button" class="temp-chip" data-temp="20">20°</button>
-                  <button type="button" class="temp-chip" data-temp="1500">1500° Star</button>
-                  <button type="button" class="temp-chip" data-temp="4000">4000° QGP</button>
+              </details>
+            </div>
+          </div>
+          <div class="tb-row tb-secondary">
+            <div class="tb-group">
+              <label class="tb-slider">
+                <span>Brush <strong id="brushVal">5</strong></span>
+                <input id="brush" type="range" min="1" max="18" value="5">
+              </label>
+              <label class="tb-select">
+                <span>Tool</span>
+                <select id="shape" aria-label="Drawing tool">
+                  <option value="circle" selected>Circle</option>
+                  <option value="square">Square</option>
+                  <option value="spray">Spray</option>
+                  <option value="line">Line</option>
+                  <option value="rect">Rectangle</option>
+                  <option value="throw">Slingshot</option>
+                  <option value="galaxy">Galaxy</option>
+                  <option value="earthquake">Earthquake</option>
+                  <option value="tornado">Tornado</option>
+                  <option value="fill">Fill</option>
+                  <option value="select">Select</option>
+                  <option value="paste">Paste</option>
+                  <option value="label">Label</option>
+                </select>
+              </label>
+              <button id="rotateBtn" title="Rotate directional tool (R)" hidden>↻ Dir</button>
+              <button id="entityModeBtn" title="Toggle 1-pixel Cell vs Hybrid Entity placement" hidden>Spawn: Cell</button>
+              <button id="copyBtn" title="Copy selection (Ctrl+C)" disabled hidden>Copy</button>
+              <button id="saveStampBtn" title="Save selection as reusable stamp" disabled hidden>Save stamp</button>
+            </div>
+            <div class="tb-group">
+              <label class="tb-select">
+                <span>Grav</span>
+                <select id="gravity" aria-label="Gravity mode">
+                  <option value="1" selected>Normal</option>
+                  <option value="0">Zero-G</option>
+                  <option value="-1">Inverted</option>
+                </select>
+              </label>
+              <div class="tb-temp-wrap">
+                <label class="tb-slider">
+                  <span>Temp <strong id="ambientVal">20°</strong></span>
+                  <input id="ambientTemp" type="range" min="-200" max="600" value="20" step="10"
+                    aria-label="Ambient temperature">
+                </label>
+                <button id="ambientEditBtn" class="icon-tool" title="Type exact ambient temperature (°C)">✎</button>
+                <div id="ambientManualWrap" class="ambient-manual" hidden>
+                  <div class="ambient-row">
+                    <input id="ambientInput" type="number" min="-270" max="10000" step="1" value="20" aria-label="Exact temperature in °C">
+                    <button id="ambientApplyBtn" type="button">Set</button>
+                  </div>
+                  <div class="temp-chips">
+                    <button type="button" class="temp-chip" data-temp="-270">-270° BEC</button>
+                    <button type="button" class="temp-chip" data-temp="-200">-200° Space</button>
+                    <button type="button" class="temp-chip" data-temp="20">20°</button>
+                    <button type="button" class="temp-chip" data-temp="1500">1500° Star</button>
+                    <button type="button" class="temp-chip" data-temp="4000">4000° QGP</button>
+                  </div>
                 </div>
               </div>
             </div>
-            <label class="tb-select">
-              <span>View</span>
-              <select id="overlay" aria-label="View overlay">
-                <option value="material" selected>Material</option>
-                <option value="temperature">Temperature</option>
-                <option value="density">Density</option>
-                <option value="electric">Electric</option>
-                <option value="pressure">Pressure</option>
-                <option value="fields">Fields</option>
-              </select>
-            </label>
-            <button id="inspect" class="icon-tool" title="Inspect cell / critter genome">🔍</button>
-            <button id="tagsBtn" class="icon-tool" title="Toggle Cursor X-Ray Tags">🏷</button>
-            <button id="statsBtn" class="icon-tool" title="World &amp; Biosphere Stats">📊</button>
-            <button id="nightBtn" class="icon-tool" title="Toggle Night Mode">🌙</button>
-            <button id="sound" class="icon-tool" title="Toggle Sound SFX">🔊</button>
-            <button id="musicBtn" class="icon-tool" title="Toggle Ambient Music">🎵</button>
-            <button id="notesBtn" class="icon-tool" title="Lab notes &amp; annotations">📝</button>
-            <button id="resetView" class="icon-tool" title="Reset camera zoom &amp; pan">⌖</button>
-            <button id="guideBtn" class="icon-tool" title="Reaction &amp; Circuit Guide">?</button>
           </div>
         </div>
         <div id="fieldsLegend" class="fields-legend" hidden>Fields: <span class="fl-mass">■ Mass</span> · <span class="fl-dm">■ Dark Matter</span> · <span class="fl-chg">■ Charge / Neutrino</span> · <span class="fl-gw">◯ GW Ripples</span></div>

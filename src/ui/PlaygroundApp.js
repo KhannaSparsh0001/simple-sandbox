@@ -2270,6 +2270,13 @@ export function mountPlayground(root = document) {
     describeMaterial,
   });
 
+  const labMenuEl = root.getElementById('labMenu');
+  if (labMenuEl) {
+    document.addEventListener('pointerdown', (e) => {
+      if (labMenuEl.open && !labMenuEl.contains(e.target)) labMenuEl.open = false;
+    });
+  }
+
   const onKeyDown = (e) => {
     if (e.code === 'Space' && root.activeElement?.tagName !== 'INPUT') {
       spaceDown = true;

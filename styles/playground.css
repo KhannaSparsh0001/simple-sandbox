@@ -174,9 +174,8 @@ button.active {
 }
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 6px;
   padding: 6px 8px;
   margin-bottom: 8px;
@@ -184,6 +183,58 @@ button.active {
   border: 1px solid #283340;
   border-radius: 8px;
   flex-shrink: 0;
+}
+.tb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tb-primary {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(40, 51, 64, 0.75);
+}
+.tb-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.lab-menu {
+  position: relative;
+}
+.lab-menu summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: #222d39;
+  color: #e8edf3;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  user-select: none;
+}
+.lab-menu summary::-webkit-details-marker { display: none; }
+.lab-menu[open] summary { border-color: var(--accent); color: #fff; }
+.lab-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: #141b24;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+.lab-menu-panel button {
+  width: 100%;
+  text-align: left;
 }
 .tb-group {
   display: flex;
