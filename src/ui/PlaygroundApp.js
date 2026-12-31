@@ -18,7 +18,7 @@ import { initPresetModal } from './modals/presetModal.js';
 import { initStatsModal } from './modals/statsModal.js';
 import { initHelpModal } from './modals/helpModal.js';
 import { initCustomModal } from './modals/customModal.js';
-import { decodeWorldShareHash, deserializeStamp, encodeWorldShareHash, loadWorldData, parseEnvelope, serializeEnvelope, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
+import { decodeEnvelopeShareHash, decodeWorldShareHash, deserializeStamp, encodeEnvelopeShareHash, encodeWorldShareHash, loadWorldData, parseEnvelope, serializeEnvelope, serializeStamp, serializeWorld } from '../persistence/worldStorage.js';
 
 export function mountPlayground(root = document) {
   const canvas = root.getElementById('world');
@@ -53,6 +53,41 @@ export function mountPlayground(root = document) {
   let cosmosSelectedId = 'planet';
   let quantumSelectedId = 'electron';
   let bridgeReturnLabel = '';
+  const engineLabels = { cosmos: [], quantum: [] };
+
+  function getActiveLabels() {
+    return activeEngine.id === 'sandbox' ? world.labels : (engineLabels[activeEngine.id] ||= []);
+  }
+  function addActiveLabel(x, y, text) {
+    if (activeEngine.id === 'sandbox') return world.addLabel(x, y, text);
+    const clean = String(text || '').trim().slice(0, 32);
+    if (!clean || !world.inside(x, y)) return null;
+    const list = getActiveLabels();
+    const existing = list.find((l) => Math.abs(l.x - x) <= 6 && Math.abs(l.y - y) <= 6);
+    if (existing) {
+      existing.x = x;
+      existing.y = y;
+      existing.text = clean;
+      return existing;
+    }
+    const entry = { x, y, text: clean };
+    list.push(entry);
+    return entry;
+  }
+  function removeActiveLabelNear(x, y, radius = 6) {
+    if (activeEngine.id === 'sandbox') return world.removeLabelNear(x, y, radius);
+    const list = getActiveLabels();
+    const r2 = radius * radius;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const dx = list[i].x - x;
+      const dy = list[i].y - y;
+      if (dx * dx + dy * dy <= r2) list.splice(i, 1);
+    }
+  }
+  function clearActiveLabels() {
+    if (activeEngine.id === 'sandbox') world.labels = [];
+    else engineLabels[activeEngine.id] = [];
+  }
   const canvasB = root.getElementById('worldB');
   const worldB = new World(registry, DEFAULT_WIDTH, DEFAULT_HEIGHT);
   const simB = new Simulation(worldB);
@@ -398,11 +433,12 @@ export function mountPlayground(root = document) {
     const sx = cw / world.width;
     const sy = ch / world.height;
 
-    // Render persistent lab callout labels on canvas.
-    if (world.labels.length > 0) {
+    // Render persistent lab callout labels for the active engine only.
+    const activeLabels = getActiveLabels();
+    if (activeLabels.length > 0) {
       tagsCtx.font = '600 11px system-ui, Segoe UI, sans-serif';
       tagsCtx.textBaseline = 'middle';
-      for (const lbl of world.labels) {
+      for (const lbl of activeLabels) {
         const lx = (lbl.x + 0.5) * sx;
         const ly = (lbl.y + 0.5) * sy;
         const tw = tagsCtx.measureText(lbl.text).width;
@@ -952,6 +988,29 @@ export function mountPlayground(root = document) {
       renderPreview();
       return;
     }
+    if (shapeMode === 'label') {
+      openLabelModal(hoverCell.x, hoverCell.y);
+      return;
+    }
+    if (activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') {
+      painting = true;
+      canvas.setPointerCapture(e.pointerId);
+      strokeStart = hoverCell;
+      if (shapeMode !== 'throw') {
+        activeEngine.handlePointer('down', hoverCell, {
+          cosmosItem: cosmosSelectedId,
+          quantumItem: quantumSelectedId,
+          shapeMode,
+          brush,
+          inspect,
+          width: world.width,
+          height: world.height,
+        });
+        renderFrame();
+      }
+      renderPreview();
+      return;
+    }
     const switchId = registry.idOf('switch');
     if (selected !== ERASER_ID && selected !== switchId) {
       let swX = -1;
@@ -989,29 +1048,6 @@ export function mountPlayground(root = document) {
         renderFrame();
         return;
       }
-    }
-    if (shapeMode === 'label') {
-      openLabelModal(hoverCell.x, hoverCell.y);
-      return;
-    }
-    if (activeEngine.id === 'cosmos' || activeEngine.id === 'quantum') {
-      painting = true;
-      canvas.setPointerCapture(e.pointerId);
-      strokeStart = hoverCell;
-      if (shapeMode !== 'throw') {
-        activeEngine.handlePointer('down', hoverCell, {
-          cosmosItem: cosmosSelectedId,
-          quantumItem: quantumSelectedId,
-          shapeMode,
-          brush,
-          inspect,
-          width: world.width,
-          height: world.height,
-        });
-        renderFrame();
-      }
-      renderPreview();
-      return;
     }
     const cpuId = registry.idOf('cpu');
     if (selected === cpuId) {
@@ -1120,6 +1156,18 @@ export function mountPlayground(root = document) {
         const vx = Math.max(-6, Math.min(6, (hoverCell.x - strokeStart.x) * 0.15));
         const vy = Math.max(-6, Math.min(6, (hoverCell.y - strokeStart.y) * 0.15));
         inspectInfoEl.textContent = `Slingshot: (${strokeStart.x}, ${strokeStart.y}) · v=(${vx.toFixed(2)}, ${vy.toFixed(2)})`;
+      } else if (painting && ((activeEngine.id === 'cosmos' && cosmosSelectedId === 'eraser') || (activeEngine.id === 'quantum' && quantumSelectedId === 'eraser'))) {
+        if (activeEngine.handlePointer('move', hoverCell, {
+          cosmosItem: cosmosSelectedId,
+          quantumItem: quantumSelectedId,
+          shapeMode,
+          brush,
+          inspect,
+          width: world.width,
+          height: world.height,
+        })) {
+          renderFrame();
+        }
       } else if (inspect) {
         if (activeEngine.id === 'cosmos') {
           const { wx, wy } = cosmosEngine.renderer.screenToWorld(hoverCell.x, hoverCell.y, world.width, world.height);
@@ -1391,7 +1439,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('step').onclick = () => {
     if (paused) {
-      sim.step();
+      activeEngine.step(1);
       renderFrame();
     }
   };
@@ -1414,7 +1462,7 @@ export function mountPlayground(root = document) {
 
   function openNotesModal() {
     notesInput.value = world.notes || '';
-    clearLabelsBtn.hidden = world.labels.length === 0;
+    clearLabelsBtn.hidden = getActiveLabels().length === 0;
     notesModal.showModal();
     notesInput.focus();
   }
@@ -1431,7 +1479,7 @@ export function mountPlayground(root = document) {
     if (e.target === notesModal) notesModal.close();
   });
   clearLabelsBtn.onclick = () => {
-    world.labels = [];
+    clearActiveLabels();
     renderTags();
     clearLabelsBtn.hidden = true;
   };
@@ -1451,7 +1499,7 @@ export function mountPlayground(root = document) {
 
   function openLabelModal(x, y) {
     labelTarget = { x, y };
-    const existing = world.labels.find((l) => Math.abs(l.x - x) <= 6 && Math.abs(l.y - y) <= 6);
+    const existing = getActiveLabels().find((l) => Math.abs(l.x - x) <= 6 && Math.abs(l.y - y) <= 6);
     labelInput.value = existing ? existing.text : '';
     labelDeleteBtn.hidden = !existing;
     labelModal.showModal();
@@ -1464,15 +1512,15 @@ export function mountPlayground(root = document) {
     if (e.target === labelModal) labelModal.close();
   });
   labelDeleteBtn.onclick = () => {
-    world.removeLabelNear(labelTarget.x, labelTarget.y, 6);
+    removeActiveLabelNear(labelTarget.x, labelTarget.y, 6);
     renderTags();
     labelModal.close();
   };
   labelForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = labelInput.value.trim();
-    if (text) world.addLabel(labelTarget.x, labelTarget.y, text);
-    else world.removeLabelNear(labelTarget.x, labelTarget.y, 6);
+    if (text) addActiveLabel(labelTarget.x, labelTarget.y, text);
+    else removeActiveLabelNear(labelTarget.x, labelTarget.y, 6);
     renderTags();
     labelModal.close();
   });
@@ -1503,6 +1551,7 @@ export function mountPlayground(root = document) {
     worldEpoch++;
     workerPending = false;
     activeEngine.clear(true);
+    clearActiveLabels();
     resetTimelineUI();
     syncLabBanner();
     renderFrame();
@@ -1522,9 +1571,11 @@ export function mountPlayground(root = document) {
       syncLabBanner();
     } else {
       activeEngine.clear();
+      clearActiveLabels();
       labBannerEl.hidden = true;
     }
     paused = false;
+    music.setPaused(false);
     zoom = 1;
     panX = 0;
     panY = 0;
@@ -1933,7 +1984,7 @@ export function mountPlayground(root = document) {
 
   root.getElementById('share').onclick = async () => {
     try {
-      const token = encodeWorldShareHash(world);
+      const token = encodeEnvelopeShareHash(activeEngine);
       window.location.hash = 'w=' + token;
       await navigator.clipboard?.writeText(window.location.href);
       inspectInfoEl.textContent = 'Share link copied to clipboard!';
@@ -2155,7 +2206,7 @@ export function mountPlayground(root = document) {
     if (activeEngine.id === 'cosmos') {
       cosmosEngine.renderer.camX = 0;
       cosmosEngine.renderer.camY = 0;
-      cosmosEngine.renderer.zoom = 1.6;
+      cosmosEngine.renderer.zoom = 1.3;
       renderFrame();
       return;
     }
@@ -2268,11 +2319,17 @@ export function mountPlayground(root = document) {
 
   if (typeof window !== 'undefined' && window.location.hash.startsWith('#w=')) {
     try {
-      decodeWorldShareHash(world, window.location.hash.slice(3), (cm) =>
-        addToolButton(cm, root.getElementById('special'), false)
-      );
-      syncPhysicsUI();
-      syncLabBanner();
+      const decoded = decodeEnvelopeShareHash(window.location.hash.slice(3));
+      if (decoded.engine !== 'sandbox') {
+        switchEngine(decoded.engine);
+        activeEngine.deserialize(decoded.state);
+      } else {
+        decodeWorldShareHash(world, decoded.legacyToken ?? window.location.hash.slice(3), (cm) =>
+          addToolButton(cm, root.getElementById('special'), false)
+        );
+        syncPhysicsUI();
+        syncLabBanner();
+      }
     } catch {
       // Ignore malformed share hash on startup.
     }

@@ -279,6 +279,37 @@ export function decodeWorldShareHash(world, token, onCustomMaterial = null) {
   else world.vy.fill(0);
 }
 
+/**
+ * Encode any EngineHost engine (Sandbox, Cosmos, Quantum) into a URL-safe share token.
+ * Sandbox uses the compact RLE world format; Cosmos/Quantum use the v4 envelope.
+ */
+export function encodeEnvelopeShareHash(engine) {
+  if (!engine || engine.id === 'sandbox') {
+    return encodeWorldShareHash(engine?.world ?? engine);
+  }
+  const json = JSON.stringify(serializeEnvelope(engine));
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Decode a share hash token for any engine; returns { engine, state } for v4 envelopes
+ * or { engine: 'sandbox', legacyToken } for legacy Sandbox RLE tokens.
+ */
+export function decodeEnvelopeShareHash(token) {
+  const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (data && data.version === SAVE_VERSION_V4 && typeof data.engine === 'string' && data.state) {
+    return { engine: data.engine, state: data.state };
+  }
+  return { engine: 'sandbox', legacyToken: token };
+}
+
 export function serializeStamp(name, clip) {
   return {
     name: String(name || 'Stamp'),

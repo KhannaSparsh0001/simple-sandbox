@@ -79,15 +79,8 @@ export class CosmosEngine {
 
   step(dtScale = 1) {
     const steps = Math.max(1, Math.round(dtScale));
-    const hw = (this.viewWidth * 0.5) / this.renderer.zoom;
-    const hh = (this.viewHeight * 0.5) / this.renderer.zoom;
     const bounds = this.config.bounceBounds && this.config.hubbleRate === 0
-      ? {
-          minX: this.renderer.camX - hw,
-          maxX: this.renderer.camX + hw,
-          minY: this.renderer.camY - hh,
-          maxY: this.renderer.camY + hh,
-        }
+      ? { minX: -165, maxX: 165, minY: -100, maxY: 100 }
       : null;
     for (let s = 0; s < steps; s++) {
       stepVerlet(this.store, { ...this.config, bounds });
