@@ -978,7 +978,16 @@ export function mountPlayground(root = document) {
   });
   root.getElementById('special').appendChild(eraser);
 
+  const starterOverlayEl = root.getElementById('starterOverlay');
+  function dismissStarterOverlay() {
+    if (starterOverlayEl && !starterOverlayEl.hidden) {
+      starterOverlayEl.hidden = true;
+      try { localStorage.setItem('simple-sandbox-onboarded', '1'); } catch {}
+    }
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
+    dismissStarterOverlay();
     hoverCell = point(e);
     if (e.button === 1 || (e.button === 0 && spaceDown)) {
       e.preventDefault();
@@ -2269,6 +2278,47 @@ export function mountPlayground(root = document) {
     materialHintEl,
     describeMaterial,
   });
+
+  if (starterOverlayEl) {
+    let onboarded = false;
+    try { onboarded = localStorage.getItem('simple-sandbox-onboarded') === '1'; } catch {}
+    const hasHash = typeof window !== 'undefined' && window.location.hash.startsWith('#w=');
+    if (!onboarded && !hasHash) starterOverlayEl.hidden = false;
+
+    const starterDismiss = root.getElementById('starterDismiss');
+    if (starterDismiss) {
+      starterDismiss.addEventListener('click', () => {
+        dismissStarterOverlay();
+        if (inspectInfoEl) inspectInfoEl.textContent = 'Draw on the canvas or open Presets… to explore.';
+      });
+    }
+    starterOverlayEl.querySelectorAll('.starter-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const kind = card.dataset.starter;
+        dismissStarterOverlay();
+        if (kind === 'cosmos') {
+          switchEngine('cosmos');
+          cosmosEngine.loadPreset('solar_system');
+        } else if (kind === 'quantum') {
+          switchEngine('quantum');
+          quantumEngine.loadPreset('ee_collider');
+        } else {
+          switchEngine('sandbox');
+          loadPreset(world, 'terrarium');
+          sim.macro.resetFields();
+        }
+        paused = false;
+        music.setPaused(false);
+        const pauseBtn = root.getElementById('pause');
+        if (pauseBtn) {
+          pauseBtn.textContent = '⏸';
+          pauseBtn.classList.remove('is-active');
+        }
+        modeEl.textContent = hiddenPaused ? 'PAUSED' : 'RUNNING';
+        renderFrame();
+      });
+    });
+  }
 
   const labMenuEl = root.getElementById('labMenu');
   if (labMenuEl) {
