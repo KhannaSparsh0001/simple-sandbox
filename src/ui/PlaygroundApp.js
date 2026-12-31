@@ -2277,6 +2277,16 @@ export function mountPlayground(root = document) {
     });
   }
 
+  const sidebarToggleEl = root.getElementById('sidebarToggle');
+  const layoutEl = root.querySelector('.layout');
+  if (sidebarToggleEl && layoutEl) {
+    sidebarToggleEl.addEventListener('click', () => {
+      const collapsed = layoutEl.classList.toggle('is-sidebar-collapsed');
+      sidebarToggleEl.setAttribute('aria-expanded', String(!collapsed));
+      sidebarToggleEl.classList.toggle('is-active', collapsed);
+    });
+  }
+
   const onKeyDown = (e) => {
     if (e.code === 'Space' && root.activeElement?.tagName !== 'INPUT') {
       spaceDown = true;
