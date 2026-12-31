@@ -418,7 +418,18 @@ export function mountPlayground(root = document) {
     }
   }
 
+  let tagsWasEmpty = true;
   function renderTags() {
+    const activeLabels = getActiveLabels();
+    if (!tagsEnabled && activeLabels.length === 0) {
+      if (!tagsWasEmpty) {
+        tagsCtx.setTransform(1, 0, 0, 1, 0, 0);
+        tagsCtx.clearRect(0, 0, tagsCanvas.width, tagsCanvas.height);
+        tagsWasEmpty = true;
+      }
+      return;
+    }
+    tagsWasEmpty = false;
     renderTagsOverlay({
       canvasStage,
       tagsCanvas,
@@ -428,7 +439,7 @@ export function mountPlayground(root = document) {
       cosmosEngine,
       quantumEngine,
       overlayMode: renderer.overlayMode,
-      activeLabels: getActiveLabels(),
+      activeLabels,
       tagsEnabled,
       hoverCell,
       panning,
@@ -593,7 +604,9 @@ export function mountPlayground(root = document) {
       fpsFrames = 0;
       fpsLastTime = now;
     }
+    let didStep = false;
     if (fastForwardRemaining > 0 && !hiddenPaused) {
+      didStep = true;
       const batch = Math.min(FF_CHUNK, fastForwardRemaining);
       for (let n = 0; n < batch; n++) {
         activeEngine.step(1);
@@ -648,7 +661,8 @@ export function mountPlayground(root = document) {
             });
           }
         } else {
-          const timelineStep = Math.max(2, Math.round(speed * 2));
+          didStep = true;
+          const timelineStep = Math.max(10, Math.round(speed * 8));
           for (let n = 0; n < stepsToRun; n++) {
             activeEngine.step(1);
             if (activeEngine.id === 'sandbox') {
@@ -669,9 +683,11 @@ export function mountPlayground(root = document) {
         }
       }
     }
-    renderFrame();
+    if (didStep) {
+      renderFrame();
+      if (splitEnabled && rendererB) rendererB.render(simB.tick, simB.macro);
+    }
     if (statsModalCtrl.isOpen() && hudCounter % 15 === 0) statsModalCtrl.renderStatsModal();
-    if (splitEnabled && rendererB) rendererB.render(simB.tick, simB.macro);
     rafId = requestAnimationFrame(loop);
   }
 

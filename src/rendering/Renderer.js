@@ -509,8 +509,21 @@ export class Renderer {
 
     // True radial pixel-displacement gravitational lensing around compact attractors
     if (w.physics?.selfGravity && macro?.attractors?.length && this.overlayMode === 'material') {
-      const snap = new Uint8ClampedArray(d);
+      let hasHeavy = false;
       for (let a = 0; a < macro.attractors.length; a++) {
+        const att = macro.attractors[a];
+        if (att.mass >= 6000 && w.inside(att.x, att.y) && w.grid[w.idx(att.x, att.y)] !== 0) {
+          hasHeavy = true;
+          break;
+        }
+      }
+      if (hasHeavy) {
+        if (!this._lensSnap || this._lensSnap.length !== d.length) {
+          this._lensSnap = new Uint8ClampedArray(d.length);
+        }
+        const snap = this._lensSnap;
+        snap.set(d);
+        for (let a = 0; a < macro.attractors.length; a++) {
         const att = macro.attractors[a];
         if (att.mass < 6000) continue;
         if (!w.inside(att.x, att.y) || w.grid[w.idx(att.x, att.y)] === 0) continue;
@@ -533,6 +546,7 @@ export class Renderer {
             d[dstP + 1] = clampByte(snap[srcP + 1] + 6);
             d[dstP + 2] = clampByte(snap[srcP + 2] + 18);
           }
+        }
         }
       }
     }
